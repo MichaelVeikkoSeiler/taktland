@@ -1776,6 +1776,11 @@ Gleisbau, Grund als eigene Ebene seit 2026-11-28 (Michael, iPad Pro 12,9 Zoll, 4
 
 Gleisbau seit 2026-11-28 ohne Sterne (Michael, Bildschirmfoto der Tafel «Geschafft!»: «Die Sterne braucht es nicht», dann «Überall weg»): nicht in der Tafel, in den Listen der Lektionen und Aufträge ein Haken statt drei Sternen, auf der Kachel Tutorial «… von … Lektionen gelöst», bei Aufträgen «Baukosten CHF …» ohne «★★★ bis …» (Haken, solange unter dem Lohn), ohne «Vorgabe für drei Sterne»; gezählt wird intern weiter (fortschritt, erledigt), damit gespeicherte Stände gelten
 
+Fahrplan-Puzzle mit Ziehen und Ablegen seit 2026-11-28 (Michael: «Kann man dieses Spiel nicht Drug and Drop lösen? Oben die vier Bahnhöfe datunter leere Felder. Mit kurzen
+             Pfeilen dazwischen»): oben die noch freien Halte, darunter Start, vier Felder und Ziel mit ↓ dazwischen; einen Halt in ein Feld ziehen (ein belegtes tauscht, zurück
+             nach oben ziehen geht auch), ein Tipp setzt ihn ins erste freie Feld, ein Tipp auf ein belegtes nimmt ihn zurück; gewaehlt hat je Feld den Halt, -1 leer (puzzleVoll);
+             auch zu zweit und auf mehreren Geräten; im Browser hier mit Maus auf iPad-Grösse geprüft (mit erfundenen Testfahrten, der Vorrat lädt hier nicht), auf einem Tablet nicht
+
 ## Offen: Rückmeldung zur Oberfläche (2026-11-27)
 
 Michael: «Alles merken aber schlag mir nochmals die dringendsten Sachen vor». Noch nicht gebaut, angeschaut im Browser hier (Handy Pixel 7, iPad hoch und quer,

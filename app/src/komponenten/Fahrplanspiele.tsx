@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { type PointerEvent as Zeiger, useCallback, useEffect, useMemo, useState } from 'react'
 import { antwortTon } from '../audio'
 import {
   bestwert, bestwertFesthalten, DAUER_HINWEIS_ABZUG, dauerPunkte, type DauerRunde, dauerZiehen, mitZwischenhalt, PUZZLE_HALTE, PUZZLE_PUNKTE_JE_HALT, puzzlePunkte,
@@ -101,33 +101,102 @@ function Bezeichnung({ f, titel, ziel }: { f: SpielFahrt; titel: string; ziel?: 
   )
 }
 
-/** die Halte zum Ordnen: antippen in der Reihenfolge, nochmals antippen nimmt den Halt und alle danach zurück; nach dem Prüfen grün und rot */
+/** sind alle Felder belegt? (gewaehlt hat je Feld den Halt, -1 leer) */
+export const puzzleVoll = (g: number[]) => g.length === PUZZLE_HALTE && g.every((x) => x >= 0)
+
+/**
+ * die Halte zum Ordnen, seit 2026-11-28 mit Ziehen und Ablegen (Michael: «Kann man dieses Spiel nicht Drag and Drop lösen? Oben die vier Bahnhöfe, darunter leere Felder.
+ * Mit kurzen Pfeilen dazwischen»): oben die Halte, darunter Start, vier Felder und Ziel mit Pfeilen; einen Halt in ein Feld ziehen (ein belegtes tauscht), ein Tipp setzt
+ * ihn ins erste freie Feld, ein Tipp auf ein belegtes Feld nimmt ihn zurück; nach dem Prüfen grün und rot
+ */
 function PuzzleWahl({ runde, name, gewaehlt, setGewaehlt, gewertet }: {
   runde: PuzzleRunde; name: (u: number) => string; gewaehlt: number[]; setGewaehlt: (g: number[]) => void; gewertet: boolean
 }) {
+  const felder = Array.from({ length: PUZZLE_HALTE }, (_, k) => gewaehlt[k] ?? -1)
+  const [zug, setZug] = useState<{ i: number; von: number; x: number; y: number; x0: number; y0: number; los: boolean } | null>(null)
+  const [ueber, setUeber] = useState<number | null>(null)
+  const frei = runde.gemischt.filter((i) => !felder.includes(i))
+  // Halt i nach Feld ziel (-1: zurück nach oben); von: woher er kommt (-1: von oben); ein belegtes Ziel tauscht mit von
+  const setzen = (i: number, von: number, ziel: number) => {
+    const n = [...felder]
+    if (von >= 0) n[von] = -1
+    if (ziel >= 0) { const alt = n[ziel]; n[ziel] = i; if (alt >= 0 && von >= 0) n[von] = alt }
+    setGewaehlt(n)
+  }
+  const feldBei = (x: number, y: number) => {
+    const el = document.elementFromPoint(x, y)?.closest('[data-puzzlefeld]') as HTMLElement | null
+    return el ? Number(el.dataset.puzzlefeld) : el === null && document.elementFromPoint(x, y)?.closest('[data-puzzleoben]') ? -1 : null
+  }
+  const greifen = (i: number, von: number) => (e: Zeiger) => {
+    if (gewertet || (e.pointerType === 'mouse' && e.button !== 0)) return
+    ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
+    setZug({ i, von, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, los: false })
+  }
+  const bewegen = (e: Zeiger) => {
+    if (!zug) return
+    const los = zug.los || Math.hypot(e.clientX - zug.x0, e.clientY - zug.y0) > 6
+    setZug({ ...zug, x: e.clientX, y: e.clientY, los })
+    if (los) setUeber(feldBei(e.clientX, e.clientY))
+  }
+  const loslassen = (e: Zeiger) => {
+    if (!zug) return
+    if (!zug.los) {
+      // ein Tipp: von oben ins erste freie Feld, aus einem Feld zurück nach oben
+      if (zug.von < 0) { const k = felder.indexOf(-1); if (k >= 0) setzen(zug.i, -1, k) } else setzen(zug.i, zug.von, -1)
+    } else {
+      const ziel = feldBei(e.clientX, e.clientY)
+      if (ziel !== null && ziel !== zug.von) setzen(zug.i, zug.von, ziel)
+    }
+    setZug(null); setUeber(null)
+  }
+  const KARTE = 'flex min-h-12 touch-none select-none items-center rounded-lg px-3 font-medium'
+  const pfeil = <span className="block h-5 text-center leading-5 text-sbb-metal dark:text-sbb-storm" aria-hidden="true">↓</span>
   return (
     <>
       <Bezeichnung f={runde.f} titel={`${zugTitel(runde.f)} von ${name(runde.f.h[0][0])} nach ${name(runde.f.h[runde.f.h.length - 1][0])}`} />
       <p className={LEISE}>In welcher Reihenfolge hält er hier?</p>
-      <div className="mt-3 grid gap-2">
-        {runde.gemischt.map((i) => {
-          const platz = gewaehlt.indexOf(i)
-          const richtig = gewertet && platz >= 0 && runde.richtig[platz] === i
+      {!gewertet && (
+        <div data-puzzleoben="" className="mt-3 flex min-h-14 flex-wrap gap-2 rounded-lg border border-dashed border-sbb-cloud p-2 dark:border-sbb-iron">
+          {frei.map((i) => (
+            <button key={i} type="button" onPointerDown={greifen(i, -1)} onPointerMove={bewegen} onPointerUp={loslassen} onPointerCancel={() => { setZug(null); setUeber(null) }}
+                    className={`${KARTE} cursor-grab bg-sbb-anthracite text-white ${zug?.i === i && zug.los ? 'opacity-30' : ''}`}>{name(runde.f.h[i][0])}</button>
+          ))}
+          {!frei.length && <span className={`self-center px-1 ${LEISE}`}>Alle Halte liegen in den Feldern.</span>}
+        </div>
+      )}
+      <div className="mt-3 max-w-md">
+        <div className={`${KARTE} bg-[#ebebeb] font-bold dark:bg-sbb-iron`}>{name(runde.f.h[0][0])}</div>
+        {felder.map((i, k) => {
+          const richtig = gewertet && i >= 0 && runde.richtig[k] === i
           return (
-            <button key={i} type="button" disabled={gewertet}
-                    onClick={() => setGewaehlt(platz >= 0 ? gewaehlt.slice(0, platz) : [...gewaehlt, i])}
-                    className={`flex min-h-12 items-center gap-3 rounded-lg px-3 text-left font-medium ${platz >= 0
-                      ? (gewertet ? (richtig ? 'bg-[#2e7d32] text-white' : 'bg-sbb-red text-white') : 'bg-sbb-anthracite text-white')
-                      : 'bg-[#ebebeb] dark:bg-sbb-iron'}`}>
-              <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-full border border-current text-sm font-bold">
-                {platz >= 0 ? platz + 1 : ''}
-              </span>
-              {name(runde.f.h[i][0])}
-            </button>
+            <div key={k}>
+              {pfeil}
+              {i >= 0 ? (
+                <button type="button" data-puzzlefeld={k} disabled={gewertet} onPointerDown={greifen(i, k)} onPointerMove={bewegen} onPointerUp={loslassen}
+                        onPointerCancel={() => { setZug(null); setUeber(null) }}
+                        className={`${KARTE} w-full gap-3 text-left text-white ${gewertet ? (richtig ? 'bg-[#2e7d32]' : 'bg-sbb-red') : 'cursor-grab bg-sbb-anthracite'}
+                                    ${ueber === k ? 'ring-2 ring-sbb-red ring-offset-2' : ''} ${zug?.i === i && zug.los ? 'opacity-30' : ''}`}>
+                  <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-full border border-current text-sm font-bold">{k + 1}</span>
+                  {name(runde.f.h[i][0])}
+                </button>
+              ) : (
+                <div data-puzzlefeld={k} className={`${KARTE} gap-3 border-2 border-dashed ${ueber === k ? 'border-sbb-red bg-sbb-red/10' : 'border-sbb-cloud dark:border-sbb-iron'} ${LEISE}`}>
+                  <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-full border border-current text-sm font-bold">{k + 1}</span>
+                  Halt hierher ziehen
+                </div>
+              )}
+            </div>
           )
         })}
+        {pfeil}
+        <div className={`${KARTE} bg-[#ebebeb] font-bold dark:bg-sbb-iron`}>{name(runde.f.h[runde.f.h.length - 1][0])}</div>
       </div>
-      {!gewertet && <p className={`mt-2 ${LEISE}`}>Nochmals tippen nimmt den Halt und alle danach zurück.</p>}
+      {!gewertet && <p className={`mt-2 ${LEISE}`}>Ziehe die Halte in die Felder oder tippe sie an. Ein Tipp auf ein Feld nimmt den Halt zurück.</p>}
+      {zug?.los && (
+        <div className={`${KARTE} pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-1/2 bg-sbb-anthracite text-white shadow-xl`} style={{ left: zug.x, top: zug.y }}>
+          {name(runde.f.h[zug.i][0])}
+        </div>
+      )}
     </>
   )
 }
@@ -201,7 +270,7 @@ export function FahrplanPuzzle({ index }: { index: BahnhofIndex | null }) {
   return (
     <div className="px-4 pb-6">
       <Kopf titel="Fahrplan-Puzzle" best={bestwert('puzzle')}
-            text={`Ein Zug fährt von A nach B. Vier seiner Halte dazwischen sind gemischt: Tippe sie in der Reihenfolge, in der er sie anfährt. Fünf Runden, je richtigem Platz ${PUZZLE_PUNKTE_JE_HALT} Punkte.`} />
+            text={`Ein Zug fährt von A nach B. Vier seiner Halte dazwischen sind gemischt: Ziehe sie in der Reihenfolge, in der er sie anfährt, in die Felder. Fünf Runden, je richtigem Platz ${PUZZLE_PUNKTE_JE_HALT} Punkte.`} />
       {fehler && <div className="mt-4"><Ladefehler was="Der Fahrplan für das Spiel konnte nicht geladen werden." fehler={fehler} /></div>}
       {!fehler && !vorrat && <p className={`mt-4 ${LEISE}`}>Wird geladen …</p>}
       {vorrat && !runden && (
@@ -273,7 +342,7 @@ export function FahrplanPuzzle({ index }: { index: BahnhofIndex | null }) {
           {!rundeFertig && (
             <>
               <PuzzleWahl key={`${nr}-${wer}`} runde={runde} name={name} gewaehlt={gewaehlt} setGewaehlt={setGewaehlt} gewertet={false} />
-              <button type="button" disabled={gewaehlt.length !== PUZZLE_HALTE} className={`mt-4 w-full md:w-auto ${ROT}`} onClick={() => {
+              <button type="button" disabled={!puzzleVoll(gewaehlt)} className={`mt-4 w-full md:w-auto ${ROT}`} onClick={() => {
                 const a = [...antworten]; a[nr] = [...(a[nr] ?? []), gewaehlt]; setAntworten(a)
                 setGewaehlt([])
                 if (spieler.length === 1) antwortTon(puzzlePunkte(runde, gewaehlt) === PUZZLE_HALTE * PUZZLE_PUNKTE_JE_HALT ? 'richtig' : 'falsch')
@@ -398,7 +467,7 @@ function PuzzleOnlineSpiel({ r, runden, namen, vorrat }: {
       {phase === 'frage' && gesendet !== frage && (
         <>
           <PuzzleWahl runde={runde} name={name} gewaehlt={gewaehlt} setGewaehlt={setGewaehlt} gewertet={false} />
-          <button type="button" disabled={gewaehlt.length !== PUZZLE_HALTE} className={`mt-4 w-full md:w-auto ${ROT}`} onClick={() => {
+          <button type="button" disabled={!puzzleVoll(gewaehlt)} className={`mt-4 w-full md:w-auto ${ROT}`} onClick={() => {
             setGesendet(frage)
             antwortTon(puzzlePunkte(runde, gewaehlt) === PUZZLE_HALTE * PUZZLE_PUNKTE_JE_HALT ? 'richtig' : 'falsch')
             void schicken('tipp', { frage, antwort: gewaehlt })

@@ -75,8 +75,8 @@ export function Anleitung({ index }: { index: BahnhofIndex | null }) {
         </Spiel>
         <Spiel titel="Fahrplan-Puzzle">
           <li>
-            Fünf Runden: Ein Zug fährt laut Fahrplan von A nach B. Vier seiner Halte dazwischen sind gemischt. Tippe sie in der Reihenfolge,
-            in der er sie anfährt; je richtigem Platz 25 Punkte. Danach stehen alle Halte der Fahrt mit den Zeiten da.
+            Fünf Runden: Ein Zug fährt laut Fahrplan von A nach B. Vier seiner Halte dazwischen sind gemischt. Ziehe sie in der Reihenfolge,
+            in der er sie anfährt, in die Felder zwischen Start und Ziel (oder tippe sie an); je richtigem Platz 25 Punkte. Danach stehen alle Halte der Fahrt mit den Zeiten da.
           </li>
           <li>
             Zu mehreren: «Mehrere auf diesem Gerät» reihum, alle ordnen dieselbe Fahrt, die Lösung kommt, wenn alle fertig sind. «Auf mehreren
