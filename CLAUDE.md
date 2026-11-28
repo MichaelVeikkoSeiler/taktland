@@ -1786,6 +1786,12 @@ Virtuelle Schweiz auf Tablets und iPads seit 2026-11-28 sparsam wie auf dem Hand
              hoechstens() 4 statt 9 (Stücke, Bäume, Autos, Menschen, Wolken), Luftbild der grossen Stufen, Bild der Stufe 1 km und Schatten 2048 statt 4096; vorher galt das nur
              für Handys unter 700 Bildpunkten; ob es reicht, auf dem iPad nicht geprüft; in welcher Stufe es aufgab, ist nicht bekannt
 
+Fahrplan-Puzzle mit Karte seit 2026-11-28 (Michael: «Bitte einstellen dass man bei der Auflösung auch die Karte einblenden kann. Vorher auch schon; dafür ohne die
+             Bahnhofnamen aber Punkte. Hinweisabzug -20%»): während der Runde ein Knopf «Karte −20 %» (PUZZLE_KARTE_ABZUG): A und B rot, die vier Halte als Ringe, ohne Namen,
+             auch ohne die Namen der Orte der Netzkarte (ohneOrte in Netzkarte.tsx; Seen und Flüsse bleiben beschriftet); die Punkte der Runde dann 20 % weniger (puzzleWert),
+             je Spieler gemerkt (hilfen); nach dem Prüfen «Karte der Fahrt einblenden»: alle Halte der Fahrt mit Namen, die vier gefragten als Ringe; Lage aus dem Index der App;
+             allein und mehrere auf einem Gerät, auf mehreren Geräten (FahrplanPuzzleOnline) noch ohne Karte; im Browser hier mit erfundenen Testfahrten geprüft
+
 ## Offen: Rückmeldung zur Oberfläche (2026-11-27)
 
 Michael: «Alles merken aber schlag mir nochmals die dringendsten Sachen vor». Noch nicht gebaut, angeschaut im Browser hier (Handy Pixel 7, iPad hoch und quer,

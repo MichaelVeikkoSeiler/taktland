@@ -1,7 +1,7 @@
 import { type PointerEvent as Zeiger, useCallback, useEffect, useMemo, useState } from 'react'
 import { antwortTon } from '../audio'
 import {
-  bestwert, bestwertFesthalten, DAUER_HINWEIS_ABZUG, dauerPunkte, type DauerRunde, dauerZiehen, mitZwischenhalt, PUZZLE_HALTE, PUZZLE_PUNKTE_JE_HALT, puzzlePunkte,
+  bestwert, bestwertFesthalten, DAUER_HINWEIS_ABZUG, dauerPunkte, type DauerRunde, dauerZiehen, mitZwischenhalt, PUZZLE_HALTE, PUZZLE_KARTE_ABZUG, PUZZLE_PUNKTE_JE_HALT, puzzlePunkte,
   type PuzzleRunde, puzzleZiehen, REGLER_BIS_MIN, RUNDEN, type SpielFahrt, type SpielVorrat, toleranz, uhr, vorratLaden, zugTitel,
 } from '../fahrplanspiele'
 import { nachbarnBauen } from '../bahnen'
@@ -201,6 +201,56 @@ function PuzzleWahl({ runde, name, gewaehlt, setGewaehlt, gewertet }: {
   )
 }
 
+/** Punkte einer Antwort, mit Karte als Hinweis 20 % weniger */
+const puzzleWert = (r: PuzzleRunde, a: number[], karte?: boolean) => Math.round(puzzlePunkte(r, a) * (karte ? 1 - PUZZLE_KARTE_ABZUG : 1))
+
+/**
+ * die Karte im Fahrplan-Puzzle (Michael, 2026-11-28: «bei der Auflösung auch die Karte einblenden … Vorher auch schon; dafür ohne die Bahnhofnamen aber Punkte.
+ * Hinweisabzug -20%»): als Hinweis A und B rot, die vier Halte als Ringe, ohne Namen, auch ohne die Orte der Karte; in der Auflösung alle Halte der Fahrt mit Namen,
+ * die vier gefragten als Ringe; Lage der Bahnhöfe aus dem Index der App
+ */
+function PuzzleKarte({ runde, lageVon, name, loesung }: {
+  runde: PuzzleRunde; lageVon: (u: number) => [number, number] | null; name: (u: number) => string; loesung: boolean
+}) {
+  const { daten, linien, fehler } = useKarte()
+  const inhalt = useMemo(() => {
+    const letzte = runde.f.h.length - 1
+    const idx = loesung ? runde.f.h.map((_, i) => i) : [0, ...runde.richtig, letzte]
+    const pkt = idx.flatMap((i) => {
+      const u = runde.f.h[i][0], xy = lageVon(u)
+      return xy ? [{ x: xy[0], y: xy[1], name: name(u), uic: u, art: i === 0 ? 'A' : i === letzte ? 'B' : runde.richtig.includes(i) ? 'ring' : 'halt' }] : []
+    })
+    if (!pkt.length) return null
+    const xs = pkt.map((p) => p.x), ys = pkt.map((p) => p.y)
+    const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
+    return { pkt, box: { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, w: Math.max((x1 - x0) * 1.4, (y1 - y0) * 1.4 * 1.6, 0.15) } as Box }
+  }, [runde, lageVon, name, loesung])
+  if (fehler) return <p className={`mt-3 ${LEISE}`}>Die Karte konnte nicht geladen werden.</p>
+  if (!daten || !linien || !inhalt) return <KartenPlatz />
+  return (
+    <div className="mt-3">
+      <Netzkarte daten={daten} linien={linien} start={inhalt.box} punkte={loesung ? inhalt.pkt : []} ohneOrte={!loesung} titel={loesung ? 'Karte der Fahrt' : 'Karte zum Hinweis'}
+        zeichnen={(px) => (
+          <>
+            {inhalt.pkt.filter((p) => p.art === 'halt').map((p) => <circle key={p.uic} cx={p.x} cy={p.y} r={3.5 * px} className="fill-sbb-black dark:fill-sbb-white" />)}
+            {inhalt.pkt.filter((p) => p.art === 'ring').map((p) => (
+              <circle key={p.uic} cx={p.x} cy={p.y} r={6.5 * px} strokeWidth={3} vectorEffect="non-scaling-stroke" className="fill-white stroke-sbb-black dark:fill-sbb-midnight dark:stroke-sbb-white" />
+            ))}
+            {inhalt.pkt.filter((p) => p.art === 'A' || p.art === 'B').map((p) => (
+              <g key={p.uic}>
+                <circle cx={p.x} cy={p.y} r={9 * px} className="fill-sbb-red" />
+                <text x={p.x} y={p.y + 4 * px} fontSize={11 * px} textAnchor="middle" className="fill-white font-bold">{p.art}</text>
+              </g>
+            ))}
+          </>
+        )}
+        beschriftung={loesung
+          ? <>Rot A und B, Ringe: die vier gefragten Halte, Punkte: die übrigen Halte laut Fahrplan (nur Bahnhöfe, die Taktland kennt), jeweils dort, wo der Index der App ihre Lage angibt. Grau das Streckennetz.</>
+          : <>Rot A und B, Ringe: die vier gefragten Halte, ohne Namen, dort, wo der Index der App ihre Lage angibt. Grau das Streckennetz, ohne die Namen der Orte.</>} />
+    </div>
+  )
+}
+
 /** nach einer Runde: die richtige Reihenfolge, die Punkte je Spieler und alle Halte der Fahrt */
 function PuzzleLoesung({ runde, namen, name, spieler, punkte }: {
   runde: PuzzleRunde; namen: Map<number, string>; name: (u: number) => string; spieler?: Array<{ name: string; punkte: number }>; punkte?: number
@@ -245,14 +295,21 @@ export function FahrplanPuzzle({ index }: { index: BahnhofIndex | null }) {
   const [wer, setWer] = useState(0)
   const [gewaehlt, setGewaehlt] = useState<number[]>([])
   const [antworten, setAntworten] = useState<number[][][]>([])
+  // je Runde und Spieler: Karte als Hinweis genommen (−20 %); karte: der jetzige Spieler hat sie offen; loesungKarte: die Karte in der Auflösung
+  const [hilfen, setHilfen] = useState<boolean[][]>([])
+  const [karte, setKarte] = useState(false)
+  const [loesungKarte, setLoesungKarte] = useState(false)
   const [neu, setNeu] = useState(false)
-  const name = (u: number) => namen.get(u) ?? String(u)
+  const name = useCallback((u: number) => namen.get(u) ?? String(u), [namen])
+  const lagen = useMemo(() => new Map((index?.bahnhoefe ?? []).filter((b) => b.lat !== null && b.lon !== null)
+    .map((b) => [b.uic, lage(b.lat!, b.lon!)] as const)), [index])
+  const lageVon = useCallback((u: number) => lagen.get(u) ?? null, [lagen])
   const spieler = art === 'g' ? spielerNamen.map((n) => n.trim()) : ['Du']
 
   function starten() {
     if (!vorrat) return
     setRunden(rundenZiehen(vorrat, namen))
-    setNr(0); setWer(0); setGewaehlt([]); setAntworten([]); setNeu(false)
+    setNr(0); setWer(0); setGewaehlt([]); setAntworten([]); setHilfen([]); setKarte(false); setLoesungKarte(false); setNeu(false)
   }
   async function eroeffnen() {
     setEroeffnet('laeuft')
@@ -265,7 +322,7 @@ export function FahrplanPuzzle({ index }: { index: BahnhofIndex | null }) {
 
   const runde = runden?.[nr] ?? null
   const rundeFertig = (antworten[nr]?.length ?? 0) >= spieler.length
-  const summen = spieler.map((_, k) => antworten.reduce((s, a, r) => s + (a[k] && runden?.[r] ? puzzlePunkte(runden[r], a[k]) : 0), 0))
+  const summen = spieler.map((_, k) => antworten.reduce((s, a, r) => s + (a[k] && runden?.[r] ? puzzleWert(runden[r], a[k], hilfen[r]?.[k]) : 0), 0))
 
   return (
     <div className="px-4 pb-6">
@@ -342,9 +399,16 @@ export function FahrplanPuzzle({ index }: { index: BahnhofIndex | null }) {
           {!rundeFertig && (
             <>
               <PuzzleWahl key={`${nr}-${wer}`} runde={runde} name={name} gewaehlt={gewaehlt} setGewaehlt={setGewaehlt} gewertet={false} />
+              <p className={`mt-3 ${LEISE}`}>Hinweis · kostet {Math.round(PUZZLE_KARTE_ABZUG * 100)} % der Punkte dieser Runde</p>
+              <button type="button" aria-pressed={karte} disabled={karte} onClick={() => setKarte(true)}
+                      className="mt-1.5 rounded-lg border border-sbb-cloud bg-white px-3 py-2 text-sm font-medium disabled:opacity-60 dark:border-sbb-iron dark:bg-sbb-midnight">
+                Karte {karte ? '✓' : <span className="text-sbb-red">−{Math.round(PUZZLE_KARTE_ABZUG * 100)} %</span>}
+              </button>
+              {karte && <PuzzleKarte runde={runde} lageVon={lageVon} name={name} loesung={false} />}
               <button type="button" disabled={!puzzleVoll(gewaehlt)} className={`mt-4 w-full md:w-auto ${ROT}`} onClick={() => {
                 const a = [...antworten]; a[nr] = [...(a[nr] ?? []), gewaehlt]; setAntworten(a)
-                setGewaehlt([])
+                const h = [...hilfen]; h[nr] = [...(h[nr] ?? []), karte]; setHilfen(h)
+                setGewaehlt([]); setKarte(false)
                 if (spieler.length === 1) antwortTon(puzzlePunkte(runde, gewaehlt) === PUZZLE_HALTE * PUZZLE_PUNKTE_JE_HALT ? 'richtig' : 'falsch')
                 else setWer(wer + 1)
               }}>{spieler.length > 1 && wer + 1 < spieler.length ? `Fertig, weiter an ${spieler[wer + 1]}` : 'Prüfen'}</button>
@@ -353,11 +417,18 @@ export function FahrplanPuzzle({ index }: { index: BahnhofIndex | null }) {
           {rundeFertig && (
             <>
               {spieler.length === 1 && <PuzzleWahl runde={runde} name={name} gewaehlt={antworten[nr][0]} setGewaehlt={() => {}} gewertet />}
-              <PuzzleLoesung runde={runde} namen={namen} name={name} punkte={spieler.length === 1 ? puzzlePunkte(runde, antworten[nr][0]) : undefined}
-                             spieler={spieler.length > 1 ? spieler.map((n, k) => ({ name: n, punkte: puzzlePunkte(runde, antworten[nr][k]) })) : undefined} />
+              <PuzzleLoesung runde={runde} namen={namen} name={name} punkte={spieler.length === 1 ? puzzleWert(runde, antworten[nr][0], hilfen[nr]?.[0]) : undefined}
+                             spieler={spieler.length > 1 ? spieler.map((n, k) => ({ name: n, punkte: puzzleWert(runde, antworten[nr][k], hilfen[nr]?.[k]) })) : undefined} />
+              {hilfen[nr]?.some(Boolean) && <p className={`mt-1 ${LEISE}`}>Mit Karte {Math.round(PUZZLE_KARTE_ABZUG * 100)} % weniger{spieler.length > 1
+                ? `: ${spieler.filter((_, k) => hilfen[nr]?.[k]).join(', ')}` : ''}.</p>}
+              <button type="button" aria-expanded={loesungKarte} onClick={() => setLoesungKarte(!loesungKarte)}
+                      className="mt-3 rounded-lg border border-sbb-cloud bg-white px-3 py-2 text-sm font-medium dark:border-sbb-iron dark:bg-sbb-midnight">
+                {loesungKarte ? 'Karte ausblenden' : 'Karte der Fahrt einblenden'}
+              </button>
+              {loesungKarte && <PuzzleKarte runde={runde} lageVon={lageVon} name={name} loesung />}
               <button type="button" className={`mt-4 w-full md:w-auto ${ROT}`} onClick={() => {
                 if (nr + 1 >= runden.length) { if (spieler.length === 1) setNeu(bestwertFesthalten('puzzle', summen[0])); setNr(runden.length); return }
-                setNr(nr + 1); setWer(0)
+                setNr(nr + 1); setWer(0); setLoesungKarte(false)
               }}>{nr + 1 >= runden.length ? 'Ergebnis' : 'Nächste Runde'}</button>
             </>
           )}

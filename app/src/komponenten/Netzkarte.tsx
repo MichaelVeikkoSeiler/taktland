@@ -279,7 +279,7 @@ interface Beschriftung { x: number; y: number; name: string; uic?: number }
  */
 export function Netzkarte({
   daten, linien, start, presets = [], hervor, punkte = [], zeichnen,
-  linieOeffnen, seiten, bahnhofOeffnen, beschriftung, titel,
+  linieOeffnen, seiten, bahnhofOeffnen, beschriftung, titel, ohneOrte,
 }: {
   daten: KartenDaten
   linien: Map<number, Stueck[]>
@@ -295,6 +295,8 @@ export function Netzkarte({
   bahnhofOeffnen?: (uic: number) => void
   beschriftung: ReactNode
   titel: string
+  /** ohne die Namen der Orte der Karte (Hinweis im Fahrplan-Puzzle: sie verrieten die Halte) */
+  ohneOrte?: boolean
 }) {
   const [box, setBox] = useState<Box>(start)
   const seen = useSeen()
@@ -510,7 +512,7 @@ export function Netzkarte({
     beschriftet.push({ ...p, anker: rechts ? 'start' : 'end' })
   }
 
-  const orte = versteckt.has('orte') ? [] : daten.orte.map((o) => ({ ...o, x: o.lage[1] * LAENGE_ZU_BREITE, y: -o.lage[0] }))
+  const orte = versteckt.has('orte') || ohneOrte ? [] : daten.orte.map((o) => ({ ...o, x: o.lage[1] * LAENGE_ZU_BREITE, y: -o.lage[0] }))
     .filter((o) => drin(o.x, o.y))
     .filter((o) => !punkte.some((p) => p.name === o.name && drin(p.x, p.y)))
 

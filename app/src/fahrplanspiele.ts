@@ -18,6 +18,8 @@ export const RUNDEN = 5
 /** so viele Halte ordnet man im Puzzle (gewählt) */
 export const PUZZLE_HALTE = 4
 export const PUZZLE_PUNKTE_JE_HALT = 25
+/** die Karte als Hinweis im Puzzle kostet so viel der Punkte der Runde (Michael, 2026-11-28: «Hinweisabzug -20%») */
+export const PUZZLE_KARTE_ABZUG = 0.2
 /** der Regler von «Reisedauer» geht von 0 bis hier, wie SPIEL_BIS_MIN in der Pipeline */
 export const REGLER_BIS_MIN = 180
 /** volle Punkte bis zu dieser Abweichung, halbe bis zur doppelten: 12 % der Fahrzeit, mindestens 3, höchstens 11 Minuten (seit 2026-11-15, vorher 8 % und mindestens 2;
