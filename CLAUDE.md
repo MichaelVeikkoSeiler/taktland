@@ -1803,6 +1803,9 @@ Duell ohne die Frage nach den Betriebspunkten einer Linie seit 2026-11-28 (Micha
              min_anteil 0.2, 71 Linien); «Züge pro Tag je Linie» nicht gebaut: die Zugzahlen der SBB zählen nach eigenen Strecken (strecke_nr, etwa 113 «Zürich PB»), nicht nach den
              Linien, eine Zuordnung stünde in keiner Quelle; die Kopie in app/public/data/vergleich.json muss mit (beim ersten Mal vergessen, die Betriebspunkte blieben dort)
 
+Duell ohne «Zwei Bahnhöfe selbst wählen» seit 2026-11-28 (Michael: «Man soll nicht zwei Bahnhöfe selber wählen können»): Knopf, PaarDuell und der Satz in der Anleitung weg;
+             gespielt wird nur noch mit zufälligen Paaren
+
 ## Offen: Rückmeldung zur Oberfläche (2026-11-27)
 
 Michael: «Alles merken aber schlag mir nochmals die dringendsten Sachen vor». Noch nicht gebaut, angeschaut im Browser hier (Handy Pixel 7, iPad hoch und quer,

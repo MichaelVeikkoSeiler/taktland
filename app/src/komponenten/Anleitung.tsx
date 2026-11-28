@@ -116,7 +116,6 @@ export function Anleitung({ index }: { index: BahnhofIndex | null }) {
             Jede richtige Antwort verlängert die Serie, eine falsche setzt sie auf 0. Je länger die
             Serie, desto knapper die Werte. Brücken fehlen, weil ihre Länge nicht in den Daten der SBB steht.
           </li>
-          <li>«Zwei Bahnhöfe selbst wählen» vergleicht zwei bestimmte Bahnhöfe, ohne Serie.</li>
         </Spiel>
         <Spiel titel="Bahnhofsuche">
           <li>
