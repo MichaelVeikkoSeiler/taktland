@@ -1768,6 +1768,12 @@ Gleisbau, Vollformat im Auftrag seit 2026-11-28 (Michael: «Beim Abspielen eines
 Taktland auf dem Tablet (768 bis 1279 px) seit 2026-11-28 mit 70 % weniger Rand links und rechts: die Spalte 70vw + 230 px statt 768 px (App.tsx; Michael: «Links und
              rechts nicht so viel weißen Rand auf dem Tablet. 70% weniger»), auf einem iPad von 1024 px hoch je Seite etwa 38 statt 128 px; Handy und Desktop wie bisher; seit 2026-11-28 auch auf 3dland.ch (dreidland.tsx; Michael: «Ja»)
 
+Gleisbau, Grund als eigene Ebene seit 2026-11-28 (Michael, iPad Pro 12,9 Zoll, 4. Generation, grosses freies Brett: «Diese Bahn mit freiem Legen lässt einen Zug fast nicht
+             fahren, er stockt extrem. Auch neue Elemente hinzufügen gehen sehr langsam»): Tablett und unten (Wiese, Gelände mit Filtern und Masken, Wald mit Maske, Strassen,
+             Gleise) in einem eigenen SVG darunter mit will-change: transform, das Brett darüber durchsichtig; so muss Safari beim Fahren den Grund nicht jedes Bild neu
+             zeichnen; vermutet, nicht auf einem iPad gemessen (hier nur Chromium, dort flüssig, auch mit 6-fach gedrosselter CPU); hilft es nicht, sind die nächsten Kandidaten die
+             Filter mit feMorphology (Wald, Gelände), die bei jeder Änderung über das ganze Brett laufen
+
 ## Offen: Rückmeldung zur Oberfläche (2026-11-27)
 
 Michael: «Alles merken aber schlag mir nochmals die dringendsten Sachen vor». Noch nicht gebaut, angeschaut im Browser hier (Handy Pixel 7, iPad hoch und quer,

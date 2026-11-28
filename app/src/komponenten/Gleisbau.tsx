@@ -2686,12 +2686,20 @@ export function Gleisbau() {
           <div ref={buehne} className="relative min-h-0 w-full shrink touch-none overflow-hidden" style={{ aspectRatio: `${SP + 2 * RAHMEN_B + 0.4} / ${ZE + 2 * RAHMEN_B}` }}
                onPointerDown={buehneDrucken} onPointerMove={buehneBewegen} onPointerUp={buehneLos} onPointerCancel={buehneLos} onWheel={buehneRad}>
             <div className="absolute inset-0 px-2.5" style={{ transform: `translate(${zoom.x}px, ${zoom.y}px) scale(${zoom.s})`, transformOrigin: '0 0' }}>
+        {/* der Grund (Tablett, Wiese, Gelände, Wald, Strassen, Gleise) als eigene Ebene darunter: er ändert sich nur, wenn gebaut wird, und wird so beim Fahren
+            nicht jedes Bild neu gezeichnet; Filter und Masken des Geländes kosteten das auf dem iPad bei grossen Brettern jedes Bild (Michael, 2026-11-28: «Diese
+            Bahn mit freiem Legen lässt einen Zug fast nicht fahren, er stockt extrem. Auch neue Elemente hinzufügen gehen sehr langsam») */}
+        <svg viewBox={`${-RAHMEN_B} ${-RAHMEN_B} ${SP + 2 * RAHMEN_B} ${ZE + 2 * RAHMEN_B}`} aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-2.5 h-full w-[calc(100%-1.25rem)]"
+             style={{ willChange: 'transform' }}>
+          <rect x={-RAHMEN_B} y={-RAHMEN_B} width={SP + 2 * RAHMEN_B} height={ZE + 2 * RAHMEN_B} rx={0.14} fill={F.tablett} />
+          {unten}
+        </svg>
         <svg ref={svg} viewBox={`${-RAHMEN_B} ${-RAHMEN_B} ${SP + 2 * RAHMEN_B} ${ZE + 2 * RAHMEN_B}`} role="img" aria-label={`Spielbrett mit ${SP} × ${ZE} Feldern`}
              onClick={feldAn} onPointerDown={(e) => { mausKlick.current = e.pointerType === 'mouse'; drucken(e) }} onPointerMove={bewegen} onPointerUp={loslassen} onPointerLeave={() => { setUeber(null); if (!zugGriff) setZugVorschau(null) }}
              onPointerCancel={() => { druck.current = null; setZiehen(null); linieRef.current = null; setLinie(null); malRef.current = null; malStart.current = null; setMalen(null) }} onContextMenu={(e) => e.preventDefault()}
-             className={`size-full ${ueberEnde || verbinde ? 'cursor-crosshair' : 'cursor-pointer'} select-none [-webkit-touch-callout:none]`}>
-          <rect x={-RAHMEN_B} y={-RAHMEN_B} width={SP + 2 * RAHMEN_B} height={ZE + 2 * RAHMEN_B} rx={0.14} fill={F.tablett} />
-          {unten}
+             className={`relative size-full ${ueberEnde || verbinde ? 'cursor-crosshair' : 'cursor-pointer'} select-none [-webkit-touch-callout:none]`}>
+          {/* das Brett darunter ist eine eigene Ebene (oben); diese Fläche fängt nur die Tipps */}
+          <rect x={-RAHMEN_B} y={-RAHMEN_B} width={SP + 2 * RAHMEN_B} height={ZE + 2 * RAHMEN_B} rx={0.14} fill="transparent" />
           {/* im Tunnel und unter einer Überführung ist ein Wagen unsichtbar (Michael, 2026-11-25: «Züge im Tunnel oder unter Brücken unsichtbar machen»),
               unter dem Dach von Depot und Galerie blass wie bisher */}
           {wagen.flatMap((l, z) => l.slice().reverse().map((w, k) => {
