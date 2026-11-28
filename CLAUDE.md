@@ -1765,6 +1765,9 @@ Gleisbau, Vollformat im Auftrag seit 2026-11-28 (Michael: «Beim Abspielen eines
              unten, das Brett in der Mitte, wo der Browser es kann ohne seine Leisten (useEchtesVollbild, auch drehen); zurück mit demselben Knopf, Escape oder der
              Zurück-Taste, von selbst beim Anhalten (gross in Gleisbau.tsx); im Browser hier mit Pixel 7 hochkant geprüft, quer nicht
 
+Taktland auf dem Tablet (768 bis 1279 px) seit 2026-11-28 mit 70 % weniger Rand links und rechts: die Spalte 70vw + 230 px statt 768 px (App.tsx; Michael: «Links und
+             rechts nicht so viel weißen Rand auf dem Tablet. 70% weniger»), auf einem iPad von 1024 px hoch je Seite etwa 38 statt 128 px; Handy und Desktop wie bisher, 3dland.ch nicht
+
 ## Offen: Rückmeldung zur Oberfläche (2026-11-27)
 
 Michael: «Alles merken aber schlag mir nochmals die dringendsten Sachen vor». Noch nicht gebaut, angeschaut im Browser hier (Handy Pixel 7, iPad hoch und quer,

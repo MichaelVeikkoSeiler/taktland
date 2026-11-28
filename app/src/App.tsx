@@ -206,7 +206,9 @@ export default function App() {
       <Ladebalken />
       {/* auf dem Tablet breiter: 672 Pixel wirkten dort verloren (Michael, 2026-09-22); auf dem Desktop noch breiter, der
           Fliesstext bleibt lesbar schmal (index.css), Listen stehen in Spalten (Michael, 2026-10-12) */}
-      <div className="mx-auto max-w-2xl md:max-w-3xl xl:max-w-6xl">
+      {/* auf dem Tablet seit 2026-11-28 der Rand links und rechts 70 % schmaler (Michael: «Links und rechts nicht so viel weißen Rand auf dem Tablet. 70% weniger»):
+          768 px + 70 % des Rests = 70vw + 230 px */}
+      <div className="mx-auto max-w-2xl md:max-w-[calc(70vw+230px)] xl:max-w-6xl">
         <Kopf aktiv={bereich} startseite={seite.art === 'start'} anleitung={seite.art === 'anleitung'}
               fahrt={seite.art === 'fahrt' ? seite.teil : seite.art === 'ohneziel' ? 'neu' : null} />
         <Fortsetzen />
