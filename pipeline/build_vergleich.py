@@ -155,22 +155,8 @@ LINIEN_KATEGORIEN = [
         "min_abstand": 2,
         "min_anteil": 0.25,
     },
-    {
-        "id": "linie_betriebspunkte",
-        "pfad": ["bahnhoefe", "betriebspunkte_erfasst"],
-        "titel": "Betriebspunkte",
-        "frage": "Auf welcher Linie sind mehr Betriebspunkte erfasst?",
-        "frage_mehrere": "Auf welcher dieser Linien sind am meisten Betriebspunkte erfasst?",
-        "einheit": "Betriebspunkte",
-        "einheit_einzahl": "Betriebspunkt",
-        "art": "erfasst",
-        "quelle": "linie-mit-betriebspunkten",
-        "hinweis": "Betriebspunkte sind Stellen, die der Bahnbetrieb unterscheidet, etwa "
-                   "Bahnhöfe, Haltestellen und Abzweigungen. Verglichen wird, was in den "
-                   "offenen Daten steht.",
-        "min_abstand": 3,
-        "min_anteil": 0.2,
-    },
+    # «linie_betriebspunkte» seit 2026-11-28 weg (Michael: «Leider bezweifle ich dass den meisten User nicht klar ist was Betriebspunkte sind. Mir ist es nicht klar»,
+    # dann «Ja, herausnehmen»): wie viele eine Linie hat, kann niemand wissen, die Frage war Raten (Regel 9)
     {
         "id": "linie_tunnel",
         "pfad": ["tunnel", "anzahl_erfasst"],

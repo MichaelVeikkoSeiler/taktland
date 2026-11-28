@@ -17144,19 +17144,6 @@
    "min_anteil": 0.25
   },
   {
-   "id": "linie_betriebspunkte",
-   "titel": "Betriebspunkte",
-   "frage": "Auf welcher Linie sind mehr Betriebspunkte erfasst?",
-   "frage_mehrere": "Auf welcher dieser Linien sind am meisten Betriebspunkte erfasst?",
-   "einheit": "Betriebspunkte",
-   "einheit_einzahl": "Betriebspunkt",
-   "art": "erfasst",
-   "quelle": "linie-mit-betriebspunkten",
-   "hinweis": "Betriebspunkte sind Stellen, die der Bahnbetrieb unterscheidet, etwa Bahnhöfe, Haltestellen und Abzweigungen. Verglichen wird, was in den offenen Daten steht.",
-   "min_abstand": 3,
-   "min_anteil": 0.2
-  },
-  {
    "id": "linie_tunnel",
    "titel": "Tunnel",
    "frage": "Auf welcher Linie sind mehr Tunnel erfasst?",
@@ -17202,7 +17189,6 @@
    "name": "Lausanne - Simplon Tunnel I - Iselle",
    "werte": {
     "linie_bahnhoefe": 39,
-    "linie_betriebspunkte": 59,
     "linie_tunnel": 9,
     "linie_bruecken": 201,
     "linie_bahnuebergaenge": 2
@@ -17213,7 +17199,6 @@
    "name": "Vevey Ouest - Puidoux-Chexbres",
    "werte": {
     "linie_bahnhoefe": 4,
-    "linie_betriebspunkte": 6,
     "linie_tunnel": 3,
     "linie_bruecken": 8,
     "linie_bahnuebergaenge": 9
@@ -17224,7 +17209,6 @@
    "name": "Les Paluds - St-Gingolph (Frontiere)",
    "werte": {
     "linie_bahnhoefe": 8,
-    "linie_betriebspunkte": 15,
     "linie_bruecken": 20,
     "linie_bahnuebergaenge": 28
    }
@@ -17234,7 +17218,6 @@
    "name": "Lausanne - Geneve-Aeroport",
    "werte": {
     "linie_bahnhoefe": 25,
-    "linie_betriebspunkte": 53,
     "linie_tunnel": 2,
     "linie_bruecken": 130,
     "linie_bahnuebergaenge": 1
@@ -17245,7 +17228,6 @@
    "name": "Geneve St-Jean - La Plaine-Frontiere",
    "werte": {
     "linie_bahnhoefe": 6,
-    "linie_betriebspunkte": 11,
     "linie_tunnel": 1,
     "linie_bruecken": 18,
     "linie_bahnuebergaenge": 3
@@ -17256,7 +17238,6 @@
    "name": "St-Jean - Geneve-Eaux-Vives - Annemasse",
    "werte": {
     "linie_bahnhoefe": 5,
-    "linie_betriebspunkte": 12,
     "linie_tunnel": 15,
     "linie_bruecken": 9
    }
@@ -17265,7 +17246,6 @@
    "linie": 154,
    "name": "Furet - Jonction",
    "werte": {
-    "linie_betriebspunkte": 2,
     "linie_tunnel": 1
    }
   },
@@ -17274,7 +17254,6 @@
    "name": "Renens VD Ouest - Vallorbe",
    "werte": {
     "linie_bahnhoefe": 9,
-    "linie_betriebspunkte": 14,
     "linie_tunnel": 4,
     "linie_bruecken": 43,
     "linie_bahnuebergaenge": 2
@@ -17285,7 +17264,6 @@
    "name": "Le Day - Le Brassus",
    "werte": {
     "linie_bahnhoefe": 1,
-    "linie_betriebspunkte": 2,
     "linie_tunnel": 1,
     "linie_bruecken": 6,
     "linie_bahnuebergaenge": 5
@@ -17296,7 +17274,6 @@
    "name": "Frasne - Vallorbe",
    "werte": {
     "linie_bahnhoefe": 1,
-    "linie_betriebspunkte": 2,
     "linie_tunnel": 1,
     "linie_bruecken": 3
    }
@@ -17306,7 +17283,6 @@
    "name": "Daillens - Biel/Bienne",
    "werte": {
     "linie_bahnhoefe": 25,
-    "linie_betriebspunkte": 36,
     "linie_tunnel": 11,
     "linie_bruecken": 127,
     "linie_bahnuebergaenge": 4
@@ -17317,7 +17293,6 @@
    "name": "Auvernier - Les Verrieres frontiere",
    "werte": {
     "linie_bahnhoefe": 5,
-    "linie_betriebspunkte": 12,
     "linie_tunnel": 11,
     "linie_bruecken": 19,
     "linie_bahnuebergaenge": 18
@@ -17328,7 +17303,6 @@
    "name": "Bern - Neuchatel Est (bif)",
    "werte": {
     "linie_bahnhoefe": 1,
-    "linie_betriebspunkte": 5,
     "linie_tunnel": 1
    }
   },
@@ -17337,7 +17311,6 @@
    "name": "Neuchatel-Vauseyon - Chambrelien",
    "werte": {
     "linie_bahnhoefe": 3,
-    "linie_betriebspunkte": 7,
     "linie_tunnel": 3,
     "linie_bruecken": 6,
     "linie_bahnuebergaenge": 5
@@ -17348,7 +17321,6 @@
    "name": "Chambrelien Nord - Le Locle (Frontiere)",
    "werte": {
     "linie_bahnhoefe": 7,
-    "linie_betriebspunkte": 12,
     "linie_tunnel": 4,
     "linie_bruecken": 14,
     "linie_bahnuebergaenge": 16
@@ -17359,7 +17331,6 @@
    "name": "Biel/Bienne West - La Chaux-de-Fonds",
    "werte": {
     "linie_bahnhoefe": 12,
-    "linie_betriebspunkte": 18,
     "linie_tunnel": 9,
     "linie_bruecken": 31,
     "linie_bahnuebergaenge": 24
@@ -17370,7 +17341,6 @@
    "name": "Sonceboz-Sombeval - Moutier - Delemont",
    "werte": {
     "linie_bahnhoefe": 8,
-    "linie_betriebspunkte": 11,
     "linie_tunnel": 18,
     "linie_bruecken": 34,
     "linie_bahnuebergaenge": 19
@@ -17381,7 +17351,6 @@
    "name": "Delemont Est - Basel SBB Ost",
    "werte": {
     "linie_bahnhoefe": 8,
-    "linie_betriebspunkte": 18,
     "linie_tunnel": 5,
     "linie_bruecken": 41,
     "linie_bahnuebergaenge": 7
@@ -17391,8 +17360,7 @@
    "linie": 235,
    "name": "Tavannes - Le Noirmont",
    "werte": {
-    "linie_bahnhoefe": 2,
-    "linie_betriebspunkte": 2
+    "linie_bahnhoefe": 2
    }
   },
   {
@@ -17400,7 +17368,6 @@
    "name": "Delemont - Delle",
    "werte": {
     "linie_bahnhoefe": 13,
-    "linie_betriebspunkte": 13,
     "linie_tunnel": 6,
     "linie_bruecken": 27,
     "linie_bahnuebergaenge": 28
@@ -17411,7 +17378,6 @@
    "name": "Courtemaiche - Bure-Casernes",
    "werte": {
     "linie_bahnhoefe": 2,
-    "linie_betriebspunkte": 2,
     "linie_bahnuebergaenge": 1
    }
   },
@@ -17420,7 +17386,6 @@
    "name": "Lausanne Est - Bern",
    "werte": {
     "linie_bahnhoefe": 30,
-    "linie_betriebspunkte": 42,
     "linie_tunnel": 5,
     "linie_bruecken": 116,
     "linie_bahnuebergaenge": 2
@@ -17431,7 +17396,6 @@
    "name": "Palezieux Est - Lyss Nord",
    "werte": {
     "linie_bahnhoefe": 23,
-    "linie_betriebspunkte": 31,
     "linie_tunnel": 1,
     "linie_bruecken": 52,
     "linie_bahnuebergaenge": 65
@@ -17442,7 +17406,6 @@
    "name": "Yverdon Est - Payerne",
    "werte": {
     "linie_bahnhoefe": 6,
-    "linie_betriebspunkte": 9,
     "linie_bruecken": 17,
     "linie_bahnuebergaenge": 18
    }
@@ -17452,7 +17415,6 @@
    "name": "Payerne Est - Fribourg Nord",
    "werte": {
     "linie_bahnhoefe": 6,
-    "linie_betriebspunkte": 12,
     "linie_bruecken": 11,
     "linie_bahnuebergaenge": 17
    }
@@ -17462,7 +17424,6 @@
    "name": "Flamatt - Laupen - Gummenen",
    "werte": {
     "linie_bahnhoefe": 4,
-    "linie_betriebspunkte": 5,
     "linie_bahnuebergaenge": 6
    }
   },
@@ -17471,7 +17432,6 @@
    "name": "Zollikofen Nord - Biel/Bienne Aebistr.",
    "werte": {
     "linie_bahnhoefe": 7,
-    "linie_betriebspunkte": 11,
     "linie_bruecken": 29,
     "linie_bahnuebergaenge": 9
    }
@@ -17481,7 +17441,6 @@
    "name": "Bern Wylerfeld - Thun",
    "werte": {
     "linie_bahnhoefe": 7,
-    "linie_betriebspunkte": 15,
     "linie_bruecken": 40
    }
   },
@@ -17489,15 +17448,13 @@
    "linie": 292,
    "name": "Solothurn - Bern RBS",
    "werte": {
-    "linie_bahnhoefe": 2,
-    "linie_betriebspunkte": 2
+    "linie_bahnhoefe": 2
    }
   },
   {
    "linie": 400,
    "name": "Lochligut - Wanzwil - Rothrist West",
    "werte": {
-    "linie_betriebspunkte": 4,
     "linie_tunnel": 11,
     "linie_bruecken": 15
    }
@@ -17507,7 +17464,6 @@
    "name": "Olten - Solothurn - Biel/Bienne",
    "werte": {
     "linie_bahnhoefe": 23,
-    "linie_betriebspunkte": 30,
     "linie_bruecken": 106,
     "linie_bahnuebergaenge": 8
    }
@@ -17516,16 +17472,14 @@
    "linie": 411,
    "name": "Solothurn - Niederbipp",
    "werte": {
-    "linie_bahnhoefe": 2,
-    "linie_betriebspunkte": 2
+    "linie_bahnhoefe": 2
    }
   },
   {
    "linie": 413,
    "name": "Langenthal - Niederbipp",
    "werte": {
-    "linie_bahnhoefe": 2,
-    "linie_betriebspunkte": 2
+    "linie_bahnhoefe": 2
    }
   },
   {
@@ -17533,7 +17487,6 @@
    "name": "Wanzwil (Abzw) - Solothurn - Busswil",
    "werte": {
     "linie_bahnhoefe": 4,
-    "linie_betriebspunkte": 13,
     "linie_tunnel": 2,
     "linie_bruecken": 23,
     "linie_bahnuebergaenge": 19
@@ -17544,7 +17497,6 @@
    "name": "Olten Sud - Bern",
    "werte": {
     "linie_bahnhoefe": 13,
-    "linie_betriebspunkte": 29,
     "linie_tunnel": 4,
     "linie_bruecken": 97,
     "linie_bahnuebergaenge": 4
@@ -17555,7 +17507,6 @@
    "name": "Aarburg-Oftringen - Rothrist Gleis 1",
    "werte": {
     "linie_bahnhoefe": 2,
-    "linie_betriebspunkte": 4,
     "linie_bruecken": 5,
     "linie_bahnuebergaenge": 1
    }
@@ -17565,7 +17516,6 @@
    "name": "Gumligen Sud - Fluhmuhle",
    "werte": {
     "linie_bahnhoefe": 18,
-    "linie_betriebspunkte": 27,
     "linie_tunnel": 8,
     "linie_bruecken": 134,
     "linie_bahnuebergaenge": 56
@@ -17576,7 +17526,6 @@
    "name": "Basel SBB - Olten - Luzern",
    "werte": {
     "linie_bahnhoefe": 28,
-    "linie_betriebspunkte": 48,
     "linie_tunnel": 4,
     "linie_bruecken": 147,
     "linie_bahnuebergaenge": 7
@@ -17586,7 +17535,6 @@
    "linie": 501,
    "name": "Muttenz - Adlertunnel - Liestal",
    "werte": {
-    "linie_betriebspunkte": 2,
     "linie_tunnel": 1,
     "linie_bruecken": 5
    }
@@ -17596,7 +17544,6 @@
    "name": "Sissach - Laufelfingen - Olten",
    "werte": {
     "linie_bahnhoefe": 8,
-    "linie_betriebspunkte": 9,
     "linie_tunnel": 3,
     "linie_bruecken": 24,
     "linie_bahnuebergaenge": 8
@@ -17607,7 +17554,6 @@
    "name": "Zofingen - Suhr",
    "werte": {
     "linie_bahnhoefe": 7,
-    "linie_betriebspunkte": 8,
     "linie_bruecken": 11,
     "linie_bahnuebergaenge": 24
    }
@@ -17617,7 +17563,6 @@
    "name": "Mulhouse-Ville - Basel SBB",
    "werte": {
     "linie_bahnhoefe": 2,
-    "linie_betriebspunkte": 4,
     "linie_tunnel": 2,
     "linie_bruecken": 2
    }
@@ -17627,7 +17572,6 @@
    "name": "Olten - Woschnau",
    "werte": {
     "linie_bahnhoefe": 4,
-    "linie_betriebspunkte": 8,
     "linie_tunnel": 1,
     "linie_bruecken": 19
    }
@@ -17637,7 +17581,6 @@
    "name": "Gutsch - Kussnacht - Immensee",
    "werte": {
     "linie_bahnhoefe": 5,
-    "linie_betriebspunkte": 7,
     "linie_tunnel": 6,
     "linie_bruecken": 30,
     "linie_bahnuebergaenge": 3
@@ -17647,7 +17590,6 @@
    "linie": 580,
    "name": "CBT Est",
    "werte": {
-    "linie_betriebspunkte": 5,
     "linie_tunnel": 1,
     "linie_bruecken": 1
    }
@@ -17656,7 +17598,6 @@
    "linie": 594,
    "name": "GBT West",
    "werte": {
-    "linie_betriebspunkte": 6,
     "linie_tunnel": 1
    }
   },
@@ -17664,7 +17605,6 @@
    "linie": 595,
    "name": "GBT Ost",
    "werte": {
-    "linie_betriebspunkte": 7,
     "linie_tunnel": 2,
     "linie_bruecken": 10
    }
@@ -17674,7 +17614,6 @@
    "name": "Immensee - Bellinzona - Chiasso",
    "werte": {
     "linie_bahnhoefe": 32,
-    "linie_betriebspunkte": 82,
     "linie_tunnel": 58,
     "linie_bruecken": 511,
     "linie_bahnuebergaenge": 7
@@ -17684,7 +17623,6 @@
    "linie": 604,
    "name": "Brunnen - Sisikon (Gleis links)",
    "werte": {
-    "linie_betriebspunkte": 2,
     "linie_tunnel": 2,
     "linie_bruecken": 2
    }
@@ -17694,7 +17632,6 @@
    "name": "Sisikon - Gruonbach (Gleis links)",
    "werte": {
     "linie_bahnhoefe": 1,
-    "linie_betriebspunkte": 2,
     "linie_tunnel": 2,
     "linie_bruecken": 1
    }
@@ -17703,7 +17640,6 @@
    "linie": 606,
    "name": "Al Sasso - Al Motto (binario sinistro)",
    "werte": {
-    "linie_betriebspunkte": 2,
     "linie_tunnel": 1,
     "linie_bruecken": 1
    }
@@ -17712,7 +17648,6 @@
    "linie": 607,
    "name": "Mt. Ceneri - Rivera (binario destro)",
    "werte": {
-    "linie_betriebspunkte": 2,
     "linie_tunnel": 1,
     "linie_bruecken": 1
    }
@@ -17721,7 +17656,6 @@
    "linie": 608,
    "name": "Massagno - Lugano (binario destro)",
    "werte": {
-    "linie_betriebspunkte": 2,
     "linie_tunnel": 1
    }
   },
@@ -17730,7 +17664,6 @@
    "name": "Giubiasco - Locarno",
    "werte": {
     "linie_bahnhoefe": 7,
-    "linie_betriebspunkte": 12,
     "linie_tunnel": 1,
     "linie_bruecken": 42,
     "linie_bahnuebergaenge": 5
@@ -17741,7 +17674,6 @@
    "name": "Cadenazzo - Pino confine",
    "werte": {
     "linie_bahnhoefe": 5,
-    "linie_betriebspunkte": 6,
     "linie_bruecken": 85,
     "linie_bahnuebergaenge": 1
    }
@@ -17750,7 +17682,6 @@
    "linie": 638,
    "name": "Balerna SM - Chiasso Smistamento",
    "werte": {
-    "linie_betriebspunkte": 3,
     "linie_tunnel": 1,
     "linie_bruecken": 3
    }
@@ -17760,7 +17691,6 @@
    "name": "Brugg - Rupperswil",
    "werte": {
     "linie_bahnhoefe": 5,
-    "linie_betriebspunkte": 6,
     "linie_bruecken": 10,
     "linie_bahnuebergaenge": 3
    }
@@ -17770,7 +17700,6 @@
    "name": "Lenzburg West - Suhr",
    "werte": {
     "linie_bahnhoefe": 2,
-    "linie_betriebspunkte": 3,
     "linie_bruecken": 6,
     "linie_bahnuebergaenge": 3
    }
@@ -17780,7 +17709,6 @@
    "name": "Brugg - Hendschiken Nord",
    "werte": {
     "linie_bahnhoefe": 4,
-    "linie_betriebspunkte": 8,
     "linie_bruecken": 8
    }
   },
@@ -17789,7 +17717,6 @@
    "name": "Aarau - Woschnau Tunnel alt",
    "werte": {
     "linie_bahnhoefe": 1,
-    "linie_betriebspunkte": 2,
     "linie_tunnel": 1
    }
   },
@@ -17798,7 +17725,6 @@
    "name": "Killwangen West - Lenzburg - Daniken Ost",
    "werte": {
     "linie_bahnhoefe": 6,
-    "linie_betriebspunkte": 18,
     "linie_tunnel": 3,
     "linie_bruecken": 42,
     "linie_bahnuebergaenge": 2
@@ -17809,7 +17735,6 @@
    "name": "Hubeli - Beinwil - Lenzburg",
    "werte": {
     "linie_bahnhoefe": 17,
-    "linie_betriebspunkte": 21,
     "linie_tunnel": 1,
     "linie_bruecken": 27,
     "linie_bahnuebergaenge": 88
@@ -17820,7 +17745,6 @@
    "name": "Gexi Ost - Rotkreuz - Immensee West",
    "werte": {
     "linie_bahnhoefe": 10,
-    "linie_betriebspunkte": 18,
     "linie_bruecken": 61,
     "linie_bahnuebergaenge": 7
    }
@@ -17830,7 +17754,6 @@
    "name": "Thalwil - Zug - Fluhmuhle",
    "werte": {
     "linie_bahnhoefe": 18,
-    "linie_betriebspunkte": 25,
     "linie_tunnel": 3,
     "linie_bruecken": 84,
     "linie_bahnuebergaenge": 2
@@ -17841,7 +17764,6 @@
    "name": "Zug Sud - Arth-Goldau",
    "werte": {
     "linie_bahnhoefe": 6,
-    "linie_betriebspunkte": 10,
     "linie_tunnel": 8,
     "linie_bruecken": 61,
     "linie_bahnuebergaenge": 1
@@ -17852,7 +17774,6 @@
    "name": "Brugg - Pratteln Ost",
    "werte": {
     "linie_bahnhoefe": 10,
-    "linie_betriebspunkte": 21,
     "linie_tunnel": 2,
     "linie_bruecken": 79,
     "linie_bahnuebergaenge": 1
@@ -17863,7 +17784,6 @@
    "name": "Eglisau - Koblenz - Stein Sackingen Ost",
    "werte": {
     "linie_bahnhoefe": 11,
-    "linie_betriebspunkte": 22,
     "linie_bruecken": 52,
     "linie_bahnuebergaenge": 11
    }
@@ -17873,7 +17793,6 @@
    "name": "Turgi - Koblenz - Waldshut",
    "werte": {
     "linie_bahnhoefe": 5,
-    "linie_betriebspunkte": 8,
     "linie_tunnel": 1,
     "linie_bruecken": 24,
     "linie_bahnuebergaenge": 5
@@ -17884,7 +17803,6 @@
    "name": "ZH Oerlikon Nord - Wettingen - Gruemet",
    "werte": {
     "linie_bahnhoefe": 8,
-    "linie_betriebspunkte": 15,
     "linie_bruecken": 20,
     "linie_bahnuebergaenge": 18
    }
@@ -17894,7 +17812,6 @@
    "name": "Wurenlos - Killwangen West (RBL)",
    "werte": {
     "linie_bahnhoefe": 1,
-    "linie_betriebspunkte": 2,
     "linie_tunnel": 1,
     "linie_bruecken": 3
    }
@@ -17904,7 +17821,6 @@
    "name": "Zurich HB - Brugg AG",
    "werte": {
     "linie_bahnhoefe": 12,
-    "linie_betriebspunkte": 21,
     "linie_tunnel": 1,
     "linie_bruecken": 65
    }
@@ -17914,7 +17830,6 @@
    "name": "ZH Hardbrucke - Kollermuhle",
    "werte": {
     "linie_bahnhoefe": 12,
-    "linie_betriebspunkte": 17,
     "linie_tunnel": 1,
     "linie_bruecken": 35,
     "linie_bahnuebergaenge": 17
@@ -17924,7 +17839,6 @@
    "linie": 714,
    "name": "Zurich - Altstetten (Sudeinfahrt)",
    "werte": {
-    "linie_betriebspunkte": 4,
     "linie_tunnel": 2,
     "linie_bruecken": 1
    }
@@ -17934,7 +17848,6 @@
    "name": "ZH Langstrasse - Thalwil - Ziegelbrucke",
    "werte": {
     "linie_bahnhoefe": 21,
-    "linie_betriebspunkte": 30,
     "linie_tunnel": 2,
     "linie_bruecken": 104,
     "linie_bahnuebergaenge": 15
@@ -17944,7 +17857,6 @@
    "linie": 722,
    "name": "ZH Langstrasse - Nidelbad - Litti",
    "werte": {
-    "linie_betriebspunkte": 6,
     "linie_tunnel": 2
    }
   },
@@ -17953,7 +17865,6 @@
    "name": "Zurich Stadelhofen - Rapperswil",
    "werte": {
     "linie_bahnhoefe": 16,
-    "linie_betriebspunkte": 18,
     "linie_tunnel": 4,
     "linie_bruecken": 91,
     "linie_bahnuebergaenge": 3
@@ -17964,7 +17875,6 @@
    "name": "Ziegelbrucke West - Rapperswil Ost",
    "werte": {
     "linie_bahnhoefe": 5,
-    "linie_betriebspunkte": 8,
     "linie_bruecken": 18,
     "linie_bahnuebergaenge": 18
    }
@@ -17974,7 +17884,6 @@
    "name": "Ziegelbrucke Ost - Linthal Gleisende",
    "werte": {
     "linie_bahnhoefe": 14,
-    "linie_betriebspunkte": 16,
     "linie_tunnel": 1,
     "linie_bruecken": 38,
     "linie_bahnuebergaenge": 34
@@ -17985,7 +17894,6 @@
    "name": "Rapperswil - Uster - Wallisellen Ost",
    "werte": {
     "linie_bahnhoefe": 10,
-    "linie_betriebspunkte": 14,
     "linie_tunnel": 2,
     "linie_bruecken": 39,
     "linie_bahnuebergaenge": 18
@@ -17996,7 +17904,6 @@
    "name": "Hinwil - Baretswil - Bauma",
    "werte": {
     "linie_bahnhoefe": 2,
-    "linie_betriebspunkte": 2,
     "linie_bruecken": 1,
     "linie_bahnuebergaenge": 2
    }
@@ -18006,7 +17913,6 @@
    "name": "ZH Langstrasse - Dietlikon Sud (S-Bahn)",
    "werte": {
     "linie_bahnhoefe": 2,
-    "linie_betriebspunkte": 10,
     "linie_tunnel": 4,
     "linie_bruecken": 4
    }
@@ -18016,7 +17922,6 @@
    "name": "ZH Altstetten - ZH Oerlikon, DML",
    "werte": {
     "linie_bahnhoefe": 1,
-    "linie_betriebspunkte": 6,
     "linie_tunnel": 3,
     "linie_bruecken": 8
    }
@@ -18026,7 +17931,6 @@
    "name": "ZH Oerlikon Nord - Dorfnest",
    "werte": {
     "linie_bahnhoefe": 2,
-    "linie_betriebspunkte": 4,
     "linie_tunnel": 3,
     "linie_bruecken": 3
    }
@@ -18036,7 +17940,6 @@
    "name": "ZH Langstr. - Wallisellen - Winterthur",
    "werte": {
     "linie_bahnhoefe": 7,
-    "linie_betriebspunkte": 27,
     "linie_tunnel": 1,
     "linie_bruecken": 51,
     "linie_bahnuebergaenge": 1
@@ -18047,7 +17950,6 @@
    "name": "Zurich Oerlikon Nord - Hurlistein (Abzw)",
    "werte": {
     "linie_bahnhoefe": 4,
-    "linie_betriebspunkte": 11,
     "linie_tunnel": 1,
     "linie_bruecken": 17,
     "linie_bahnuebergaenge": 1
@@ -18058,7 +17960,6 @@
    "name": "Effretikon - Wetzikon - Hinwil",
    "werte": {
     "linie_bahnhoefe": 7,
-    "linie_betriebspunkte": 8,
     "linie_bruecken": 17,
     "linie_bahnuebergaenge": 19
    }
@@ -18068,7 +17969,6 @@
    "name": "Winterthur Gruze - Bauma - Ruti ZH West",
    "werte": {
     "linie_bahnhoefe": 15,
-    "linie_betriebspunkte": 16,
     "linie_tunnel": 4,
     "linie_bruecken": 56,
     "linie_bahnuebergaenge": 35
@@ -18079,7 +17979,6 @@
    "name": "Zurich Hardbrucke - Bulach",
    "werte": {
     "linie_bahnhoefe": 7,
-    "linie_betriebspunkte": 11,
     "linie_tunnel": 1,
     "linie_bruecken": 19
    }
@@ -18089,7 +17988,6 @@
    "name": "Oberglatt - Niederweningen Gleisende",
    "werte": {
     "linie_bahnhoefe": 7,
-    "linie_betriebspunkte": 8,
     "linie_bruecken": 10,
     "linie_bahnuebergaenge": 3
    }
@@ -18099,7 +17997,6 @@
    "name": "Winterthur Nord - Schaffhausen RB Ost",
    "werte": {
     "linie_bahnhoefe": 8,
-    "linie_betriebspunkte": 13,
     "linie_tunnel": 2,
     "linie_bruecken": 29,
     "linie_bahnuebergaenge": 25
@@ -18110,7 +18007,6 @@
    "name": "Winterthur West - Bulach",
    "werte": {
     "linie_bahnhoefe": 5,
-    "linie_betriebspunkte": 6,
     "linie_tunnel": 1,
     "linie_bruecken": 15,
     "linie_bahnuebergaenge": 5
@@ -18121,7 +18017,6 @@
    "name": "Bulach - Eglisau - Neuhausen",
    "werte": {
     "linie_bahnhoefe": 7,
-    "linie_betriebspunkte": 9,
     "linie_tunnel": 2,
     "linie_bruecken": 37,
     "linie_bahnuebergaenge": 1
@@ -18132,7 +18027,6 @@
    "name": "Etzwilen - Schaffhausen",
    "werte": {
     "linie_bahnhoefe": 8,
-    "linie_betriebspunkte": 10,
     "linie_tunnel": 1,
     "linie_bruecken": 22,
     "linie_bahnuebergaenge": 2
@@ -18143,7 +18037,6 @@
    "name": "Oberwinterthur - Etzwilen West (Abzw)",
    "werte": {
     "linie_bahnhoefe": 8,
-    "linie_betriebspunkte": 9,
     "linie_bruecken": 24,
     "linie_bahnuebergaenge": 10
    }
@@ -18153,7 +18046,6 @@
    "name": "Etzwilen - Konstanz",
    "werte": {
     "linie_bahnhoefe": 11,
-    "linie_betriebspunkte": 12,
     "linie_bruecken": 27,
     "linie_bahnuebergaenge": 46
    }
@@ -18162,8 +18054,7 @@
    "linie": 823,
    "name": "Kreuzlingen - Kreuzlingen Hafen",
    "werte": {
-    "linie_bahnhoefe": 2,
-    "linie_betriebspunkte": 2
+    "linie_bahnhoefe": 2
    }
   },
   {
@@ -18171,7 +18062,6 @@
    "name": "Romanshorn - Konstanz",
    "werte": {
     "linie_bahnhoefe": 11,
-    "linie_betriebspunkte": 12,
     "linie_bruecken": 13,
     "linie_bahnuebergaenge": 19
    }
@@ -18181,7 +18071,6 @@
    "name": "Romanshorn Feld H - Rorschach",
    "werte": {
     "linie_bahnhoefe": 7,
-    "linie_betriebspunkte": 9,
     "linie_bruecken": 13,
     "linie_bahnuebergaenge": 28
    }
@@ -18191,7 +18080,6 @@
    "name": "Wil - Weinfelden",
    "werte": {
     "linie_bahnhoefe": 10,
-    "linie_betriebspunkte": 11,
     "linie_bruecken": 21,
     "linie_bahnuebergaenge": 13
    }
@@ -18201,7 +18089,6 @@
    "name": "Weinfelden - Tagermoos",
    "werte": {
     "linie_bahnhoefe": 7,
-    "linie_betriebspunkte": 9,
     "linie_bruecken": 20,
     "linie_bahnuebergaenge": 17
    }
@@ -18211,7 +18098,6 @@
    "name": "Winterthur Nord - Romanshorn",
    "werte": {
     "linie_bahnhoefe": 16,
-    "linie_betriebspunkte": 22,
     "linie_bruecken": 72,
     "linie_bahnuebergaenge": 11
    }
@@ -18221,7 +18107,6 @@
    "name": "St.Gallen - Winterthur Nord",
    "werte": {
     "linie_bahnhoefe": 16,
-    "linie_betriebspunkte": 24,
     "linie_bruecken": 72,
     "linie_bahnuebergaenge": 4
    }
@@ -18231,7 +18116,6 @@
    "name": "Sulgen - Gossau SG",
    "werte": {
     "linie_bahnhoefe": 8,
-    "linie_betriebspunkte": 9,
     "linie_bruecken": 19,
     "linie_bahnuebergaenge": 23
    }
@@ -18241,7 +18125,6 @@
    "name": "Wil Sud - Wattwil - Uznach",
    "werte": {
     "linie_bahnhoefe": 6,
-    "linie_betriebspunkte": 9,
     "linie_tunnel": 1,
     "linie_bruecken": 18,
     "linie_bahnuebergaenge": 18
@@ -18252,7 +18135,6 @@
    "name": "Sargans Ost - St.Gallen",
    "werte": {
     "linie_bahnhoefe": 18,
-    "linie_betriebspunkte": 28,
     "linie_tunnel": 1,
     "linie_bruecken": 77,
     "linie_bahnuebergaenge": 44
@@ -18263,7 +18145,6 @@
    "name": "Sargans Ost - Ziegelbrucke",
    "werte": {
     "linie_bahnhoefe": 9,
-    "linie_betriebspunkte": 13,
     "linie_tunnel": 5,
     "linie_bruecken": 53,
     "linie_bahnuebergaenge": 2
@@ -18274,7 +18155,6 @@
    "name": "Sargans Ost - Chur West (Gleisende)",
    "werte": {
     "linie_bahnhoefe": 4,
-    "linie_betriebspunkte": 10,
     "linie_bruecken": 34
    }
   },
@@ -18283,7 +18163,6 @@
    "name": "Landquart RhB - Chur - Disentis",
    "werte": {
     "linie_bahnhoefe": 2,
-    "linie_betriebspunkte": 2,
     "linie_bruecken": 1
    }
   },
@@ -18291,24 +18170,21 @@
    "linie": 9210,
    "name": "La Neuveville - Tuscherz",
    "werte": {
-    "linie_bahnhoefe": 3,
-    "linie_betriebspunkte": 4
+    "linie_bahnhoefe": 3
    }
   },
   {
    "linie": 9250,
    "name": "Bern Bumpliz Sud - Bern",
    "werte": {
-    "linie_bahnhoefe": 3,
-    "linie_betriebspunkte": 5
+    "linie_bahnhoefe": 3
    }
   },
   {
    "linie": 9660,
    "name": "Sihlbrugg - Baar Projekt ZBT2",
    "werte": {
-    "linie_bahnhoefe": 8,
-    "linie_betriebspunkte": 12
+    "linie_bahnhoefe": 8
    }
   }
  ]

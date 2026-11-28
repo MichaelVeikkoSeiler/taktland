@@ -1796,6 +1796,10 @@ Bahnhofsuche seit 2026-11-28: die erste aufgedeckte Karte kostet nichts, auch we
              «−10 Punkte»), weil man sonst raten musste, etwa im Gebiet Bern, wo der Kanton für alle vier gilt (Michael: «Soll es hier noch einen Gratishinweis am Anfang geben?
              Sonst hat man ja keine Chance?», dann «Zweiter Vorschlag»); höchstens weiter 80 Punkte; Anleitung und Texte im Spiel nachgeführt; auch zu zweit und auf mehreren Geräten
 
+Duell ohne die Frage nach den Betriebspunkten einer Linie seit 2026-11-28 (Michael: «Leider bezweifle ich dass den meisten User nicht klar ist was Betriebspunkte sind. Mir ist es
+             nicht klar», dann «Ja, herausnehmen»): linie_betriebspunkte aus LINIEN_KATEGORIEN in pipeline/build_vergleich.py, data/vergleich.json neu gebaut; dafür gefragt «Anzahl
+             Kurven?»: keine Quelle nennt Kurven einer Linie, aus der Zeichnung gezählt wäre es gerechnet (Regel 8) und nicht wissbar (Regel 9), darum nicht eingebaut
+
 ## Offen: Rückmeldung zur Oberfläche (2026-11-27)
 
 Michael: «Alles merken aber schlag mir nochmals die dringendsten Sachen vor». Noch nicht gebaut, angeschaut im Browser hier (Handy Pixel 7, iPad hoch und quer,
