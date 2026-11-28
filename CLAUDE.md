@@ -1766,7 +1766,7 @@ Gleisbau, Vollformat im Auftrag seit 2026-11-28 (Michael: «Beim Abspielen eines
              Zurück-Taste, von selbst beim Anhalten (gross in Gleisbau.tsx); im Browser hier mit Pixel 7 hochkant geprüft, quer nicht
 
 Taktland auf dem Tablet (768 bis 1279 px) seit 2026-11-28 mit 70 % weniger Rand links und rechts: die Spalte 70vw + 230 px statt 768 px (App.tsx; Michael: «Links und
-             rechts nicht so viel weißen Rand auf dem Tablet. 70% weniger»), auf einem iPad von 1024 px hoch je Seite etwa 38 statt 128 px; Handy und Desktop wie bisher, 3dland.ch nicht
+             rechts nicht so viel weißen Rand auf dem Tablet. 70% weniger»), auf einem iPad von 1024 px hoch je Seite etwa 38 statt 128 px; Handy und Desktop wie bisher; seit 2026-11-28 auch auf 3dland.ch (dreidland.tsx; Michael: «Ja»)
 
 ## Offen: Rückmeldung zur Oberfläche (2026-11-27)
 
