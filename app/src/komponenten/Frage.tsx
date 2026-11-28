@@ -200,6 +200,7 @@ function Schieberegler({ frage, gezeigt, abschliessen }: {
     <div className="mt-3">
       <input
         type="range"
+        aria-label={`Antwort${frage.unit ? ` in ${frage.unit}` : ''}`}
         min={min} max={max} step={frage.step ?? 1}
         value={wert}
         disabled={gezeigt}

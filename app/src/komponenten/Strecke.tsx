@@ -862,7 +862,7 @@ function Ergebnis({
                      schliessen={() => setBilanz(null)} />
       )}
 
-      <aside className="mt-6 border-l-4 border-sbb-red bg-sbb-milk px-4 py-3 dark:bg-sbb-charcoal">
+      <div role="note" className="mt-6 border-l-4 border-sbb-red bg-sbb-milk px-4 py-3 dark:bg-sbb-charcoal">
         <p className="text-xs font-semibold uppercase tracking-wide text-sbb-metal dark:text-sbb-storm">
           Zum Verständnis
         </p>
@@ -880,7 +880,7 @@ function Ergebnis({
           Durchlass. Ein Tunnel zählt, sobald der Weg ihn berührt, auch einer, in dem der
           Start- oder Zielbahnhof liegt (in Zürich HB etwa der Tunnel Bahnhof Museumstrasse).
         </p>
-      </aside>
+      </div>
 
       <WegLinien laeufe={laeufe(weg)} netz={netz} verzeichnis={verzeichnis} />
 

@@ -62,7 +62,7 @@ export function Start({ index }: { index: BahnhofIndex }) {
   const absatz = 'mt-4 text-[15px] leading-relaxed'
   const fett = 'font-bold'
   return (
-    <main className="px-4 py-6">
+    <div className="px-4 py-6">
       {/* h2, nicht h1: «Taktland» im Kopf ist die erste Überschrift der Seite.
           Text: Michael, 2026-09-30 («Lernspiel», «Nachschlagewerk», Namensherkunft); 2026-10-01 «Reisebegleiter»;
           2026-10-02 «fahren Züge im Taktfahrplan», nicht «die Züge»: ob alle so fahren, ist nicht belegt;
@@ -179,6 +179,6 @@ export function Start({ index }: { index: BahnhofIndex }) {
       </div>
       </div>
       </Klappe>
-    </main>
+    </div>
   )
 }

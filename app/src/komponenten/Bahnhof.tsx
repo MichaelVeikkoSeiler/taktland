@@ -232,7 +232,7 @@ export function KapitelBlock({ kapitel, antworten, merken, gleise, anhang, verwe
       {anhang}
 
       {kapitel.erlaeuterung && (
-        <aside className="mt-4 border-l-4 border-sbb-red bg-sbb-milk px-4 py-3
+        <div role="note" className="mt-4 border-l-4 border-sbb-red bg-sbb-milk px-4 py-3
                           dark:bg-sbb-charcoal">
           <p className="text-xs font-semibold uppercase tracking-wide text-sbb-metal
                         dark:text-sbb-storm">
@@ -242,7 +242,7 @@ export function KapitelBlock({ kapitel, antworten, merken, gleise, anhang, verwe
           <p className="mt-1 text-xs text-sbb-metal dark:text-sbb-storm">
             Allgemeine Erklärung, keine Angabe zu diesem Bahnhof.
           </p>
-        </aside>
+        </div>
       )}
       </div>
 
@@ -318,25 +318,26 @@ function FaktZeile({ fakt, href, zielText = 'Alle anzeigen' }: {
   // dt und dd direkt im dl bleiben
   return (
     <div className={`kachel relative px-3 py-2 ${ziel ? 'kachel-link' : ''}`}>
-      {ziel && (
-        <>
-          <a href={ziel} className="absolute inset-0"
-             {...(extern ? { target: '_blank', rel: 'noopener noreferrer', title: wert } : {})}
-             aria-label={extern
-               ? `${fakt.label}: ${wert} (öffnet in einem neuen Fenster)`
-               : `${zielText}: ${fakt.label}, ${wert}${fakt.unit ? ` ${fakt.unit}` : ''}`} />
-          <span aria-hidden="true"
-                className={`pfeil absolute right-3 top-2 ${extern ? 'pfeil-schraeg' : ''}`}>
-            {extern ? '↗' : '→'}
-          </span>
-        </>
-      )}
       <dt className="text-xs text-sbb-metal dark:text-sbb-storm">{fakt.label}</dt>
       <dd className={`font-semibold text-sbb-black dark:text-sbb-white ${
         lang ? 'truncate text-sm font-normal' : 'text-lg tabular-nums'}`}>
         {anzeige}{fakt.unit ? ` ${fakt.unit}` : ''}
       </dd>
-      <dd className="mt-0.5 text-xs text-sbb-metal dark:text-sbb-storm">Datensatz: {fakt.source}</dd>
+      <dd className="mt-0.5 text-xs text-sbb-metal dark:text-sbb-storm">Datensatz: {fakt.source}
+      {ziel && (
+          <>
+            <a href={ziel} className="absolute inset-0"
+               {...(extern ? { target: '_blank', rel: 'noopener noreferrer', title: wert } : {})}
+               aria-label={extern
+                 ? `${fakt.label}: ${wert} (öffnet in einem neuen Fenster)`
+                 : `${zielText}: ${fakt.label}, ${wert}${fakt.unit ? ` ${fakt.unit}` : ''}`} />
+            <span aria-hidden="true"
+                  className={`pfeil absolute right-3 top-2 ${extern ? 'pfeil-schraeg' : ''}`}>
+              {extern ? '↗' : '→'}
+            </span>
+          </>
+        )}
+        </dd>
     </div>
   )
 }

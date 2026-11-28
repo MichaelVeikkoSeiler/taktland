@@ -121,8 +121,8 @@ export function Standort({ index }: { index: BahnhofIndex | null }) {
   const ohneLage = index ? index.bahnhoefe.filter((b) => b.lat === null || b.lon === null).length : 0
 
   return (
-    <main className="px-4 py-6">
-      <h2 className="text-2xl font-bold tracking-tight">Standort</h2>
+    <div className="px-4 py-6">
+      <h1 className="text-2xl font-bold tracking-tight">Standort</h1>
       <p className="mt-2 leading-relaxed">
         Welche Bahnhöfe, Strecken, Brücken, Tunnel und Bahnübergänge liegen in deiner Nähe? Der
         Standort bleibt auf diesem Gerät; Taktland schickt ihn nirgends hin.
@@ -200,7 +200,7 @@ export function Standort({ index }: { index: BahnhofIndex | null }) {
       {stand && !treffer && !ladefehler && (
         <p className="mt-6 text-sbb-metal dark:text-sbb-storm">Wird geladen …</p>
       )}
-    </main>
+    </div>
   )
 }
 

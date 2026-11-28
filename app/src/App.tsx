@@ -212,6 +212,8 @@ export default function App() {
         <Kopf aktiv={bereich} startseite={seite.art === 'start'} anleitung={seite.art === 'anleitung'}
               fahrt={seite.art === 'fahrt' ? seite.teil : seite.art === 'ohneziel' ? 'neu' : null} />
         <Fortsetzen />
+        {/* der Hauptbereich jeder Seite für Bildschirmleser (seit 2026-11-28, Prüfung mit axe: «Document should have one main landmark») */}
+        <main>
 
         {fehler && (
           <Ladefehler className="px-4 py-8" was="Die Bahnhofsliste konnte nicht geladen werden." fehler={fehler} />
@@ -278,6 +280,7 @@ export default function App() {
                    eintrag={index.bahnhoefe.find((b) => b.uic === seite.uic)} />
         )}
 
+        </main>
         <footer className="print:hidden mt-6 border-t border-sbb-cloud px-4 pt-4 pb-6 text-xs
                            text-sbb-metal dark:border-sbb-iron dark:text-sbb-storm">
           {/* die Bildmarke klein über den Angaben (Michael, 2026-09-27); rechts daneben Teilen und Einstellungen als

@@ -1806,6 +1806,16 @@ Duell ohne die Frage nach den Betriebspunkten einer Linie seit 2026-11-28 (Micha
 Duell ohne «Zwei Bahnhöfe selbst wählen» seit 2026-11-28 (Michael: «Man soll nicht zwei Bahnhöfe selber wählen können»): Knopf, PaarDuell und der Satz in der Anleitung weg;
              gespielt wird nur noch mit zufälligen Paaren
 
+Barrierefreiheit, Schritt 1 seit 2026-11-28 (Michael: «Könnte man in Taktland eine Hilfe für Blinde oder Gehörlose machen? Ohne dabei eine Bahnunternehmung der Schweiz in
+             irgendeiner Form zu konkurrenzieren?», dann «Ja, mit Schritt 1 anfangen wenn es keine Risiken birgt»): Prüfung mit axe-core 4.10 (WCAG 2 A und AA, best-practice) auf
+             19 Seiten im Browser hier (Pixel 7); behoben, ohne das Aussehen zu ändern: ein <main> je Seite in App.tsx (Start und Standort vorher mit eigenem main), «Standort»
+             als h1, die Regler der Fragen mit Namen (aria-label in Frage.tsx), in den Faktenkacheln Link und Pfeil im dd statt direkt im dl (Bahnhof.tsx), Erläuterungen als
+             div role="note" statt aside; offen: Kontrast von Metal #767676 auf Kachel #ebebeb (3,81) und Milk #f6f6f6 (4,2), verlangt 4,5, Michael gefragt; nicht mit
+             VoiceOver oder TalkBack selbst gehört
+             Kamera mit Bildbeschreibung (Michael: «prüfen ob man mit der Kamera ein Foto machen kann und eine Stimme erklärt was auf dem Foto zu sehen ist und auf Relevantes
+             aufmerksam macht»): nicht gebaut, Einschätzung an Michael (braucht ein Sprachmodell eines Anbieters, Foto verlässt das Gerät, Kosten je Bild, kann sich irren,
+             widerspricht «nichts erfinden», für Blinde bei Gefahren wie der Perronkante heikel; Be My Eyes, Seeing AI und die Kamera des Telefons können das schon)
+
 ## Offen: Rückmeldung zur Oberfläche (2026-11-27)
 
 Michael: «Alles merken aber schlag mir nochmals die dringendsten Sachen vor». Noch nicht gebaut, angeschaut im Browser hier (Handy Pixel 7, iPad hoch und quer,
