@@ -52,7 +52,9 @@ export const PUNKTE_JE_HINWEIS = 10
 export const KOSTEN: Record<HinweisId, number> = { kanton: 10, bezirk: 20, dwv: 10, hoehe: 10, bahn: 10, zuege_von: 10 }
 /** ohne aufgedeckte Karte 80, mit allen sechs bleiben 10 */
 export const PUNKTE_HOECHST = PUNKTE_JE_HINWEIS + Object.values(KOSTEN).reduce((a, b) => a + b, 0)
-export const moeglich = (offen: HinweisId[]) => PUNKTE_HOECHST - offen.reduce((a, h) => a + KOSTEN[h], 0)
+/** die erste aufgedeckte Karte kostet nichts (seit 2026-11-28; Michael: «Soll es hier noch einen Gratishinweis am Anfang geben? Sonst hat man ja keine Chance?»,
+ *  dann «Zweiter Vorschlag»: kein Abzug für den ersten aufgedeckten Hinweis), auch wenn ein falscher Tipp sie aufdeckt */
+export const moeglich = (offen: HinweisId[]) => PUNKTE_HOECHST - offen.slice(1).reduce((a, h) => a + KOSTEN[h], 0)
 
 export const STUFE_NAME: Record<Stufe, string> = { 1: 'Leicht', 2: 'Mittel', 3: 'Schwer' }
 

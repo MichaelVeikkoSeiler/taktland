@@ -121,7 +121,7 @@ export function Anleitung({ index }: { index: BahnhofIndex | null }) {
         <Spiel titel="Bahnhofsuche">
           <li>
             Gesucht ist ein Bahnhof, sechs Hinweiskarten liegen verdeckt. Ohne Karte gibt es 80 Punkte,
-            jede aufgedeckte kostet 10, der Bezirk 20. Ein falscher Tipp deckt die nächste Karte auf.
+            die erste aufgedeckte ist gratis, jede weitere kostet 10, der Bezirk 20. Ein falscher Tipp deckt die nächste Karte auf.
           </li>
         </Spiel>
         <Spiel titel="Zu mehreren">

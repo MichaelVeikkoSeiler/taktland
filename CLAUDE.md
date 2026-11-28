@@ -1792,6 +1792,10 @@ Fahrplan-Puzzle mit Karte seit 2026-11-28 (Michael: «Bitte einstellen dass man 
              je Spieler gemerkt (hilfen); nach dem Prüfen «Karte der Fahrt einblenden»: alle Halte der Fahrt mit Namen, die vier gefragten als Ringe; Lage aus dem Index der App;
              allein, mehrere auf einem Gerät und seit 2026-11-28 auch auf mehreren Geräten (Michael: «Ja»; die Karte als fünfte Zahl der Antwort, 1 = mit Karte, raum.php unverändert); im Browser hier mit erfundenen Testfahrten geprüft
 
+Bahnhofsuche seit 2026-11-28: die erste aufgedeckte Karte kostet nichts, auch wenn ein falscher Tipp sie aufdeckt (moeglich in erraten.ts; auf der Karte «gratis» statt
+             «−10 Punkte»), weil man sonst raten musste, etwa im Gebiet Bern, wo der Kanton für alle vier gilt (Michael: «Soll es hier noch einen Gratishinweis am Anfang geben?
+             Sonst hat man ja keine Chance?», dann «Zweiter Vorschlag»); höchstens weiter 80 Punkte; Anleitung und Texte im Spiel nachgeführt; auch zu zweit und auf mehreren Geräten
+
 ## Offen: Rückmeldung zur Oberfläche (2026-11-27)
 
 Michael: «Alles merken aber schlag mir nochmals die dringendsten Sachen vor». Noch nicht gebaut, angeschaut im Browser hier (Handy Pixel 7, iPad hoch und quer,

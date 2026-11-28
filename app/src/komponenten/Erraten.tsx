@@ -228,7 +228,7 @@ export function Erraten({ index }: { index: BahnhofIndex | null }) {
             Die Karten zeigen Kanton und Bezirk, Ein- und Aussteigende pro Werktag (SBB), Höhe, die Bahn der Infrastruktur und
             die Unternehmen, deren Züge dort halten, alles aus den Daten der Bahnhofseiten. Leicht, mittel und schwer ergeben
             sich aus dem Rang bei den Ein- und Aussteigenden: die obersten 20 % leicht, bis 50 % mittel, der Rest schwer.
-            Jede aufgedeckte Karte kostet {PUNKTE_JE_HINWEIS} Punkte, der Bezirk {KOSTEN.bezirk}; ohne Karte gibt es {PUNKTE_HOECHST}. Ergebnisse bleiben
+            Die erste aufgedeckte Karte ist gratis, jede weitere kostet {PUNKTE_JE_HINWEIS} Punkte, der Bezirk {KOSTEN.bezirk}; mit höchstens einer Karte gibt es {PUNKTE_HOECHST}. Ergebnisse bleiben
             auf diesem Gerät.
           </p>
         </div>
@@ -337,7 +337,7 @@ function Karte({ titel, wert, zustand, neu, kosten, onClick }: {
         <span className="text-xs font-medium uppercase tracking-wide text-sbb-metal dark:text-sbb-storm">{titel}</span>
         <span className="flex items-end justify-between gap-2">
           <span className="text-3xl font-bold leading-none" aria-hidden="true">?</span>
-          {kosten !== undefined && <span className="text-xs font-medium text-sbb-red">−{kosten} Punkte</span>}
+          {kosten !== undefined && <span className="text-xs font-medium text-sbb-red">{kosten ? `−${kosten} Punkte` : 'gratis'}</span>}
         </span>
         <span className="sr-only">verdeckt, aufdecken</span>
       </button>
@@ -364,7 +364,7 @@ export function Karten({ pool, x, r, spur, ziel, aufdecken }: {
       {HINWEISE.map((h) => (
         <Karte key={h.id} titel={h.titel} wert={hinweisText(ziel, h.id)}
                zustand={vor.includes(h.id) ? 'vorgegeben' : zu.includes(h.id) ? 'verdeckt' : 'offen'}
-               neu={h.id === neu && x.phase !== 'aufloesung'} kosten={KOSTEN[h.id]}
+               neu={h.id === neu && x.phase !== 'aufloesung'} kosten={spur.offen.length ? KOSTEN[h.id] : 0}
                onClick={aufdecken ? () => aufdecken(h.id) : undefined} />
       ))}
     </div>
@@ -396,7 +396,7 @@ export function Frage({ pool, x, r, spur, ziel, amZug, tun }: {
         Noch erreichbar: <span className="text-2xl font-bold tabular-nums">{noch}</span> Punkte
       </p>
       <p className="text-xs text-sbb-metal dark:text-sbb-storm">
-        {STUFE_NAME[ziel.s]} · jede Karte −{PUNKTE_JE_HINWEIS}, der Bezirk −{KOSTEN.bezirk} · ein falscher Tipp deckt die nächste auf
+        {STUFE_NAME[ziel.s]} · die erste Karte gratis, jede weitere −{PUNKTE_JE_HINWEIS}, der Bezirk −{KOSTEN.bezirk} · ein falscher Tipp deckt die nächste auf
       </p>
       {meldung && <p className="mt-2 border-l-2 border-sbb-red pl-3 text-sm" role="status">{meldung}</p>}
     </div>
