@@ -1774,7 +1774,7 @@ Gleisbau, Grund als eigene Ebene seit 2026-11-28 (Michael, iPad Pro 12,9 Zoll, 4
              zeichnen; vermutet, nicht auf einem iPad gemessen (hier nur Chromium, dort flüssig, auch mit 6-fach gedrosselter CPU); hilft es nicht, sind die nächsten Kandidaten die
              Filter mit feMorphology (Wald, Gelände), die bei jeder Änderung über das ganze Brett laufen
 
-Gleisbau, Tafel «Geschafft!» seit 2026-11-28 ohne die Sterne (Michael, Bildschirmfoto: «Die Sterne braucht es nicht»); in den Listen der Lektionen und Aufträge bleiben sie
+Gleisbau seit 2026-11-28 ohne Sterne (Michael, Bildschirmfoto der Tafel «Geschafft!»: «Die Sterne braucht es nicht», dann «Überall weg»): nicht in der Tafel, in den Listen der Lektionen und Aufträge ein Haken statt drei Sternen, auf der Kachel Tutorial «… von … Lektionen gelöst», bei Aufträgen «Baukosten CHF …» ohne «★★★ bis …» (Haken, solange unter dem Lohn), ohne «Vorgabe für drei Sterne»; gezählt wird intern weiter (fortschritt, erledigt), damit gespeicherte Stände gelten
 
 ## Offen: Rückmeldung zur Oberfläche (2026-11-27)
 

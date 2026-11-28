@@ -55,7 +55,7 @@ export function bewerten(a: Aufgabe, b: Brett, stand?: Transport): Ergebnis {
   if (a.sterne) return { ok: true, text: r.text, sterne: a.sterne(b) }
   const n = stuecke(b)
   const sterne = !a.vorgabe || n <= a.vorgabe ? 3 : n <= Math.ceil(a.vorgabe * 4 / 3) ? 2 : 1
-  return { ok: true, text: a.vorgabe ? `${r.text} Mit ${n} Gleisstücken (Vorgabe für drei Sterne: ${a.vorgabe}).` : r.text, sterne }
+  return { ok: true, text: r.text, sterne }
 }
 
 // ——— das Netz als Knoten (Feld und Kante) ———

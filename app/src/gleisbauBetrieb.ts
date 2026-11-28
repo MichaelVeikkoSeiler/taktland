@@ -227,7 +227,8 @@ export function auftragAlsAufgabe(a: Auftrag): Aufgabe & { betrieb: Auftrag } {
     schritte: (b: Brett, stand?: Transport) => [
       ...(a.fahrgaeste ? [{ art: 'bahnhof' as const, text: `Fahrgäste ${Math.min(stand?.fahrgaeste ?? 0, a.fahrgaeste)} / ${a.fahrgaeste}`, ok: (stand?.fahrgaeste ?? 0) >= a.fahrgaeste }] : []),
       ...(Object.entries(ziel) as Array<[Gut, number]>).map(([g, n]) => ({ art: 'bahnhof' as const, text: `${GUETER[g].name} ${Math.min(stand?.jeGut?.[g] ?? 0, n)} / ${n}`, ok: (stand?.jeGut?.[g] ?? 0) >= n })),
-      ...(a.erzeugt ? [] : [{ art: 'bahnhof' as const, text: `Baukosten CHF ${kosten(b).toLocaleString('de-CH')} (★★★ bis ${a.vorgabe})`, ok: kosten(b) <= a.vorgabe }]),
+      // seit 2026-11-28 ohne Sterne (Michael: «Überall weg»): die Baukosten bleiben, mit Haken, solange sie unter dem Lohn liegen
+      { art: 'bahnhof' as const, text: `Baukosten CHF ${kosten(b).toLocaleString('de-CH')}`, ok: kosten(b) < a.lohn },
     ],
     sterne: (b: Brett) => { const k = kosten(b); return a.erzeugt || k <= a.vorgabe ? 3 : k <= a.vorgabe * 1.5 ? 2 : 1 },
     kosten,

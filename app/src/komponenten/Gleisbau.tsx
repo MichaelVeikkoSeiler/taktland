@@ -340,13 +340,9 @@ function UhrBild({ minuten }: { minuten: number }) {
 const reiheOffen = (a: Aufgabe, fortschritt: Record<string, number>) =>
   !a.reihe || (fortschritt[AUFGABEN.find((x) => x.reihe === a.reihe! - 1)?.id ?? ''] ?? 0) > 0
 
-/** drei Sterne, die erreichten in Karmin */
+/** statt drei Sternen nur ein Haken, wenn gelöst (seit 2026-11-28 keine Sterne mehr, Michael: «Die Sterne braucht es nicht», dann «Überall weg») */
 function Sterne({ n }: { n: number }) {
-  return (
-    <span className="whitespace-nowrap text-lg leading-none" aria-label={`${n} von 3 Sternen`}>
-      {[0, 1, 2].map((k) => <span key={k} className={k < n ? 'text-sbb-red' : 'text-[#b4b4b4] dark:text-sbb-iron'}>★</span>)}
-    </span>
-  )
+  return n > 0 ? <span className="whitespace-nowrap font-bold text-sbb-red" aria-label="gelöst">✓</span> : null
 }
 
 /** die Wahl beim Einstieg: Tutorial, Freies Feld, Bahnbetrieb als grosse Kacheln, je mit einem Satz */
@@ -366,7 +362,7 @@ function SpielWahl({ sterne, sterneMax, geld, bretter, neuHier }: { sterne: numb
       <p className="mt-2 max-w-3xl leading-relaxed">Lege Gleise auf ein Brett und lass Züge fahren. Wie möchtest du spielen?</p>
       <ul className="mt-4 grid max-w-3xl gap-3 sm:grid-cols-3">
         {kachel('#/gleisbau?aufgaben', 'Tutorial', 'Schritt für Schritt lernen, wie man Gleise legt, Bahnhöfe verbindet und Züge mit Fahrgästen und Ladungen fahren lässt.',
-          `${sterne} / ${sterneMax} ★`, neuHier)}
+          `${sterne} von ${sterneMax} Lektionen gelöst`, neuHier)}
         {kachel('#/gleisbau?frei', 'Freies Feld', 'Ein leeres Brett mit allen Werkzeugen und Zügen. Bauen, was dir gefällt, speichern und teilen.',
           bretter ? `${bretter} ${bretter === 1 ? 'Brett' : 'Bretter'}` : 'Noch keine Bretter')}
         {kachel('#/gleisbau?betrieb', 'Bahnbetrieb', 'Aufträge mit fester Landschaft: Gleise bauen, Loks und Wagen kaufen, Fahrgäste und Güter transportieren.',
@@ -2641,7 +2637,7 @@ export function Gleisbau() {
           {/* zuerst die Wahl, wie man spielt (Michael, 2026-11-26: «Als Einstieg soll ausgewählt werden können, wie gespielt werden kann. Freies Feld mit allen
               Werkzeugen und Zügen. Dann der Bahnbetrieb … und ein Bereich Tutorial, der erklärt Schritt für Schritt, interaktiv»; das Tutorial beim ersten Mal zuoberst empfohlen) */}
           {ansicht === 'liste' && (
-            <SpielWahl sterne={Object.values(fortschritt).reduce((a, c) => a + c, 0)} sterneMax={AUFGABEN.length * 3} geld={betrieb.geld} bretter={bretter.length}
+            <SpielWahl sterne={AUFGABEN.filter((a) => (fortschritt[a.id] ?? 0) > 0).length} sterneMax={AUFGABEN.length} geld={betrieb.geld} bretter={bretter.length}
                        neuHier={!Object.keys(fortschritt).length} />
           )}
           {ansicht === 'frei' && (
@@ -2893,9 +2889,6 @@ export function Gleisbau() {
             <div className="mx-2.5 mb-2 flex flex-none items-start gap-3 rounded-lg bg-white px-3 py-2 shadow-sm dark:bg-sbb-charcoal">
               <button type="button" onClick={() => setZielOffen((x) => !x)} aria-expanded={zielOffen}
                       className={`min-w-0 flex-1 text-left text-sm leading-snug ${zielOffen ? '' : 'line-clamp-2'}`}>{aufgabe.ziel}</button>
-              <div className="flex flex-none flex-col items-end gap-1">
-                <Sterne n={fortschritt[aufgabe.id] ?? 0} />
-              </div>
             </div>
           )}
           {/* der Hinweis des Tutorials */}

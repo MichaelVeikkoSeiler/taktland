@@ -52,8 +52,9 @@ export function LokLegende() {
 }
 const SEGMENT = (an: boolean) => `min-h-10 rounded-lg px-3 text-sm font-bold ${an ? 'bg-sbb-anthracite text-white dark:bg-sbb-white dark:text-sbb-black' : 'bg-white dark:bg-sbb-charcoal'}`
 
+/** statt Sternen ein Haken, wenn erledigt (seit 2026-11-28, Michael: «Überall weg») */
 function Sterne({ n }: { n: number }) {
-  return <span className="whitespace-nowrap" aria-label={`${n} von 3 Sternen`}>{[0, 1, 2].map((k) => <span key={k} className={k < n ? 'text-sbb-red' : 'text-[#b4b4b4] dark:text-sbb-iron'}>★</span>)}</span>
+  return n > 0 ? <span className="whitespace-nowrap font-bold text-sbb-red" aria-label="erledigt">✓</span> : null
 }
 
 /** eine Lok oder ein Wagen als kleines Bild von der Seite (gewählt) */
