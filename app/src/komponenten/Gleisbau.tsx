@@ -3311,7 +3311,7 @@ export function Gleisbau() {
             <div className="absolute inset-x-0 bottom-0 z-10 flex justify-center p-3" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 12px)' }}>
               <div className="grid w-full max-w-md gap-2 rounded-2xl bg-white p-4 text-center shadow-[0_-4px_24px_rgba(0,0,0,0.25)] dark:bg-sbb-charcoal">
                 <p className="text-2xl font-bold tracking-tight">Geschafft!</p>
-                {!auftrag?.erzeugt && <p className="text-3xl"><Sterne n={ergebnis.sterne} /></p>}
+                {/* ohne Sterne seit 2026-11-28 (Michael: «Die Sterne braucht es nicht») */}
                 <p className="text-sm leading-relaxed">{ergebnis.text}</p>
                 {gutschrift !== null && <p className="font-bold">Gutgeschrieben: CHF {gutschrift.toLocaleString('de-CH')} · Kasse: CHF {betrieb.geld.toLocaleString('de-CH')}</p>}
                 {auftrag && <button type="button" onClick={() => { window.location.hash = '#/gleisbau?betrieb' }} className="rounded-lg bg-sbb-red px-5 py-3 font-bold text-white hover:bg-sbb-red125">Zu den Aufträgen</button>}

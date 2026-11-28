@@ -1774,6 +1774,8 @@ Gleisbau, Grund als eigene Ebene seit 2026-11-28 (Michael, iPad Pro 12,9 Zoll, 4
              zeichnen; vermutet, nicht auf einem iPad gemessen (hier nur Chromium, dort flüssig, auch mit 6-fach gedrosselter CPU); hilft es nicht, sind die nächsten Kandidaten die
              Filter mit feMorphology (Wald, Gelände), die bei jeder Änderung über das ganze Brett laufen
 
+Gleisbau, Tafel «Geschafft!» seit 2026-11-28 ohne die Sterne (Michael, Bildschirmfoto: «Die Sterne braucht es nicht»); in den Listen der Lektionen und Aufträge bleiben sie
+
 ## Offen: Rückmeldung zur Oberfläche (2026-11-27)
 
 Michael: «Alles merken aber schlag mir nochmals die dringendsten Sachen vor». Noch nicht gebaut, angeschaut im Browser hier (Handy Pixel 7, iPad hoch und quer,
