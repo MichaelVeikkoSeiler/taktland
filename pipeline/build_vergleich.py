@@ -172,6 +172,22 @@ LINIEN_KATEGORIEN = [
         "min_abstand": 1,
         "min_anteil": 0.25,
     },
+    # seit 2026-11-28 (Michael: «Ok, dann eine andere Frage fürs Duell vorschlagen», dann «Beide einbauen aber mit Unterschied von mind 20%»)
+    {
+        "id": "linie_laengster_tunnel",
+        "pfad": ["tunnel", "laengster_m"],
+        "titel": "Längster Tunnel",
+        "frage": "Auf welcher Linie ist der längste erfasste Tunnel länger?",
+        "frage_mehrere": "Auf welcher dieser Linien liegt der längste erfasste Tunnel?",
+        "einheit": "Meter",
+        "art": "erfasst",
+        "quelle": "tunnel",
+        "hinweis": "Verglichen wird, was in den offenen Daten steht: der längste erfasste Tunnel jeder "
+                   "Linie, mit der Länge, wie die Quelle sie angibt. Linien ohne erfassten Tunnel treten "
+                   "bei dieser Frage nicht an.",
+        "min_abstand": 100,
+        "min_anteil": 0.2,
+    },
     {
         "id": "linie_bruecken",
         "pfad": ["bruecken", "anzahl_erfasst"],

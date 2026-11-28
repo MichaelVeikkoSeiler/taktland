@@ -17157,6 +17157,18 @@
    "min_anteil": 0.25
   },
   {
+   "id": "linie_laengster_tunnel",
+   "titel": "Längster Tunnel",
+   "frage": "Auf welcher Linie ist der längste erfasste Tunnel länger?",
+   "frage_mehrere": "Auf welcher dieser Linien liegt der längste erfasste Tunnel?",
+   "einheit": "Meter",
+   "art": "erfasst",
+   "quelle": "tunnel",
+   "hinweis": "Verglichen wird, was in den offenen Daten steht: der längste erfasste Tunnel jeder Linie, mit der Länge, wie die Quelle sie angibt. Linien ohne erfassten Tunnel treten bei dieser Frage nicht an.",
+   "min_abstand": 100,
+   "min_anteil": 0.2
+  },
+  {
    "id": "linie_bruecken",
    "titel": "Brücken",
    "frage": "Auf welcher Linie sind mehr Brücken erfasst?",
@@ -17190,6 +17202,7 @@
    "werte": {
     "linie_bahnhoefe": 39,
     "linie_tunnel": 9,
+    "linie_laengster_tunnel": 19820,
     "linie_bruecken": 201,
     "linie_bahnuebergaenge": 2
    }
@@ -17200,6 +17213,7 @@
    "werte": {
     "linie_bahnhoefe": 4,
     "linie_tunnel": 3,
+    "linie_laengster_tunnel": 118,
     "linie_bruecken": 8,
     "linie_bahnuebergaenge": 9
    }
@@ -17219,6 +17233,7 @@
    "werte": {
     "linie_bahnhoefe": 25,
     "linie_tunnel": 2,
+    "linie_laengster_tunnel": 821,
     "linie_bruecken": 130,
     "linie_bahnuebergaenge": 1
    }
@@ -17229,6 +17244,7 @@
    "werte": {
     "linie_bahnhoefe": 6,
     "linie_tunnel": 1,
+    "linie_laengster_tunnel": 425,
     "linie_bruecken": 18,
     "linie_bahnuebergaenge": 3
    }
@@ -17239,6 +17255,7 @@
    "werte": {
     "linie_bahnhoefe": 5,
     "linie_tunnel": 15,
+    "linie_laengster_tunnel": 2026,
     "linie_bruecken": 9
    }
   },
@@ -17246,7 +17263,8 @@
    "linie": 154,
    "name": "Furet - Jonction",
    "werte": {
-    "linie_tunnel": 1
+    "linie_tunnel": 1,
+    "linie_laengster_tunnel": 1090
    }
   },
   {
@@ -17255,6 +17273,7 @@
    "werte": {
     "linie_bahnhoefe": 9,
     "linie_tunnel": 4,
+    "linie_laengster_tunnel": 148,
     "linie_bruecken": 43,
     "linie_bahnuebergaenge": 2
    }
@@ -17265,6 +17284,7 @@
    "werte": {
     "linie_bahnhoefe": 1,
     "linie_tunnel": 1,
+    "linie_laengster_tunnel": 431,
     "linie_bruecken": 6,
     "linie_bahnuebergaenge": 5
    }
@@ -17275,6 +17295,7 @@
    "werte": {
     "linie_bahnhoefe": 1,
     "linie_tunnel": 1,
+    "linie_laengster_tunnel": 5936,
     "linie_bruecken": 3
    }
   },
@@ -17284,6 +17305,7 @@
    "werte": {
     "linie_bahnhoefe": 25,
     "linie_tunnel": 11,
+    "linie_laengster_tunnel": 2432,
     "linie_bruecken": 127,
     "linie_bahnuebergaenge": 4
    }
@@ -17294,6 +17316,7 @@
    "werte": {
     "linie_bahnhoefe": 5,
     "linie_tunnel": 11,
+    "linie_laengster_tunnel": 546,
     "linie_bruecken": 19,
     "linie_bahnuebergaenge": 18
    }
@@ -17303,7 +17326,8 @@
    "name": "Bern - Neuchatel Est (bif)",
    "werte": {
     "linie_bahnhoefe": 1,
-    "linie_tunnel": 1
+    "linie_tunnel": 1,
+    "linie_laengster_tunnel": 400
    }
   },
   {
@@ -17312,6 +17336,7 @@
    "werte": {
     "linie_bahnhoefe": 3,
     "linie_tunnel": 3,
+    "linie_laengster_tunnel": 678,
     "linie_bruecken": 6,
     "linie_bahnuebergaenge": 5
    }
@@ -17322,6 +17347,7 @@
    "werte": {
     "linie_bahnhoefe": 7,
     "linie_tunnel": 4,
+    "linie_laengster_tunnel": 3260,
     "linie_bruecken": 14,
     "linie_bahnuebergaenge": 16
    }
@@ -17332,6 +17358,7 @@
    "werte": {
     "linie_bahnhoefe": 12,
     "linie_tunnel": 9,
+    "linie_laengster_tunnel": 1618,
     "linie_bruecken": 31,
     "linie_bahnuebergaenge": 24
    }
@@ -17342,6 +17369,7 @@
    "werte": {
     "linie_bahnhoefe": 8,
     "linie_tunnel": 18,
+    "linie_laengster_tunnel": 1294,
     "linie_bruecken": 34,
     "linie_bahnuebergaenge": 19
    }
@@ -17352,6 +17380,7 @@
    "werte": {
     "linie_bahnhoefe": 8,
     "linie_tunnel": 5,
+    "linie_laengster_tunnel": 212,
     "linie_bruecken": 41,
     "linie_bahnuebergaenge": 7
    }
@@ -17369,6 +17398,7 @@
    "werte": {
     "linie_bahnhoefe": 13,
     "linie_tunnel": 6,
+    "linie_laengster_tunnel": 2966,
     "linie_bruecken": 27,
     "linie_bahnuebergaenge": 28
    }
@@ -17387,6 +17417,7 @@
    "werte": {
     "linie_bahnhoefe": 30,
     "linie_tunnel": 5,
+    "linie_laengster_tunnel": 1980,
     "linie_bruecken": 116,
     "linie_bahnuebergaenge": 2
    }
@@ -17397,6 +17428,7 @@
    "werte": {
     "linie_bahnhoefe": 23,
     "linie_tunnel": 1,
+    "linie_laengster_tunnel": 424,
     "linie_bruecken": 52,
     "linie_bahnuebergaenge": 65
    }
@@ -17456,6 +17488,7 @@
    "name": "Lochligut - Wanzwil - Rothrist West",
    "werte": {
     "linie_tunnel": 11,
+    "linie_laengster_tunnel": 6286,
     "linie_bruecken": 15
    }
   },
@@ -17488,6 +17521,7 @@
    "werte": {
     "linie_bahnhoefe": 4,
     "linie_tunnel": 2,
+    "linie_laengster_tunnel": 577,
     "linie_bruecken": 23,
     "linie_bahnuebergaenge": 19
    }
@@ -17498,6 +17532,7 @@
    "werte": {
     "linie_bahnhoefe": 13,
     "linie_tunnel": 4,
+    "linie_laengster_tunnel": 891,
     "linie_bruecken": 97,
     "linie_bahnuebergaenge": 4
    }
@@ -17517,6 +17552,7 @@
    "werte": {
     "linie_bahnhoefe": 18,
     "linie_tunnel": 8,
+    "linie_laengster_tunnel": 1134,
     "linie_bruecken": 134,
     "linie_bahnuebergaenge": 56
    }
@@ -17527,6 +17563,7 @@
    "werte": {
     "linie_bahnhoefe": 28,
     "linie_tunnel": 4,
+    "linie_laengster_tunnel": 8135,
     "linie_bruecken": 147,
     "linie_bahnuebergaenge": 7
    }
@@ -17536,6 +17573,7 @@
    "name": "Muttenz - Adlertunnel - Liestal",
    "werte": {
     "linie_tunnel": 1,
+    "linie_laengster_tunnel": 5303,
     "linie_bruecken": 5
    }
   },
@@ -17545,6 +17583,7 @@
    "werte": {
     "linie_bahnhoefe": 8,
     "linie_tunnel": 3,
+    "linie_laengster_tunnel": 2495,
     "linie_bruecken": 24,
     "linie_bahnuebergaenge": 8
    }
@@ -17564,6 +17603,7 @@
    "werte": {
     "linie_bahnhoefe": 2,
     "linie_tunnel": 2,
+    "linie_laengster_tunnel": 800,
     "linie_bruecken": 2
    }
   },
@@ -17573,6 +17613,7 @@
    "werte": {
     "linie_bahnhoefe": 4,
     "linie_tunnel": 1,
+    "linie_laengster_tunnel": 488,
     "linie_bruecken": 19
    }
   },
@@ -17582,6 +17623,7 @@
    "werte": {
     "linie_bahnhoefe": 5,
     "linie_tunnel": 6,
+    "linie_laengster_tunnel": 2092,
     "linie_bruecken": 30,
     "linie_bahnuebergaenge": 3
    }
@@ -17591,6 +17633,7 @@
    "name": "CBT Est",
    "werte": {
     "linie_tunnel": 1,
+    "linie_laengster_tunnel": 15196,
     "linie_bruecken": 1
    }
   },
@@ -17598,7 +17641,8 @@
    "linie": 594,
    "name": "GBT West",
    "werte": {
-    "linie_tunnel": 1
+    "linie_tunnel": 1,
+    "linie_laengster_tunnel": 57104
    }
   },
   {
@@ -17606,6 +17650,7 @@
    "name": "GBT Ost",
    "werte": {
     "linie_tunnel": 2,
+    "linie_laengster_tunnel": 260,
     "linie_bruecken": 10
    }
   },
@@ -17615,6 +17660,7 @@
    "werte": {
     "linie_bahnhoefe": 32,
     "linie_tunnel": 58,
+    "linie_laengster_tunnel": 15000,
     "linie_bruecken": 511,
     "linie_bahnuebergaenge": 7
    }
@@ -17624,6 +17670,7 @@
    "name": "Brunnen - Sisikon (Gleis links)",
    "werte": {
     "linie_tunnel": 2,
+    "linie_laengster_tunnel": 2793,
     "linie_bruecken": 2
    }
   },
@@ -17633,6 +17680,7 @@
    "werte": {
     "linie_bahnhoefe": 1,
     "linie_tunnel": 2,
+    "linie_laengster_tunnel": 3375,
     "linie_bruecken": 1
    }
   },
@@ -17641,6 +17689,7 @@
    "name": "Al Sasso - Al Motto (binario sinistro)",
    "werte": {
     "linie_tunnel": 1,
+    "linie_laengster_tunnel": 713,
     "linie_bruecken": 1
    }
   },
@@ -17649,6 +17698,7 @@
    "name": "Mt. Ceneri - Rivera (binario destro)",
    "werte": {
     "linie_tunnel": 1,
+    "linie_laengster_tunnel": 1693,
     "linie_bruecken": 1
    }
   },
@@ -17656,7 +17706,8 @@
    "linie": 608,
    "name": "Massagno - Lugano (binario destro)",
    "werte": {
-    "linie_tunnel": 1
+    "linie_tunnel": 1,
+    "linie_laengster_tunnel": 943
    }
   },
   {
@@ -17665,6 +17716,7 @@
    "werte": {
     "linie_bahnhoefe": 7,
     "linie_tunnel": 1,
+    "linie_laengster_tunnel": 754,
     "linie_bruecken": 42,
     "linie_bahnuebergaenge": 5
    }
@@ -17683,6 +17735,7 @@
    "name": "Balerna SM - Chiasso Smistamento",
    "werte": {
     "linie_tunnel": 1,
+    "linie_laengster_tunnel": 616,
     "linie_bruecken": 3
    }
   },
@@ -17717,7 +17770,8 @@
    "name": "Aarau - Woschnau Tunnel alt",
    "werte": {
     "linie_bahnhoefe": 1,
-    "linie_tunnel": 1
+    "linie_tunnel": 1,
+    "linie_laengster_tunnel": 578
    }
   },
   {
@@ -17726,6 +17780,7 @@
    "werte": {
     "linie_bahnhoefe": 6,
     "linie_tunnel": 3,
+    "linie_laengster_tunnel": 4930,
     "linie_bruecken": 42,
     "linie_bahnuebergaenge": 2
    }
@@ -17736,6 +17791,7 @@
    "werte": {
     "linie_bahnhoefe": 17,
     "linie_tunnel": 1,
+    "linie_laengster_tunnel": 606,
     "linie_bruecken": 27,
     "linie_bahnuebergaenge": 88
    }
@@ -17755,6 +17811,7 @@
    "werte": {
     "linie_bahnhoefe": 18,
     "linie_tunnel": 3,
+    "linie_laengster_tunnel": 3360,
     "linie_bruecken": 84,
     "linie_bahnuebergaenge": 2
    }
@@ -17765,6 +17822,7 @@
    "werte": {
     "linie_bahnhoefe": 6,
     "linie_tunnel": 8,
+    "linie_laengster_tunnel": 585,
     "linie_bruecken": 61,
     "linie_bahnuebergaenge": 1
    }
@@ -17775,6 +17833,7 @@
    "werte": {
     "linie_bahnhoefe": 10,
     "linie_tunnel": 2,
+    "linie_laengster_tunnel": 2692,
     "linie_bruecken": 79,
     "linie_bahnuebergaenge": 1
    }
@@ -17794,6 +17853,7 @@
    "werte": {
     "linie_bahnhoefe": 5,
     "linie_tunnel": 1,
+    "linie_laengster_tunnel": 181,
     "linie_bruecken": 24,
     "linie_bahnuebergaenge": 5
    }
@@ -17813,6 +17873,7 @@
    "werte": {
     "linie_bahnhoefe": 1,
     "linie_tunnel": 1,
+    "linie_laengster_tunnel": 400,
     "linie_bruecken": 3
    }
   },
@@ -17822,6 +17883,7 @@
    "werte": {
     "linie_bahnhoefe": 12,
     "linie_tunnel": 1,
+    "linie_laengster_tunnel": 905,
     "linie_bruecken": 65
    }
   },
@@ -17831,6 +17893,7 @@
    "werte": {
     "linie_bahnhoefe": 12,
     "linie_tunnel": 1,
+    "linie_laengster_tunnel": 484,
     "linie_bruecken": 35,
     "linie_bahnuebergaenge": 17
    }
@@ -17840,6 +17903,7 @@
    "name": "Zurich - Altstetten (Sudeinfahrt)",
    "werte": {
     "linie_tunnel": 2,
+    "linie_laengster_tunnel": 291,
     "linie_bruecken": 1
    }
   },
@@ -17849,6 +17913,7 @@
    "werte": {
     "linie_bahnhoefe": 21,
     "linie_tunnel": 2,
+    "linie_laengster_tunnel": 903,
     "linie_bruecken": 104,
     "linie_bahnuebergaenge": 15
    }
@@ -17857,7 +17922,8 @@
    "linie": 722,
    "name": "ZH Langstrasse - Nidelbad - Litti",
    "werte": {
-    "linie_tunnel": 2
+    "linie_tunnel": 2,
+    "linie_laengster_tunnel": 9421
    }
   },
   {
@@ -17866,6 +17932,7 @@
    "werte": {
     "linie_bahnhoefe": 16,
     "linie_tunnel": 4,
+    "linie_laengster_tunnel": 1355,
     "linie_bruecken": 91,
     "linie_bahnuebergaenge": 3
    }
@@ -17885,6 +17952,7 @@
    "werte": {
     "linie_bahnhoefe": 14,
     "linie_tunnel": 1,
+    "linie_laengster_tunnel": 45,
     "linie_bruecken": 38,
     "linie_bahnuebergaenge": 34
    }
@@ -17895,6 +17963,7 @@
    "werte": {
     "linie_bahnhoefe": 10,
     "linie_tunnel": 2,
+    "linie_laengster_tunnel": 303,
     "linie_bruecken": 39,
     "linie_bahnuebergaenge": 18
    }
@@ -17914,6 +17983,7 @@
    "werte": {
     "linie_bahnhoefe": 2,
     "linie_tunnel": 4,
+    "linie_laengster_tunnel": 5295,
     "linie_bruecken": 4
    }
   },
@@ -17923,6 +17993,7 @@
    "werte": {
     "linie_bahnhoefe": 1,
     "linie_tunnel": 3,
+    "linie_laengster_tunnel": 4977,
     "linie_bruecken": 8
    }
   },
@@ -17932,6 +18003,7 @@
    "werte": {
     "linie_bahnhoefe": 2,
     "linie_tunnel": 3,
+    "linie_laengster_tunnel": 3241,
     "linie_bruecken": 3
    }
   },
@@ -17941,6 +18013,7 @@
    "werte": {
     "linie_bahnhoefe": 7,
     "linie_tunnel": 1,
+    "linie_laengster_tunnel": 1222,
     "linie_bruecken": 51,
     "linie_bahnuebergaenge": 1
    }
@@ -17951,6 +18024,7 @@
    "werte": {
     "linie_bahnhoefe": 4,
     "linie_tunnel": 1,
+    "linie_laengster_tunnel": 263,
     "linie_bruecken": 17,
     "linie_bahnuebergaenge": 1
    }
@@ -17970,6 +18044,7 @@
    "werte": {
     "linie_bahnhoefe": 15,
     "linie_tunnel": 4,
+    "linie_laengster_tunnel": 132,
     "linie_bruecken": 56,
     "linie_bahnuebergaenge": 35
    }
@@ -17980,6 +18055,7 @@
    "werte": {
     "linie_bahnhoefe": 7,
     "linie_tunnel": 1,
+    "linie_laengster_tunnel": 2118,
     "linie_bruecken": 19
    }
   },
@@ -17998,6 +18074,7 @@
    "werte": {
     "linie_bahnhoefe": 8,
     "linie_tunnel": 2,
+    "linie_laengster_tunnel": 153,
     "linie_bruecken": 29,
     "linie_bahnuebergaenge": 25
    }
@@ -18008,6 +18085,7 @@
    "werte": {
     "linie_bahnhoefe": 5,
     "linie_tunnel": 1,
+    "linie_laengster_tunnel": 1801,
     "linie_bruecken": 15,
     "linie_bahnuebergaenge": 5
    }
@@ -18018,6 +18096,7 @@
    "werte": {
     "linie_bahnhoefe": 7,
     "linie_tunnel": 2,
+    "linie_laengster_tunnel": 143,
     "linie_bruecken": 37,
     "linie_bahnuebergaenge": 1
    }
@@ -18028,6 +18107,7 @@
    "werte": {
     "linie_bahnhoefe": 8,
     "linie_tunnel": 1,
+    "linie_laengster_tunnel": 760,
     "linie_bruecken": 22,
     "linie_bahnuebergaenge": 2
    }
@@ -18126,6 +18206,7 @@
    "werte": {
     "linie_bahnhoefe": 6,
     "linie_tunnel": 1,
+    "linie_laengster_tunnel": 8604,
     "linie_bruecken": 18,
     "linie_bahnuebergaenge": 18
    }
@@ -18136,6 +18217,7 @@
    "werte": {
     "linie_bahnhoefe": 18,
     "linie_tunnel": 1,
+    "linie_laengster_tunnel": 1466,
     "linie_bruecken": 77,
     "linie_bahnuebergaenge": 44
    }
@@ -18146,6 +18228,7 @@
    "werte": {
     "linie_bahnhoefe": 9,
     "linie_tunnel": 5,
+    "linie_laengster_tunnel": 3955,
     "linie_bruecken": 53,
     "linie_bahnuebergaenge": 2
    }

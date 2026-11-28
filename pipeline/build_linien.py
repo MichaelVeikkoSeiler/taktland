@@ -449,6 +449,8 @@ def main():
                 # damit der Text die Zahl nicht selbst zählen muss
                 "laengste": laengste,
                 "anzahl_laengste": len(laengste),
+                # die Länge des längsten erfassten Tunnels, für das Duell (seit 2026-11-28, Michael: «Beide einbauen aber mit Unterschied von mind 20%»)
+                "laengster_m": items[laengste[0]]["laenge_m"] if laengste else None,
                 "aelteste": aelteste,
                 "anzahl_aelteste": len(aelteste),
                 "items": items,

@@ -1798,7 +1798,10 @@ Bahnhofsuche seit 2026-11-28: die erste aufgedeckte Karte kostet nichts, auch we
 
 Duell ohne die Frage nach den Betriebspunkten einer Linie seit 2026-11-28 (Michael: «Leider bezweifle ich dass den meisten User nicht klar ist was Betriebspunkte sind. Mir ist es
              nicht klar», dann «Ja, herausnehmen»): linie_betriebspunkte aus LINIEN_KATEGORIEN in pipeline/build_vergleich.py, data/vergleich.json neu gebaut; dafür gefragt «Anzahl
-             Kurven?»: keine Quelle nennt Kurven einer Linie, aus der Zeichnung gezählt wäre es gerechnet (Regel 8) und nicht wissbar (Regel 9), darum nicht eingebaut
+             Kurven?»: keine Quelle nennt Kurven einer Linie, aus der Zeichnung gezählt wäre es gerechnet (Regel 8) und nicht wissbar (Regel 9), darum nicht eingebaut; dazu seit 2026-11-28 (Michael: «Ok, dann eine andere Frage fürs Duell vorschlagen», dann «Beide einbauen aber mit
+             Unterschied von mind 20%»): «Auf welcher Linie ist der längste erfasste Tunnel länger?» (linie_laengster_tunnel, tunnel.laengster_m in data/linien aus build_linien.py,
+             min_anteil 0.2, 71 Linien); «Züge pro Tag je Linie» nicht gebaut: die Zugzahlen der SBB zählen nach eigenen Strecken (strecke_nr, etwa 113 «Zürich PB»), nicht nach den
+             Linien, eine Zuordnung stünde in keiner Quelle; die Kopie in app/public/data/vergleich.json muss mit (beim ersten Mal vergessen, die Betriebspunkte blieben dort)
 
 ## Offen: Rückmeldung zur Oberfläche (2026-11-27)
 
