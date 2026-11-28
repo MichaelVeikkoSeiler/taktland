@@ -506,15 +506,17 @@ export function FahrplanPuzzleOnline({ raum, index }: { raum: string; index: Bah
     return r.rahmen(<p className="mt-6">Auf diesem Gerät ist ein anderer Fahrplan geladen als beim Gastgeber. Lade Taktland neu, damit alle Geräte dieselbe Fassung haben.</p>)
   }
   const runden: PuzzleRunde[] = st.runden.map((x) => ({ f: vorrat.fahrten[x.i], richtig: x.richtig, gemischt: x.gemischt }))
-  return <PuzzleOnlineSpiel key={r.stand.partie} r={r} runden={runden} namen={namen} vorrat={vorrat} />
+  const lagen = new Map((index?.bahnhoefe ?? []).filter((b) => b.lat !== null && b.lon !== null).map((b) => [b.uic, lage(b.lat!, b.lon!)] as const))
+  return <PuzzleOnlineSpiel key={r.stand.partie} r={r} runden={runden} namen={namen} vorrat={vorrat} lageVon={(u) => lagen.get(u) ?? null} />
 }
 
 function puzzleStart(v: SpielVorrat, namen: Map<number, string>, dabei: Mitspieler[]): PuzzleStart {
   return { stand: v.stand, spieler: dabei, runden: rundenZiehen(v, namen).map((x) => ({ i: v.fahrten.indexOf(x.f), richtig: x.richtig, gemischt: x.gemischt })) }
 }
 
-function PuzzleOnlineSpiel({ r, runden, namen, vorrat }: {
+function PuzzleOnlineSpiel({ r, runden, namen, vorrat, lageVon }: {
   r: ReturnType<typeof useRaumSeite<PuzzleStart, number[]>>; runden: PuzzleRunde[]; namen: Map<number, string>; vorrat: SpielVorrat
+  lageVon: (u: number) => [number, number] | null
 }) {
   const { stand, ich, gastgeber, schicken, verlassen } = r
   const spieler = stand.start!.spieler
@@ -526,9 +528,17 @@ function PuzzleOnlineSpiel({ r, runden, namen, vorrat }: {
   const phase = stand.ende ? 'ende' : !meiner && !stand.aufgeloest.has(frage) ? 'frage' : alle || stand.aufgeloest.has(frage) ? 'loesung' : 'warten'
   const [gewaehlt, setGewaehlt] = useState<number[]>([])
   const [gesendet, setGesendet] = useState(-1)
-  useEffect(() => { setGewaehlt([]) }, [frage])
-  const name = (u: number) => namen.get(u) ?? String(u)
-  const punkteVon = (id: string, k: number) => (stand.tipps[k]?.[id] ? puzzlePunkte(runden[k], stand.tipps[k][id]) : 0)
+  // die Karte als Hinweis (seit 2026-11-28, Michael: «Ja» auf die Frage, ob auch auf mehreren Geräten): mitgeschickt als fünfte Zahl der Antwort (1 = mit Karte),
+  // so braucht raum.php nichts Neues; die ersten vier sind die Felder
+  const [karte, setKarte] = useState(false)
+  const [loesungKarte, setLoesungKarte] = useState(false)
+  useEffect(() => { setGewaehlt([]); setKarte(false); setLoesungKarte(false) }, [frage])
+  const name = useCallback((u: number) => namen.get(u) ?? String(u), [namen])
+  const mitKarte = (a?: number[]) => a?.[PUZZLE_HALTE] === 1
+  const punkteVon = (id: string, k: number) => {
+    const a = stand.tipps[k]?.[id]
+    return a ? puzzleWert(runden[k], a.slice(0, PUZZLE_HALTE), mitKarte(a)) : 0
+  }
   const summe = (id: string) => runden.reduce((s, _, k) => s + punkteVon(id, k), 0)
   const gastName = spieler[0]?.name ?? 'der Gastgeber'
 
@@ -538,10 +548,16 @@ function PuzzleOnlineSpiel({ r, runden, namen, vorrat }: {
       {phase === 'frage' && gesendet !== frage && (
         <>
           <PuzzleWahl runde={runde} name={name} gewaehlt={gewaehlt} setGewaehlt={setGewaehlt} gewertet={false} />
+          <p className={`mt-3 ${LEISE}`}>Hinweis · kostet {Math.round(PUZZLE_KARTE_ABZUG * 100)} % der Punkte dieser Runde</p>
+          <button type="button" aria-pressed={karte} disabled={karte} onClick={() => setKarte(true)}
+                  className="mt-1.5 rounded-lg border border-sbb-cloud bg-white px-3 py-2 text-sm font-medium disabled:opacity-60 dark:border-sbb-iron dark:bg-sbb-midnight">
+            Karte {karte ? '✓' : <span className="text-sbb-red">−{Math.round(PUZZLE_KARTE_ABZUG * 100)} %</span>}
+          </button>
+          {karte && <PuzzleKarte runde={runde} lageVon={lageVon} name={name} loesung={false} />}
           <button type="button" disabled={!puzzleVoll(gewaehlt)} className={`mt-4 w-full md:w-auto ${ROT}`} onClick={() => {
             setGesendet(frage)
             antwortTon(puzzlePunkte(runde, gewaehlt) === PUZZLE_HALTE * PUZZLE_PUNKTE_JE_HALT ? 'richtig' : 'falsch')
-            void schicken('tipp', { frage, antwort: gewaehlt })
+            void schicken('tipp', { frage, antwort: karte ? [...gewaehlt, 1] : gewaehlt })
           }}>Abgeben</button>
         </>
       )}
@@ -557,8 +573,14 @@ function PuzzleOnlineSpiel({ r, runden, namen, vorrat }: {
       )}
       {phase === 'loesung' && (
         <>
-          {meiner && <PuzzleWahl runde={runde} name={name} gewaehlt={meiner} setGewaehlt={() => {}} gewertet />}
+          {meiner && <PuzzleWahl runde={runde} name={name} gewaehlt={meiner.slice(0, PUZZLE_HALTE)} setGewaehlt={() => {}} gewertet />}
           <PuzzleLoesung runde={runde} namen={namen} name={name} spieler={spieler.map((m) => ({ name: m.name, punkte: punkteVon(m.id, frage) }))} />
+          {spieler.some((m) => mitKarte(tipps[m.id])) && <p className={`mt-1 ${LEISE}`}>Mit Karte {Math.round(PUZZLE_KARTE_ABZUG * 100)} % weniger: {spieler.filter((m) => mitKarte(tipps[m.id])).map((m) => m.name).join(', ')}.</p>}
+          <button type="button" aria-expanded={loesungKarte} onClick={() => setLoesungKarte(!loesungKarte)}
+                  className="mt-3 rounded-lg border border-sbb-cloud bg-white px-3 py-2 text-sm font-medium dark:border-sbb-iron dark:bg-sbb-midnight">
+            {loesungKarte ? 'Karte ausblenden' : 'Karte der Fahrt einblenden'}
+          </button>
+          {loesungKarte && <PuzzleKarte runde={runde} lageVon={lageVon} name={name} loesung />}
           {gastgeber
             ? <button type="button" className={`mt-4 w-full md:w-auto ${ROT}`} onClick={() => void schicken('weiter', { frage })}>
                 {frage + 1 >= runden.length ? 'Ergebnis' : 'Nächste Runde'}</button>

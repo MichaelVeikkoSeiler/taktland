@@ -1790,7 +1790,7 @@ Fahrplan-Puzzle mit Karte seit 2026-11-28 (Michael: «Bitte einstellen dass man 
              Bahnhofnamen aber Punkte. Hinweisabzug -20%»): während der Runde ein Knopf «Karte −20 %» (PUZZLE_KARTE_ABZUG): A und B rot, die vier Halte als Ringe, ohne Namen,
              auch ohne die Namen der Orte der Netzkarte (ohneOrte in Netzkarte.tsx; Seen und Flüsse bleiben beschriftet); die Punkte der Runde dann 20 % weniger (puzzleWert),
              je Spieler gemerkt (hilfen); nach dem Prüfen «Karte der Fahrt einblenden»: alle Halte der Fahrt mit Namen, die vier gefragten als Ringe; Lage aus dem Index der App;
-             allein und mehrere auf einem Gerät, auf mehreren Geräten (FahrplanPuzzleOnline) noch ohne Karte; im Browser hier mit erfundenen Testfahrten geprüft
+             allein, mehrere auf einem Gerät und seit 2026-11-28 auch auf mehreren Geräten (Michael: «Ja»; die Karte als fünfte Zahl der Antwort, 1 = mit Karte, raum.php unverändert); im Browser hier mit erfundenen Testfahrten geprüft
 
 ## Offen: Rückmeldung zur Oberfläche (2026-11-27)
 
