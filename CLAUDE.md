@@ -1779,7 +1779,7 @@ Gleisbau seit 2026-11-28 ohne Sterne (Michael, Bildschirmfoto der Tafel «Gescha
 Fahrplan-Puzzle mit Ziehen und Ablegen seit 2026-11-28 (Michael: «Kann man dieses Spiel nicht Drug and Drop lösen? Oben die vier Bahnhöfe datunter leere Felder. Mit kurzen
              Pfeilen dazwischen»): oben die noch freien Halte, darunter Start, vier Felder und Ziel mit ↓ dazwischen; einen Halt in ein Feld ziehen (ein belegtes tauscht, zurück
              nach oben ziehen geht auch), ein Tipp setzt ihn ins erste freie Feld, ein Tipp auf ein belegtes nimmt ihn zurück; gewaehlt hat je Feld den Halt, -1 leer (puzzleVoll);
-             auch zu zweit und auf mehreren Geräten; im Browser hier mit Maus auf iPad-Grösse geprüft (mit erfundenen Testfahrten, der Vorrat lädt hier nicht), auf einem Tablet nicht
+             auch zu zweit und auf mehreren Geräten; im Browser hier mit Maus auf iPad-Grösse geprüft (mit erfundenen Testfahrten, der Vorrat lädt hier nicht), auf einem Tablet nicht; dazu der Klick der Knöpfe (knopfTon: einrastend beim Setzen in ein Feld, lösend beim Zurücknehmen; Michael: «fühlt sich gut an. Evtl mit Ton den wir schon haben hinterlegen»)
 
 Virtuelle Schweiz auf Tablets und iPads seit 2026-11-28 sparsam wie auf dem Handy (Michael, iPad Pro 12,9 Zoll, 4. Generation, quer im Vollbild: «Die Grafik des Geräts hat
              aufgegeben, wohl weil ihr der Speicher ausging»): knapp() in Schweiz3D.tsx ist wahr bei pointer: coarse oder iOS (das iPad meldet sich als Mac mit Touch), dann

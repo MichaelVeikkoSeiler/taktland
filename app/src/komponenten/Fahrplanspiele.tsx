@@ -1,5 +1,5 @@
 import { type PointerEvent as Zeiger, useCallback, useEffect, useMemo, useState } from 'react'
-import { antwortTon } from '../audio'
+import { antwortTon, knopfTon } from '../audio'
 import {
   bestwert, bestwertFesthalten, DAUER_HINWEIS_ABZUG, dauerPunkte, type DauerRunde, dauerZiehen, mitZwischenhalt, PUZZLE_HALTE, PUZZLE_KARTE_ABZUG, PUZZLE_PUNKTE_JE_HALT, puzzlePunkte,
   type PuzzleRunde, puzzleZiehen, REGLER_BIS_MIN, RUNDEN, type SpielFahrt, type SpielVorrat, toleranz, uhr, vorratLaden, zugTitel,
@@ -122,6 +122,8 @@ function PuzzleWahl({ runde, name, gewaehlt, setGewaehlt, gewertet }: {
     if (von >= 0) n[von] = -1
     if (ziel >= 0) { const alt = n[ziel]; n[ziel] = i; if (alt >= 0 && von >= 0) n[von] = alt }
     setGewaehlt(n)
+    // der Klick der Knöpfe: einrastend in ein Feld, lösend zurück nach oben (Michael, 2026-11-28: «Evtl mit Ton den wir schon haben hinterlegen»)
+    knopfTon(ziel >= 0)
   }
   const feldBei = (x: number, y: number) => {
     const el = document.elementFromPoint(x, y)?.closest('[data-puzzlefeld]') as HTMLElement | null
