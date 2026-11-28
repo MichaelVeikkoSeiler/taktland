@@ -176,7 +176,15 @@ const KNOPF_AUS = 'border-sbb-cloud bg-white/90 text-sbb-black shadow-[0_1px_3px
 const gedreht = (an: boolean) => (an ? { transform: 'rotate(-30deg)' } : undefined)
 const DOPPELTIPP_MS = 450
 const istTablet = () => matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) >= 700
-const hoechstens = () => (matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 700 ? 4 : 9)
+/** iPhone und iPad (das iPad meldet sich als Mac, aber mit Touch) */
+const istIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+/**
+ * sparsam mit dem Speicher der Grafik: seit 2026-11-28 auch auf Tablets und jedem iPad wie auf dem Handy (höchstens 4 Stücke, weniger Bäume, Autos, Menschen und
+ * Wolken, Bilder und Schatten 2048), vorher nur auf Handys (Michael, iPad Pro 12,9 Zoll, 4. Generation: «Die Grafik des Geräts hat aufgegeben, wohl weil ihr der
+ * Speicher ausging»; Safari gibt einer Seite auf dem iPad weniger Grafikspeicher als ein Desktop)
+ */
+const knapp = () => matchMedia('(pointer: coarse)').matches || istIOS()
+const hoechstens = () => (knapp() ? 4 : 9)
 const hoechstensFelder = hoechstens
 /** kurzes Hupen bei einer Vorbeifahrt: an Autobahnen und auf anderen Strassen seltener; langes Hupen nur an Autobahnen im Stau, wenn ein Auto dort
  *  länger als STAU_HUPE_AB_S steht, je Sekunde mit STAU_HUPE_JE_S (Michael, 2026-11-17: «Langes Hupen … nur bei Autobahnen, bei Stau. Und kurzes
@@ -368,7 +376,7 @@ async function nahLaden(f: Feld, ort: Bestand): Promise<Gelaende> {
   // in der Brille 2048 Bildpunkte (50 cm wie die Daten der ganzen Schweiz, das scharfe Bild auf 25 cm nur halb so scharf):
   // die Grafik der Brille ist die eines Handys und zeichnet jedes Bild zweimal
   const c = document.createElement('canvas')
-  c.width = c.height = inDerBrille ? 2048 : 4096
+  c.width = c.height = inDerBrille || knapp() ? 2048 : 4096
   const g = c.getContext('2d')!
   const s = c.width / f.seite, k = SCHARF_KACHEL_M
   unterZeichnen(g, ort, e0, n1, s)
@@ -2868,7 +2876,7 @@ function Ansicht({ b, stufe, wahl, waehlen, abwaehlen, eintauchen, zurueck, info
                       gipfel: { p: 0, ziel: 0, ebene: new THREE.Plane() } }
     renderer.shadowMap.type = THREE.PCFSoftShadowMap
     const sonne = new THREE.DirectionalLight('#ffffff', 1.4)
-    const schattenPx = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 700 ? 2048 : 4096
+    const schattenPx = knapp() ? 2048 : 4096
     sonne.shadow.mapSize.setScalar(schattenPx)
     // eine neue Grösse gilt erst mit einer neuen Schattenkarte
     const schattenGroesse = (px: number) => {

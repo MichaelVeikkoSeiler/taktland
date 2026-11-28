@@ -1781,6 +1781,11 @@ Fahrplan-Puzzle mit Ziehen und Ablegen seit 2026-11-28 (Michael: «Kann man dies
              nach oben ziehen geht auch), ein Tipp setzt ihn ins erste freie Feld, ein Tipp auf ein belegtes nimmt ihn zurück; gewaehlt hat je Feld den Halt, -1 leer (puzzleVoll);
              auch zu zweit und auf mehreren Geräten; im Browser hier mit Maus auf iPad-Grösse geprüft (mit erfundenen Testfahrten, der Vorrat lädt hier nicht), auf einem Tablet nicht
 
+Virtuelle Schweiz auf Tablets und iPads seit 2026-11-28 sparsam wie auf dem Handy (Michael, iPad Pro 12,9 Zoll, 4. Generation, quer im Vollbild: «Die Grafik des Geräts hat
+             aufgegeben, wohl weil ihr der Speicher ausging»): knapp() in Schweiz3D.tsx ist wahr bei pointer: coarse oder iOS (das iPad meldet sich als Mac mit Touch), dann
+             hoechstens() 4 statt 9 (Stücke, Bäume, Autos, Menschen, Wolken), Luftbild der grossen Stufen, Bild der Stufe 1 km und Schatten 2048 statt 4096; vorher galt das nur
+             für Handys unter 700 Bildpunkten; ob es reicht, auf dem iPad nicht geprüft; in welcher Stufe es aufgab, ist nicht bekannt
+
 ## Offen: Rückmeldung zur Oberfläche (2026-11-27)
 
 Michael: «Alles merken aber schlag mir nochmals die dringendsten Sachen vor». Noch nicht gebaut, angeschaut im Browser hier (Handy Pixel 7, iPad hoch und quer,
