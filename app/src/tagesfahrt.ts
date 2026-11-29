@@ -151,8 +151,8 @@ function km(a: [number, number], b: [number, number]) {
  * Die Aufgaben eines Tages. Gleicher Tag und gleicher Vorrat, gleiche Aufgaben; lage gibt die Lage eines Bahnhofs aus dem
  * Index der App (Breite, Länge) oder null.
  */
-export function aufgabenZiehen(v: TfVorrat, tag: string, lage: (uic: number) => [number, number] | null): Aufgaben | null {
-  const z = zufallAus(`taktland-tagesfahrt-${tag}`)
+export function aufgabenZiehen(v: TfVorrat, tag: string, lage: (uic: number) => [number, number] | null, probe = 0): Aufgaben | null {
+  const z = zufallAus(`taktland-tagesfahrt-${tag}${probe ? `-probe${probe}` : ''}`)
   const oben = v.bahnhoefe.filter((b) => b.s === 1 || b.s === 2)
   const poolA = oben.filter((b) => WORT.test(b.name) && !kantonVerraet(b) && b.hoehe >= HOEHE_VON && b.hoehe <= HOEHE_BIS)
   if (!poolA.length) return null
@@ -301,4 +301,26 @@ export function bestwert(tage: Record<string, number[]>): number | null {
 export function heuteGespielt(): number | null {
   const t = lesen().tage[heute()]
   return t ? summe(t) : null
+}
+
+/**
+ * Probefahrten nur auf den eigenen Geräten (nichtGezaehlt; Michael, 2026-11-29: «Setze die Tagesfahrt wieder zurück, damit ich sie
+ * noch einmal durchspielen kann. Mit einem anderen Bahnhof»): je Tag eine Nummer, die den Zufall ändert; eine neue löscht den Stand
+ * und die Punkte von heute. Für alle anderen gilt immer die Fahrt des Tages.
+ */
+const PROBE_SCHLUESSEL = 'taktland.tagesfahrt.probe'
+export function probeLesen(tag: string): number {
+  try {
+    const x = JSON.parse(localStorage.getItem(PROBE_SCHLUESSEL) ?? 'null') as { tag?: string; n?: number } | null
+    return x && x.tag === tag && Number.isInteger(x.n) ? x.n! : 0
+  } catch { return 0 }
+}
+export function probeNeu(tag: string): number {
+  const n = probeLesen(tag) + 1
+  try { localStorage.setItem(PROBE_SCHLUESSEL, JSON.stringify({ tag, n })) } catch { /* ohne Speicher nur für jetzt */ }
+  const s = lesen()
+  const tage = { ...s.tage }
+  delete tage[tag]
+  schreiben({ laufend: null, tage })
+  return n
 }

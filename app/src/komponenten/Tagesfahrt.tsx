@@ -6,11 +6,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { abfahrtsPfiff } from '../audio'
 import {
-  type Aufgaben, aufgabenZiehen, bestwert, datumText, GESAMT, HALT_NAMEN, HALTE, heute, lesen, type Laufend, neuLaufend, schreiben, serie,
+  type Aufgaben, aufgabenZiehen, bestwert, datumText, GESAMT, HALT_NAMEN, HALTE, heute, lesen, type Laufend, neuLaufend, probeLesen, probeNeu, schreiben, serie,
   type Speicher, summe, tagesfahrtLaden, teilenText, type TfVorrat, zeichen,
 } from '../tagesfahrt'
 import type { BahnhofIndex } from '../typen'
 import { LOKS } from '../gleisbauFahrzeuge'
+import { nichtGezaehlt } from '../zaehlen'
 import { Ladefehler } from './Ladefehler'
 import { Wortzug } from './TagesfahrtWortzug'
 import { HoehenHalt, StreckenHalt, ZoomHalt } from './TagesfahrtHalte'
@@ -101,7 +102,8 @@ export function Tagesfahrt({ index }: { index: BahnhofIndex | null }) {
     for (const b of index?.bahnhoefe ?? []) if (b.lat !== null && b.lon !== null) m.set(b.uic, [b.lat, b.lon])
     return (u: number) => m.get(u) ?? null
   }, [index])
-  const auf = useMemo(() => (vorrat && index ? aufgabenZiehen(vorrat, tag, lageVon) : null), [vorrat, index, tag, lageVon])
+  const [probe, setProbe] = useState(() => (nichtGezaehlt() ? probeLesen(tag) : 0))
+  const auf = useMemo(() => (vorrat && index ? aufgabenZiehen(vorrat, tag, lageVon, probe) : null), [vorrat, index, tag, lageVon, probe])
   const [speicher, setSpeicher] = useState<Speicher>(() => lesen())
 
   const laufendAus = useCallback((s: Speicher, a: Aufgaben): Laufend => {
@@ -147,7 +149,7 @@ export function Tagesfahrt({ index }: { index: BahnhofIndex | null }) {
     <div className="px-4 py-6">
       <Kopf tag={tag} />
       <Fahrtband halt={lauf.halt} punkte={lauf.punkte} />
-      <div className="mt-2">
+      <div className="mt-2" key={probe}>
         {lauf.halt === 0 && (
           <Wortzug key={`w${tag}`} auf={auf} zustand={lauf.wort} punkte={lauf.punkte[0]} letzter={false} weiter={weiter}
                    setZustand={(w) => aendern((l) => ({ ...l, wort: w }))}
@@ -169,6 +171,12 @@ export function Tagesfahrt({ index }: { index: BahnhofIndex | null }) {
         )}
         {lauf.halt >= HALTE && <Ende auf={auf} punkte={lauf.punkte.map((p) => p ?? 0)} tage={speicher.tage} tag={tag} />}
       </div>
+      {nichtGezaehlt() && (
+        <button type="button" className={`mt-8 ${WEISS}`}
+                onClick={() => { setProbe(probeNeu(tag)); setSpeicher(lesen()); window.scrollTo({ top: 0 }) }}>
+          Neue Probefahrt mit anderen Bahnhöfen (nur auf deinen Geräten)
+        </button>
+      )}
       <p className={`mt-8 ${LEISE}`}>
         Daten: Bahnhöfe, Kantone und Höhen aus den Stammdaten, Ein- und Aussteigende von data.sbb.ch; Linien, Tunnel und Brücken der SBB
         mit ihrem Kilometer; Lage der Bahnhöfe aus dem Index der App. Stand des Vorrats: {datumText(vorrat.gebaut)}.
