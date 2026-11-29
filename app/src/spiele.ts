@@ -27,6 +27,7 @@ import bilderpuzzleHell from './assets/auftakt-bilderpuzzle-hell.webp'
 import gleisbauHell from './assets/auftakt-gleisbau-hell.webp'
 import gleisbauDunkel from './assets/auftakt-gleisbau-dunkel.webp'
 import quartettHell from './assets/auftakt-quartett-hell.webp'
+import quartettDunkel from './assets/auftakt-quartett-dunkel.webp'
 
 export type SpielStatus = 'spielbereit' | 'im-bau'
 
@@ -134,7 +135,7 @@ export const SPIELE: Spiel[] = [
   {
     id: 'quartett', titel: 'Quartett', status: 'im-bau', adresse: '#/quartett', nurEigene: true,
     kurz: 'Supertrumpf mit Bahnhöfen: Wer hat mehr Fahrgäste, den längeren Perron?',
-    bild: { hell: quartettHell, dunkel: quartettHell, alt: 'Illustration: Zwei Personen spielen in einem Bahnhofscafé Quartett mit karminroten Karten.' },
+    bild: { hell: quartettHell, dunkel: quartettDunkel, alt: 'Illustration: Zwei Personen spielen in einem Bahnhofscafé Quartett mit karminroten Karten.' },
     beschreibung: 'Bahnhöfe als Karten: Wähle auf deiner obersten Karte eine Zahl, die höhere gewinnt beide Karten. Gegen Taktland oder zu zweit.',
   },
   // Michael, 2026-11-22: «Man soll Gleise auf ein Layout legen können. Tunnel und Brücken und Bahnhöfe stehen auch zur Verfügung», «Nimm mal

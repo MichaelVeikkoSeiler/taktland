@@ -13,7 +13,13 @@ export interface PuzzleBild { id: string; titel: string; url: string; eigenes?: 
 
 // Die Illustrationen der App, alle Auftaktbilder hell und dunkel; ein neues Auftaktbild in src/assets kommt von selbst dazu. Ohne den
 // Führerstand: er ist eine Überlagerung mit durchsichtigem Fenster, als Puzzle fast nur leere Fläche
-const DATEIEN = import.meta.glob<string>('./assets/auftakt-*.webp', { eager: true, import: 'default' })
+// dazu die übrigen Illustrationen der Spiele (Hintergrund der Höhe in der Tagesfahrt); neue Bilder von Michael kommen immer ins Puzzle,
+// Paare aus Tag und Nacht zu den Paaren (Michael, 2026-11-29: «Immer neue Bilder gleich zu den Bilderpuzzle hinzufügen. Sind es Päärchen
+// (Tag und Nacht) dann zu den anderen Pärchen fügen»)
+const DATEIEN = {
+  ...import.meta.glob<string>('./assets/auftakt-*.webp', { eager: true, import: 'default' }),
+  ...import.meta.glob<string>('./assets/tagesfahrt-hoehe-*.webp', { eager: true, import: 'default' }),
+}
 
 /** Namen der Bilder nach dem Bereich, zu dem sie in der App gehören */
 const NAMEN: Record<string, string> = {
@@ -21,6 +27,7 @@ const NAMEN: Record<string, string> = {
   standort: 'Standort', fahrt: 'Fahren', logbuch: 'Logbuch', spiele: 'Geo', erraten: 'Bahnhofsuche', duell: 'Duell',
   modellbahn: 'Modellbahn', probefahren: 'Probefahren', wobinich: 'Wo fahre ich?', puzzle: 'Fahrplan-Puzzle',
   reisedauer: 'Reisedauer', bilderpuzzle: 'Bilderpuzzle', virtuell: 'Virtuelle Schweiz', schweiz3d: '3D Schweiz', '3dland': '3D-Land',
+  tagesfahrt: 'Tagesfahrt', 'tagesfahrt-hoehe': 'Tagesfahrt, Höhe', quartett: 'Quartett', gleisbau: 'Gleisbau',
 }
 const REIHE = Object.keys(NAMEN)
 

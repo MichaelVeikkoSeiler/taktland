@@ -9,6 +9,7 @@ import puzzleHell from '../assets/auftakt-puzzle-hell.webp'
 import tagesfahrtHell from '../assets/auftakt-tagesfahrt-hell.webp'
 import tagesfahrtDunkel from '../assets/auftakt-tagesfahrt-dunkel.webp'
 import quartettHell from '../assets/auftakt-quartett-hell.webp'
+import quartettDunkel from '../assets/auftakt-quartett-dunkel.webp'
 import reisedauerDunkel from '../assets/auftakt-reisedauer-dunkel.webp'
 import reisedauerHell from '../assets/auftakt-reisedauer-hell.webp'
 import duellDunkel from '../assets/auftakt-duell-dunkel.webp'
@@ -163,9 +164,9 @@ const BILDER: Partial<Record<Bereich | 'anleitung' | 'start' | 'fahrt' | 'probef
   },
   // Michael, 2026-11-15: «Bilder auch oben auf den Spielseiten zeigen», dieselben wie auf den Kacheln
   // seit 2026-11-29 Michaels Bilder der Tagesfahrt (Morgen am Bahndamm mit Rätselheft; Nacht mit Laterne)
-  // Michael, 2026-11-29 (Bild aus ChatGPT); die Nacht fehlt noch, bis dahin dasselbe Bild
+  // Michael, 2026-11-29 (Bilder aus ChatGPT, Tag und Nacht)
   quartett: {
-    hell: quartettHell, dunkel: quartettHell, breite: 1344, hoehe: 756,
+    hell: quartettHell, dunkel: quartettDunkel, breite: 1344, hoehe: 756,
     alt: 'Illustration: Zwei Personen spielen in einem Bahnhofscafé Quartett mit karminroten Karten, auf dem Tisch zwei aufgedeckte Karten mit Zahlen, draussen ein Zug am Perron.',
   },
   tagesfahrt: {
