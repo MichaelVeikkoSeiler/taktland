@@ -298,8 +298,11 @@ export function lesen(): Speicher {
   }
 }
 
+export const GESPEICHERT = 'taktland-tagesfahrt'
 export function schreiben(s: Speicher) {
   try { localStorage.setItem(SCHLUESSEL, JSON.stringify(s)) } catch { /* ohne Speicher nur für jetzt */ }
+  // der Knopf im Kopf zeigt die Punkte von heute gleich nach dem Ziel
+  try { window.dispatchEvent(new Event(GESPEICHERT)) } catch { /* ohne Fenster */ }
 }
 
 export const summe = (p: number[]) => p.reduce((a, b) => a + b, 0)

@@ -45,6 +45,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Auftakt, type AuftaktBild } from './Auftakt'
 import { reiterTon, wischTon } from '../audio'
 import { SPIEL_BEREICHE } from '../spiele'
+import { GESPEICHERT, heuteGespielt } from '../tagesfahrt'
+import { nichtGezaehlt } from '../zaehlen'
 import { useEinstellungen } from '../einstellungen'
 
 export type Bereich = 'bahnhoefe' | 'linien' | 'tunnel' | 'bruecken' | 'bahnuebergaenge' | 'spiele' | 'duell' | 'schweiz11' | 'erraten' | 'wobinich' | 'puzzle' | 'fahrzeit' | 'bilderpuzzle' | 'gleisbau' | 'schweiz3d' | 'modellbahn' | 'standort' | 'logbuch' | 'sammelheft' | 'favoriten' | 'fahrtblatt' | 'einstellungen'
@@ -266,6 +268,9 @@ export function Kopf({ aktiv, startseite, anleitung = false, fahrt = null }: {
           ? <h1 className={`${titel} flex items-center gap-3`}><Bildmarke />Taktland</h1>
           : <a href="#/" className={`${titel} flex items-center gap-3`}><Bildmarke />Taktland</a>}
         {/* ganz rechts; das «i» ist zum Reiter «Info» geworden (Michael, 2026-09-25) */}
+        {/* die Tagesfahrt als Knopf auf jeder Seite (Michael, 2026-11-29: «Oder auf der Höhe von Taktland rechts …?», «Ja gerne so bauen»), vorerst nur
+            auf den eigenen Geräten wie die Tagesfahrt selbst */}
+        {nichtGezaehlt() && <TagesfahrtKnopf />}
         {/* der rote Knopf «Fahren» seit 2026-11-27 weg, «Im Zug: Fahren» ist eine Kachel auf der Startseite (Michael: «Den Fahren Button oben rechts kann weg, da wir da
             auch eine eigene Kachel haben»); die Adresse #/fahrt bleibt */}
       </div>
@@ -406,6 +411,30 @@ export function Schiebeleiste({ name, aussen, grund, className, leiste, was = 'R
       {pfeil('links')}
       {pfeil('rechts')}
     </div>
+  )
+}
+
+/** Knopf zur Tagesfahrt: roter Punkt, solange heute nicht gespielt, sonst Haken und Punkte */
+function TagesfahrtKnopf() {
+  const [punkte, setPunkte] = useState(() => heuteGespielt())
+  useEffect(() => {
+    const neu = () => setPunkte(heuteGespielt())
+    window.addEventListener(GESPEICHERT, neu)
+    window.addEventListener('hashchange', neu)
+    return () => { window.removeEventListener(GESPEICHERT, neu); window.removeEventListener('hashchange', neu) }
+  }, [])
+  return (
+    <a href="#/tagesfahrt" aria-label={punkte === null ? 'Tagesfahrt, heute noch nicht gespielt' : `Tagesfahrt, heute gespielt: ${punkte} Punkte`}
+       className="relative flex min-h-10 flex-none items-center gap-1.5 rounded-lg border border-sbb-cloud bg-white px-3 text-sm font-bold text-sbb-black
+                  hover:border-sbb-black dark:border-sbb-iron dark:bg-sbb-midnight dark:text-sbb-white dark:hover:border-sbb-white">
+      Tagesfahrt
+      {punkte === null
+        ? <span aria-hidden="true" className="absolute -right-1 -top-1 size-3 rounded-full bg-sbb-red ring-2 ring-white dark:ring-sbb-midnight" />
+        : <span aria-hidden="true" className="flex items-center gap-0.5 font-normal text-sbb-metal dark:text-sbb-storm">
+            <svg viewBox="0 0 16 16" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 8.5l3.2 3L13 4.5" /></svg>
+            {punkte}
+          </span>}
+    </a>
   )
 }
 

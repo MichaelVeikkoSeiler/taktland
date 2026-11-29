@@ -1,4 +1,4 @@
-import { type PointerEvent as Zeiger, useCallback, useEffect, useMemo, useState } from 'react'
+import { type PointerEvent as Zeiger, type ReactNode, useCallback, useEffect, useMemo, useState } from 'react'
 import { antwortTon, knopfTon } from '../audio'
 import {
   bestwert, bestwertFesthalten, DAUER_HINWEIS_ABZUG, dauerPunkte, type DauerRunde, dauerZiehen, mitZwischenhalt, PUZZLE_HALTE, PUZZLE_KARTE_ABZUG, PUZZLE_PUNKTE_JE_HALT, puzzlePunkte,
@@ -109,8 +109,10 @@ export const puzzleVoll = (g: number[]) => g.length === PUZZLE_HALTE && g.every(
  * Mit kurzen Pfeilen dazwischen»): oben die Halte, darunter Start, vier Felder und Ziel mit Pfeilen; einen Halt in ein Feld ziehen (ein belegtes tauscht), ein Tipp setzt
  * ihn ins erste freie Feld, ein Tipp auf ein belegtes Feld nimmt ihn zurück; nach dem Prüfen grün und rot
  */
-function PuzzleWahl({ runde, name, gewaehlt, setGewaehlt, gewertet }: {
+function PuzzleWahl({ runde, name, gewaehlt, setGewaehlt, gewertet, knopf }: {
   runde: PuzzleRunde; name: (u: number) => string; gewaehlt: number[]; setGewaehlt: (g: number[]) => void; gewertet: boolean
+  /** «Prüfen» gleich unter dem Ziel, nicht unter den Hinweisen (Michael, 2026-11-29: «Das Prüfen Button ist leider recht weit unten») */
+  knopf?: ReactNode
 }) {
   const felder = Array.from({ length: PUZZLE_HALTE }, (_, k) => gewaehlt[k] ?? -1)
   const [zug, setZug] = useState<{ i: number; von: number; x: number; y: number; x0: number; y0: number; los: boolean } | null>(null)
@@ -152,18 +154,21 @@ function PuzzleWahl({ runde, name, gewaehlt, setGewaehlt, gewertet }: {
     setZug(null); setUeber(null)
   }
   const KARTE = 'flex min-h-12 touch-none select-none items-center rounded-lg px-3 font-medium'
-  const pfeil = <span className="block h-5 text-center leading-5 text-sbb-metal dark:text-sbb-storm" aria-hidden="true">↓</span>
+  // breiter Pfeil zwischen den Feldern (Michael, 2026-11-29: «Pfeile wesentlich breiter»; Masse gewählt)
+  const pfeil = (
+    <svg viewBox="0 0 64 14" className="mx-auto block h-5 w-16 text-sbb-metal dark:text-sbb-storm" aria-hidden="true" fill="none" stroke="currentColor"
+         strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M4 3l28 8 28-8" /></svg>
+  )
   return (
     <>
       <Bezeichnung f={runde.f} titel={`${zugTitel(runde.f)} von ${name(runde.f.h[0][0])} nach ${name(runde.f.h[runde.f.h.length - 1][0])}`} />
       <p className={LEISE}>In welcher Reihenfolge hält er hier?</p>
-      {!gewertet && (
+      {!gewertet && frei.length > 0 && (
         <div data-puzzleoben="" className="mt-3 flex min-h-14 flex-wrap gap-2 rounded-lg border border-dashed border-sbb-cloud p-2 dark:border-sbb-iron">
           {frei.map((i) => (
             <button key={i} type="button" onPointerDown={greifen(i, -1)} onPointerMove={bewegen} onPointerUp={loslassen} onPointerCancel={() => { setZug(null); setUeber(null) }}
                     className={`${KARTE} cursor-grab bg-sbb-anthracite text-white ${zug?.i === i && zug.los ? 'opacity-30' : ''}`}>{name(runde.f.h[i][0])}</button>
           ))}
-          {!frei.length && <span className={`self-center px-1 ${LEISE}`}>Alle Halte liegen in den Feldern.</span>}
         </div>
       )}
       <div className="mt-3 max-w-md">
@@ -193,6 +198,7 @@ function PuzzleWahl({ runde, name, gewaehlt, setGewaehlt, gewertet }: {
         {pfeil}
         <div className={`${KARTE} bg-[#ebebeb] font-bold dark:bg-sbb-iron`}>{name(runde.f.h[runde.f.h.length - 1][0])}</div>
       </div>
+      {knopf}
       {!gewertet && <p className={`mt-2 ${LEISE}`}>Ziehe die Halte in die Felder oder tippe sie an. Ein Tipp auf ein Feld nimmt den Halt zurück.</p>}
       {zug?.los && (
         <div className={`${KARTE} pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-1/2 bg-sbb-anthracite text-white shadow-xl`} style={{ left: zug.x, top: zug.y }}>
@@ -400,20 +406,21 @@ export function FahrplanPuzzle({ index }: { index: BahnhofIndex | null }) {
           {spieler.length > 1 && !rundeFertig && <p className="mt-1 text-lg font-bold">{spieler[wer]} ist dran</p>}
           {!rundeFertig && (
             <>
-              <PuzzleWahl key={`${nr}-${wer}`} runde={runde} name={name} gewaehlt={gewaehlt} setGewaehlt={setGewaehlt} gewertet={false} />
-              <p className={`mt-3 ${LEISE}`}>Hinweis · kostet {Math.round(PUZZLE_KARTE_ABZUG * 100)} % der Punkte dieser Runde</p>
-              <button type="button" aria-pressed={karte} disabled={karte} onClick={() => setKarte(true)}
-                      className="mt-1.5 rounded-lg border border-sbb-cloud bg-white px-3 py-2 text-sm font-medium disabled:opacity-60 dark:border-sbb-iron dark:bg-sbb-midnight">
-                Karte {karte ? '✓' : <span className="text-sbb-red">−{Math.round(PUZZLE_KARTE_ABZUG * 100)} %</span>}
-              </button>
-              {karte && <PuzzleKarte runde={runde} lageVon={lageVon} name={name} loesung={false} />}
-              <button type="button" disabled={!puzzleVoll(gewaehlt)} className={`mt-4 w-full md:w-auto ${ROT}`} onClick={() => {
+              <PuzzleWahl key={`${nr}-${wer}`} runde={runde} name={name} gewaehlt={gewaehlt} setGewaehlt={setGewaehlt} gewertet={false} knopf={
+              <button type="button" disabled={!puzzleVoll(gewaehlt)} className={`mt-3 w-full md:w-auto ${ROT}`} onClick={() => {
                 const a = [...antworten]; a[nr] = [...(a[nr] ?? []), gewaehlt]; setAntworten(a)
                 const h = [...hilfen]; h[nr] = [...(h[nr] ?? []), karte]; setHilfen(h)
                 setGewaehlt([]); setKarte(false)
                 if (spieler.length === 1) antwortTon(puzzlePunkte(runde, gewaehlt) === PUZZLE_HALTE * PUZZLE_PUNKTE_JE_HALT ? 'richtig' : 'falsch')
                 else setWer(wer + 1)
               }}>{spieler.length > 1 && wer + 1 < spieler.length ? `Fertig, weiter an ${spieler[wer + 1]}` : 'Prüfen'}</button>
+              } />
+              <p className={`mt-3 ${LEISE}`}>Hinweis · kostet {Math.round(PUZZLE_KARTE_ABZUG * 100)} % der Punkte dieser Runde</p>
+              <button type="button" aria-pressed={karte} disabled={karte} onClick={() => setKarte(true)}
+                      className="mt-1.5 rounded-lg border border-sbb-cloud bg-white px-3 py-2 text-sm font-medium disabled:opacity-60 dark:border-sbb-iron dark:bg-sbb-midnight">
+                Karte {karte ? '✓' : <span className="text-sbb-red">−{Math.round(PUZZLE_KARTE_ABZUG * 100)} %</span>}
+              </button>
+              {karte && <PuzzleKarte runde={runde} lageVon={lageVon} name={name} loesung={false} />}
             </>
           )}
           {rundeFertig && (
@@ -549,18 +556,19 @@ function PuzzleOnlineSpiel({ r, runden, namen, vorrat, lageVon }: {
       {phase !== 'ende' && <p className={LEISE}>Runde {frage + 1} von {runden.length} · {spieler.find((m) => m.id === ich)?.name}</p>}
       {phase === 'frage' && gesendet !== frage && (
         <>
-          <PuzzleWahl runde={runde} name={name} gewaehlt={gewaehlt} setGewaehlt={setGewaehlt} gewertet={false} />
+          <PuzzleWahl runde={runde} name={name} gewaehlt={gewaehlt} setGewaehlt={setGewaehlt} gewertet={false} knopf={
+          <button type="button" disabled={!puzzleVoll(gewaehlt)} className={`mt-3 w-full md:w-auto ${ROT}`} onClick={() => {
+            setGesendet(frage)
+            antwortTon(puzzlePunkte(runde, gewaehlt) === PUZZLE_HALTE * PUZZLE_PUNKTE_JE_HALT ? 'richtig' : 'falsch')
+            void schicken('tipp', { frage, antwort: karte ? [...gewaehlt, 1] : gewaehlt })
+          }}>Abgeben</button>
+          } />
           <p className={`mt-3 ${LEISE}`}>Hinweis · kostet {Math.round(PUZZLE_KARTE_ABZUG * 100)} % der Punkte dieser Runde</p>
           <button type="button" aria-pressed={karte} disabled={karte} onClick={() => setKarte(true)}
                   className="mt-1.5 rounded-lg border border-sbb-cloud bg-white px-3 py-2 text-sm font-medium disabled:opacity-60 dark:border-sbb-iron dark:bg-sbb-midnight">
             Karte {karte ? '✓' : <span className="text-sbb-red">−{Math.round(PUZZLE_KARTE_ABZUG * 100)} %</span>}
           </button>
           {karte && <PuzzleKarte runde={runde} lageVon={lageVon} name={name} loesung={false} />}
-          <button type="button" disabled={!puzzleVoll(gewaehlt)} className={`mt-4 w-full md:w-auto ${ROT}`} onClick={() => {
-            setGesendet(frage)
-            antwortTon(puzzlePunkte(runde, gewaehlt) === PUZZLE_HALTE * PUZZLE_PUNKTE_JE_HALT ? 'richtig' : 'falsch')
-            void schicken('tipp', { frage, antwort: karte ? [...gewaehlt, 1] : gewaehlt })
-          }}>Abgeben</button>
         </>
       )}
       {(phase === 'warten' || (phase === 'frage' && gesendet === frage)) && (
