@@ -111,8 +111,11 @@ const nimm = <T>(liste: T[], z: () => number): T => liste[Math.floor(z() * liste
 export const WORT = /^\p{L}{4,10}$/u
 /** Halt 2: der Regler, in m ü. M. (gewählt; Bahnhöfe ausserhalb kommen nicht dran) */
 export const HOEHE_VON = 200, HOEHE_BIS = 2200, HOEHE_SCHRITT = 10
-/** Halt 2: die Beispiele auf der Skala, Namen wie in den Daten (gewählt, Michael: «Basel Zürich Bern Sion Zermatt etc») */
-export const HOEHE_BEISPIELE = ['Basel SBB', 'Zürich HB', 'Bern', 'Sion', 'Zermatt']
+/** Halt 2: die Beispiele auf der Skala, Namen wie in den Daten, nach Vorrang: zu nahe am vorderen fällt das hintere weg (gewählt,
+ *  Michael: «Basel Zürich Bern Sion Zermatt etc», seit 2026-11-29 mehr: «Rechts mehr bekannte Orte verteilt über die Höhen») */
+export const HOEHE_BEISPIELE = ['Zürich HB', 'Bern', 'Basel SBB', 'Lugano', 'Chur', 'St. Moritz', 'Zermatt', 'Davos Platz', 'Andermatt', 'Engelberg',
+  'Einsiedeln', 'Oberalppass', 'Brig', 'St. Gallen', 'Luzern', 'Sion', 'Genève', 'Lausanne', 'La Chaux-de-Fonds', 'Arosa', 'Scuol-Tarasp',
+  'Kandersteg', 'Göschenen']
 /** Halt 3: die drei anderen Bahnhöfe zur Wahl liegen mindestens so weit von B (gewählt), damit sie nicht im Bild sind */
 export const ZOOM_ABLENKER_AB_KM = 25
 /** Halt 4: so viele Tunnel und Brücken zusammen hat eine Linie mindestens (wie in pipeline/build_tagesfahrt.py) */

@@ -85,14 +85,14 @@ export function HoehenHalt({ auf, vorrat, tipp, punkte, loesen, weiter, letzter 
     const t = Math.max(0, Math.min(1, 1 - (pct - 6) / 88)) ** (1 / SKALA_HOCH)
     return Math.round((HOEHE_VON + t * (HOEHE_BIS - HOEHE_VON)) / HOEHE_SCHRITT) * HOEHE_SCHRITT
   }
-  // je Höhenbereich nur eines: liegen zwei auf der Skala näher als BEISPIEL_ABSTAND, fällt das obere weg
+  // je Höhenbereich nur eines: liegt eines auf der Skala näher als BEISPIEL_ABSTAND an einem vorderen der Liste, fällt es weg
   const beispiele = useMemo(() => {
     const alle = HOEHE_BEISPIELE.flatMap((name) => {
       const b = vorrat.bahnhoefe.find((x) => x.name === name)
       return b && b.id !== auf.a.id && b.hoehe >= HOEHE_VON && b.hoehe <= HOEHE_BIS ? [b] : []
-    }).sort((a, b) => a.hoehe - b.hoehe)
+    })
     const da: typeof alle = []
-    for (const b of alle) if (!da.length || yPct(da[da.length - 1].hoehe) - yPct(b.hoehe) >= BEISPIEL_ABSTAND) da.push(b)
+    for (const b of alle) if (da.every((x) => Math.abs(yPct(x.hoehe) - yPct(b.hoehe)) >= BEISPIEL_ABSTAND)) da.push(b)
     return da
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [vorrat, auf])
