@@ -10,6 +10,7 @@ import {
   type Speicher, summe, tagesfahrtLaden, teilenText, type TfVorrat, zeichen,
 } from '../tagesfahrt'
 import type { BahnhofIndex } from '../typen'
+import { LOKS } from '../gleisbauFahrzeuge'
 import { Ladefehler } from './Ladefehler'
 import { Wortzug } from './TagesfahrtWortzug'
 import { HoehenHalt, StreckenHalt, ZoomHalt } from './TagesfahrtHalte'
@@ -57,17 +58,21 @@ function Fahrtband({ halt, punkte }: { halt: number; punkte: Array<number | null
       ))}
       <path d={`M${xZiel} 31V49`} strokeWidth="3" className="stroke-sbb-charcoal dark:stroke-sbb-white" />
       <text x={xZiel} y="66" fontSize="11" textAnchor="end" className="fill-sbb-metal dark:fill-sbb-storm">Ziel</text>
-      {/* der Zug: ein Triebwagen mit gerundeter Spitze in Fahrtrichtung, karminrot wie unsere Züge */}
-      <g style={{ transform: `translate(${zugX - 17}px, -8px)`, transition: weich }}>
-        <path d="M0 26.5a2.5 2.5 0 0 1 2.5-2.5H25c5.5 0 9 4 9 8.5V37H0Z" strokeWidth="1.2" className="fill-sbb-red stroke-white dark:stroke-sbb-midnight" />
-        <rect x="4" y="27" width="5" height="4" rx="1" className="fill-white" />
-        <rect x="11" y="27" width="5" height="4" rx="1" className="fill-white" />
-        <rect x="18" y="27" width="5" height="4" rx="1" className="fill-white" />
-        <path d="M26.5 27h3.2c1.6 0 2.6 1.4 2.8 3.2h-6Z" className="fill-white" />
-        <circle cx="7" cy="38.5" r="2" className="fill-sbb-charcoal dark:fill-sbb-cloud" />
-        <circle cx="27" cy="38.5" r="2" className="fill-sbb-charcoal dark:fill-sbb-cloud" />
-      </g>
+      {/* der Zug: der Adler aus dem Gleisbau (seit 2026-11-29, Michael: «Nimm den Adler für den Zug. So ist es einheitlicher») */}
+      <g style={{ transform: `translate(${zugX - 18}px, 15px) scale(0.6)`, transition: weich }}><Adler /></g>
     </svg>
+  )
+}
+
+/** der Adler, die Schnellzuglok aus dem Gleisbau, von der Seite, nach rechts, in 60 × 24 wie FahrzeugBild */
+export function Adler() {
+  return (
+    <>
+      <rect x={4} y={6} width={50} height={13} rx={3} fill={LOKS.adler.farbe} stroke="#2f2f2f" strokeWidth={1} />
+      <rect x={44} y={8} width={8} height={5} rx={1} fill="#1f2a36" />
+      <path d="M22,6 L30,1 L38,1" stroke="#3a3a3a" strokeWidth={1.4} fill="none" />
+      {[12, 22, 38, 48].map((x) => <circle key={x} cx={x} cy={20} r={2.5} fill="#2f2f2f" />)}
+    </>
   )
 }
 

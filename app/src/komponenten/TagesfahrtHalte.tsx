@@ -9,7 +9,7 @@ import {
   type TfVorrat, tippPunkte, TIPP_PUNKTE,
 } from '../tagesfahrt'
 import { type Box, KartenPlatz, lage, Netzkarte, type Stueck, useKarte } from './Netzkarte'
-import { HaltErgebnis, LEISE, ROT, WEISS, wenigBewegung } from './Tagesfahrt'
+import { Adler, HaltErgebnis, LEISE, ROT, WEISS, wenigBewegung } from './Tagesfahrt'
 
 // Höhen auf den Meter (die Daten haben Zentimeter), mit Apostroph
 const m = (h: number) => `${Math.round(h).toLocaleString('de-CH')} m`
@@ -114,9 +114,10 @@ export function HoehenHalt({ auf, vorrat, tipp, punkte, loesen, weiter, letzter 
         <div className="absolute inset-y-0 right-0 w-[45%]">
           <div className="absolute inset-y-[6%] right-4 w-0.5 bg-sbb-charcoal/70 dark:bg-white/70" />
           {skala.map((h) => (
-            <div key={h} className="absolute right-4 flex -translate-y-1/2 items-center" style={{ top: `${yPct(h)}%` }}>
-              {/* die Zahl weg, wo ein Fähnchen auf ihrer Höhe steht, sonst überdeckte es sie (gewählt: 3,5 % der Höhe) */}
-              <span className={`mr-1 text-[10px] font-medium text-sbb-charcoal dark:text-white ${faehnchen.some((f) => Math.abs(f.y - yPct(h)) < 3.5) ? 'invisible' : ''}`}>{h.toLocaleString('de-CH')}</span>
+            /* Zahl und Strich weg, wo ein Fähnchen auf ihrer Höhe steht, sonst überdeckte es sie (gewählt: 3,5 % der Höhe);
+               bis 2026-11-29 blieb der Strich allein stehen (Michael: «horizontalen kurzen Strich in der senkrechten Linie») */
+            <div key={h} className={`absolute right-4 flex -translate-y-1/2 items-center ${faehnchen.some((f) => Math.abs(f.y - yPct(h)) < 3.5) ? 'invisible' : ''}`} style={{ top: `${yPct(h)}%` }}>
+              <span className="mr-1 text-[10px] font-medium text-sbb-charcoal dark:text-white">{h.toLocaleString('de-CH')}</span>
               <span className="h-0.5 w-2 bg-sbb-charcoal/70 dark:bg-white/70" />
             </div>
           ))}
@@ -285,8 +286,7 @@ function Band({ l }: { l: TfLinie }) {
       <g>
         {!wenigBewegung() && <animateTransform attributeName="transform" type="translate" from={`${R - 9} 0`} to={`${B - R - 9} 0`} dur="9s" repeatCount="indefinite" />}
         <g transform={wenigBewegung() ? `translate(${R - 9} 0)` : undefined}>
-          <rect y="17" width="18" height="10" rx="3" strokeWidth="1.2" className="fill-sbb-red stroke-white dark:stroke-sbb-midnight" />
-          <rect x="11" y="19" width="4.5" height="3.5" rx="1" className="fill-white" />
+          <g transform="translate(-1.5 20.5) scale(0.35)"><Adler /></g>
         </g>
       </g>
     </svg>
