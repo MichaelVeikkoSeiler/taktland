@@ -20,8 +20,7 @@ export function QuellenEn({ anker, seenHier, stufe, umweltHier, umweltGanzDa }: 
         their boundaries are not in any of our sources. Hiking trails: swissTLM3D (swisstopo), all paths recorded there as hiking trail,
         mountain hiking trail or alpine hiking trail, without the sections in tunnels, laid onto the terrain of the model; the colours
         follow the signposts. Wind: the latest measurement of the nearest MeteoSwiss station with wind measurement (SwissMetNet) and its
-        local forecast (hourly, up to 8 days); always four windsocks in the middle of the quarters of the view, redistributed after every
-        movement, each with the wind of the station nearest to it (not at the station), above it mean wind and gusts in km/h, on the mast the temperature; with «Sun» at the chosen time: earlier as measured (today every 10 minutes, earlier days since 1 January hourly), later the forecast; drawn and much larger than in reality, fully stretched from 28 km/h. Sun and shadows: the position of the sun above the middle of the model, calculated with the approximations
+        local forecast (hourly, up to 8 days); always four windsocks, fixed in the middle of the four quarters of the model, each with the wind of the station nearest to it (not at the station), above it mean wind and gusts in km/h, above them the temperature; at the time of the scene: earlier as measured (today every 10 minutes, earlier days since 1 January hourly), later the forecast; drawn and much larger than in reality, fully stretched from 28 km/h. Sun and shadows: the position of the sun above the middle of the model, calculated with the approximations
         of the Astronomical Almanac to about a tenth of a degree, without the refraction of the air at the horizon; only the terrain in the
         model casts shadows, mountains outside it do not, clouds and haze are missing. Stars: all down to magnitude 6 from the Hipparcos catalogue of ESA,
         prepared by d3-celestial (Olaf Frohn, BSD licence), their position in the sky calculated, without the movement of the Earth's axis since 2000
@@ -29,8 +28,8 @@ export function QuellenEn({ anker, seenHier, stufe, umweltHier, umweltGanzDa }: 
         without parallax), drawn larger than in the sky, its markings invented; colour from the colour index, size and brightness of the dots and the colours
         of the sky at dusk chosen. The contour lines lie at 1,000, 2,000, 3,000 and 4,000 m above sea level, where the
         terrain reaches that high; their colours are chosen.{umweltHier && <> Buildings: swissBUILDINGS3D 3.0 (swisstopo), roofs in the
-        colour of the aerial image, walls grey (in no source); windows and their light at night drawn; storeys of 3 m, a window
-        every 3.2 m and the share lit at each hour (in the evening a good third, at 3 a.m. few) are assumptions. Trees: swissTLM3D (swisstopo), single trees as in the source, forest
+        colour of the aerial image, walls in one of eight plaster tones per building (in no source); windows and their light at night drawn; the
+        window style per building (grid, size, tint) and the share lit at each hour (in the evening just under a fifth, at 3 a.m. few) are assumptions. Trees: swissTLM3D (swisstopo), single trees as in the source, forest
         filled with drawn trees; spacing, height and shape in no source; broadleaf or conifer from the LFI forest mixture rate (FOEN), where it is missing, up to 800 m above sea level
         40 % conifers in forest, from 1,500 m only conifers, rising in between, an assumption based on the altitude zones, not measured; with very many trees the drawn forest becomes thinner. {umweltGanzDa ? 'For the whole of Switzerland (daten.taktland.ch).' : 'For now only around Köniz and the Gantrisch.'}</>}</p>
     </details>
@@ -47,8 +46,8 @@ export function AnleitungEn({ eigeneSeite }: { eigeneSeite: boolean }) {
           A double tap on a square dives in right there; with a mouse, a second click in the selected box does the same. A tap next to the model cancels the selection. The buttons below the model (the outline for all of Switzerland, then 128 km to 1 km side length) take you back to a level you have already chosen.</p>
       </Abschnitt>
       <Abschnitt titel="Rotate and zoom">
-        <p>Dragging rotates, two fingers or the mouse wheel zoom; on a computer, in the 1 km square a double click flies closer to the spot, a double click into the sky flies back. The speaker at the bottom right switches the sound off and on again. The heights are real, without exaggeration. The button at the top right shows the
-          model in full screen.</p>
+        <p>Dragging rotates, two fingers or the mouse wheel zoom; on a computer, in the 1 km square a double click flies closer to the spot, a double click into the sky flies back. The speaker at the bottom right switches the sound off and on again. The heights are real, without exaggeration. The button at the far right of the bottom row shows the
+          model in full screen, the cross at the top right closes it.</p>
       </Abschnitt>
       <Abschnitt titel="At eye level">
         <p>In the 4 km and 1 km squares, the button with the little figure puts you on the terrain, 1.7 m above the ground, where you are currently
@@ -60,7 +59,7 @@ export function AnleitungEn({ eigeneSeite }: { eigeneSeite: boolean }) {
       </Abschnitt>
       <Abschnitt titel="Buttons">
         <p>The buttons along the right edge of the view switch, from top to bottom, places, trains, boats, cars, people, hiking (hiking trails), contour lines, peaks, clouds
-          and weather on and off; when a button is dark with a white symbol, it is on. With a mouse, a button shows its name. At first everything is off. Sun and shadows always apply, at the current time or the time chosen below. Buildings and trees are always there in the 4 km and 1 km squares, without a button. Whatever does not work at a level stays pale in its place.
+          and weather on and off; when a button is dark with a white symbol, it is on. With a mouse, a button shows its name. At first everything is off. Sun and shadows always apply, at the current time or the time you choose by tapping the date and time at the top left. Buildings and trees are always there in the 4 km and 1 km squares, without a button. Whatever does not work at a level stays pale in its place.
           In the headset and in XR the same buttons sit on the walls of the base. + and − in the middle
           of a wall, below the base, add a piece there or remove one (from the region on). Plus always works: if the model is as
           large as the device can hold, a row on the opposite side is dropped and the model moves on. The contour lines lie at 1,000, 2,000, 3,000 and
@@ -119,11 +118,11 @@ export function AnleitungEn({ eigeneSeite }: { eigeneSeite: boolean }) {
           to the timetable. Where the train is between two stops, nobody reports; we keep calculating that ourselves, so on the line it may be
           half a minute to a whole minute away from the real one. Extra trains that are not in the timetable are missing, as are engineering works after
           the date of the file. Between two stops
-          the train runs evenly along the shortest route in the network; how fast it accelerates and brakes, and which route it really takes where there are several,
-          is in no source. A tap on a train (in the headset ray and trigger) shows a sign above it: line or category,
+          the train takes the shortest route in the network; at a stop it accelerates at 0.5 m/s² and brakes the same way (harder if the timetable leaves too little time);
+          how it really accelerates and which route it takes where there are several is in no source. A tap on a train (in the headset ray and trigger) shows a sign above it: line or category,
           train number, where it comes from (its first stop in the Taktland network according to the timetable; a train from abroad then comes from the border) and destination, plus the stop where it is standing, or the next one, with the times and the track according to the timetable (the
           letters are the sectors as the timetable names them) and below it the delay according to real-time data, «on time» or «no real-time data reported». A tap next to it hides it. The button with the camera on the sign makes the camera travel with the train: it moves at every moment as far as the train travels, rotating and zooming around it still work; a second tap on it or another train ends it, as does the train leaving the area. A tap next to it only closes the sign, the camera keeps travelling along; a tap on the train shows the sign again. Some trains appear in the timetable under two numbers with the same times (coupled trains); where both run together we show only one, the one with real-time data if it is reported for only one. The red button on the right of the sign takes you into the driver's cab in Taktland: the train
-          runs there according to its timetable from now on, with the real clock, so the speed cannot be changed; that too is the timetable, not live. Coming from 3dland.ch, the button «Zurück zu 3D-Land» (back to 3D Land) there brings you back here; in Taktland «Zurück zur Virtuellen Schweiz» (back to the Virtual Switzerland) takes you to where the train is now according to the timetable, at the same level and with the same switches and the same sound as when you switched; the camera is again at the same angle and distance to the train, then stays where it is and watches it go until it leaves the area or you rotate or zoom yourself. With a delay according to real-time data the train may be missing there; the driver's cab runs to the timetable. Only stops at stations in the Taktland network are shown. A train is drawn 200 m
+          runs there according to its timetable from now on, with the real clock, so the speed cannot be changed; that too is the timetable, not live. Coming from 3dland.ch, the button «Zurück zu 3D-Land» (back to 3D Land) there brings you back here; in Taktland «Zurück zur Virtuellen Schweiz» (back to the Virtual Switzerland) takes you to where the train is now according to the timetable, at the same level and with the same switches and the same sound as when you switched; the camera is again at the same angle and distance to the train, then stays where it is and watches it go until it leaves the area or you rotate or zoom yourself. With a delay according to real-time data the train may be missing there; the driver's cab runs to the timetable. Only stops at stations in the Taktland network are shown. A train is drawn about 240 m
           long, not a specific type of train, with individual windows, larger from a distance so that you can see it; length and shape are not in the timetable.
           The coaches are coupled together and follow a line that is never steeper than 6°; where the terrain or the track axis rises more steeply, the train lies slightly above or below it there.</p>
       </Abschnitt>
@@ -144,7 +143,7 @@ export function AnleitungEn({ eigeneSeite }: { eigeneSeite: boolean }) {
           that many cars drive there at the time of the scene, fewer at night. Where there is no counting station within 40 km, the
           amount is chosen. How many of them are lorries is also given by the counting station, for day and night (share of heavy traffic; without a counting station 6 % chosen).
           The cars and lorries themselves are invented: shape (roughly every fifth car an SUV, every sixth a small car, every sixth an estate, every fifteenth a pick-up, every twentieth a sports car, every twenty-fifth a minibus, from May to September every sixth of the rest a convertible, distributed at random), colour, lane and speed (right 85 km/h, where all lorries drive, left 115 km/h, on expressways without separation 80 km/h),
-          and likewise exactly where each one drives. The direction of travel of separated carriageways is in swissTLM3D. Their axis there usually lies close to the central reservation; if the opposite carriageway lies within 8 m, both lanes run to the right of it. How many lanes a motorway has is in none of our sources, so on wide motorways the right-hand lane stays empty. From a slip road a car merges from the right into the right-hand lane over a good 100 m and accelerates as it does so; how long the acceleration lane really is, is in none of our sources, the length is chosen. A tap on a car or a lorry colours it yellow; «Remove» below it takes it away, for instance out of a traffic jam, until the square is loaded again. Headlights and rear lights shine by day too; every fourth car has round headlights, a good third of the small cars (about every 17th car) two round ones on each side; rear lights square, round, tall and narrow or as a band across the whole width; at night there is also a cone of light in front of each headlight, a little longer or shorter, brighter or darker, warmer or cooler for each car (chosen). In tunnels
+          and likewise exactly where each one drives. The direction of travel of separated carriageways is in swissTLM3D. Their axis there usually lies close to the central reservation; if the opposite carriageway lies within 8 m, both lanes run to the right of it. How many lanes a motorway has is in none of our sources, so on wide motorways the right-hand lane stays empty. From a slip road a car merges from the right into the right-hand lane over a good 100 m and accelerates as it does so; how long the acceleration lane really is, is in none of our sources, the length is chosen. A tap on a car or a lorry colours it yellow; «Auto entfernen» or «Lastwagen entfernen» (remove car or lorry) above it takes it away, for instance out of a traffic jam, «Abbrechen» (cancel) lets it drive on; until the square is loaded again. Headlights and rear lights shine by day too; every fourth car has round headlights, a good third of the small cars (about every 17th car) two round ones on each side; rear lights square, round, tall and narrow or as a band across the whole width; at night there is also a cone of light in front of each headlight, a little longer or shorter, brighter or darker, warmer or cooler for each car (chosen). In tunnels
           they cannot be seen. While the button is on, the standing cars on the aerial image are painted out: each pixel on the carriageway
           takes the average colour of the carriageway before and after it. Broken lines become paler in the process; in traffic jams cars remain.</p>
         <p>On the other roads (main and minor roads, slip roads on and off) there is no count for each section. There the
@@ -186,13 +185,13 @@ export function AnleitungEn({ eigeneSeite }: { eigeneSeite: boolean }) {
       </Abschnitt>
       <Abschnitt titel="Weather: wind and precipitation">
         <p>«Weather» always shows four windsocks, one in the middle of each quarter of the model. The numbers above the mast are the wind in km/h of the station nearest to the spot (the windsock does
-          not stand at the station): on the left the mean over 10 minutes, on the right the strongest gust; on the mast is the temperature in °C. When
-          «Sun» is on, the windsocks show the chosen time: in the past the measurement (today every 10 minutes, earlier days since
+          not stand at the station): on the left the mean over 10 minutes, on the right the strongest gust; above them is the temperature in °C. The
+          windsocks show the time of the scene: in the past the measurement (today every 10 minutes, earlier days since
           1 January hourly), in the future the forecast; where there is no information for that time, «–» is shown and the sock hangs grey. Measurement and forecast come from the stations of
           MeteoSwiss (SwissMetNet and local forecast for the station, up to 8 days ahead); a forecast is not a measurement. Rain and wind can also be heard, as calculated sounds,
           louder with their strength; snow stays silent.</p>
-        <p>At every level, the white «Clouds» button shows the clouds according to the MeteoSwiss weather model ICON-CH1,
-          at the time of the sun or, when the sun is off, now. For each spot of about 1 km the model gives how much of the sky is cloudy in three
+        <p>At every level, the «Clouds» button shows the clouds according to the MeteoSwiss weather model ICON-CH1,
+          at the time of the scene. For each spot of about 1 km the model gives how much of the sky is cloudy in three
           layers: low (from the ground to 800 hPa), medium (800 to 400 hPa) and high (above 400 hPa); here averaged to 2 km,
           updated every 3 hours, up to a good day ahead. The clouds are drawn as many soft, round puffs that always face the viewer,
           as many as the forecast gives cloud cover; without more information each layer lies around a chosen height (1,500, 4,200 and
@@ -239,7 +238,7 @@ export function AnleitungEn({ eigeneSeite }: { eigeneSeite: boolean }) {
           band exists from the 128 km area on, not for all of Switzerland seen from above.</p>
       </Abschnitt>
       <Abschnitt titel="My location">
-        <p>The crosshair at the top right next to full screen shows you via GPS as a red dot in the model and selects the square around you. Your location stays
+        <p>The crosshair at the bottom right of the view shows you via GPS as a red dot in the model and selects the square around you. Your location stays
           on the device.</p>
       </Abschnitt>
       <Abschnitt titel="With a VR headset">
@@ -280,7 +279,7 @@ export function AnleitungEn({ eigeneSeite }: { eigeneSeite: boolean }) {
           <li>Buildings: swissBUILDINGS3D 3.0 (swisstopo). Trees and forest: swissTLM3D (swisstopo). Whether broadleaf or conifer: LFI forest mixture rate
             (Federal Office for the Environment FOEN, as of 2023), the share of broadleaf trees in the visible crowns, modelled from satellite images, here averaged to 50 m;
             which individual tree is broadleaf or conifer is distributed accordingly, not measured.</li>
-          <li>Trains: timetable as GTFS from opentransportdata.swiss, reloaded {eigeneSeite ? 'daily' : 'on Mondays and Thursdays'}, delays and cancellations as
+          <li>Trains: timetable as GTFS from opentransportdata.swiss, reloaded daily, delays and cancellations as
             GTFS-Realtime from opentransportdata.swiss via spiel.taktland.ch; route between the stops from the
             Taktland network (lines and kilometre points of SBB, SBB Open Data, data.sbb.ch; rail network of the FOT).</li>
           <li>Overhead line masts: only where the FOT rail network lists the line as electrified, on the track axes from swissTLM3D (swisstopo).</li>
@@ -294,7 +293,7 @@ export function AnleitungEn({ eigeneSeite }: { eigeneSeite: boolean }) {
             car: recording «car9» by lndip, freesound.org (CC0); propeller plane: recording «Propeller plane» by Breviceps, freesound.org (CC0); helicopter: recording «Helicopter Swirling» by Tiagorlp, freesound.org (CC0); whistle: recording «Referee whistle blow, gymnasium» by SpliceSound, freesound.org (CC0); horns: recordings «Beeping car horn from inside car, engine off» by misperpodcast, «car horn 1» by 3863 and «Car Horn Honk 01 - Single, Distant» by Brett+Butter, freesound.org (CC0); seagulls: recording «ES Seagulls from Window 01» by se2001, freesound.org (CC0); area of the lakes from their outline according to swissTLMRegio (swisstopo).</li>
           <li>Buildings without windows: building class industrial building or tanks, silos and warehouses according to the Federal Register of Buildings and Dwellings (GWR),
             Federal Statistical Office FSO.</li>
-          <li>Boats: timetable as GTFS from opentransportdata.swiss, reloaded {eigeneSeite ? 'daily' : 'on Mondays and Thursdays'}; boat routes between the
+          <li>Boats: timetable as GTFS from opentransportdata.swiss, reloaded daily; boat routes between the
             piers: swissTLMRegio (swisstopo).</li>
           <li>Wind, temperature, rain and snow: measurements by MeteoSwiss (SwissMetNet, every 10 minutes, for earlier days the hourly values since 1 January) and their local forecast, hourly up to 8 days.</li>
           <li>Track of the trains: track according to the timetable (opentransportdata.swiss); where each track lies, from the SBB sector signs (SBB Open Data, data.sbb.ch) and the track axes from swissTLM3D (swisstopo).</li>
@@ -316,7 +315,7 @@ export function AnleitungEn({ eigeneSeite }: { eigeneSeite: boolean }) {
           <li>Base, buttons, masts, signs, windsocks and their sizes; the windsocks do not stand at the stations.</li>
           <li>Clouds: their shape as puffs, their size, spacing, position in the square (shifted at random, partly with smaller puffs alongside) and brightness (greyer underneath); beyond the next 24 hours also their thickness
             and the height of each layer (chosen by the middle of its pressure range).</li>
-          <li>Trains and boats: length, shape and colour, the even speed between two stops and the route in between, 5 minutes standing at the first and last station, at stops for which the timetable gives arrival and departure in the same minute, arrival 10 seconds before and departure 20 seconds after, and that every train runs to the left of its route,
+          <li>Trains and boats: length, shape and colour, how trains accelerate and brake (0.5 m/s², chosen) and the even speed of the boats between two stops, the route in between, 5 minutes standing at the first and last station, at stops for which the timetable gives arrival and departure in the same minute, arrival 10 seconds before and departure 20 seconds after, and that every train runs to the left of its route,
             so that trains in opposite directions pass each other. In the station the track according to the timetable applies; which track axis belongs to which track number
             is inferred from the position of the sector signs, not stated, and underground tracks are missing. How the trains change tracks before and after is chosen.</li>
           <li>A square is a square, not a region or a valley: their boundaries are in no source.</li>
@@ -356,7 +355,7 @@ export function AnleitungEn({ eigeneSeite }: { eigeneSeite: boolean }) {
             pedestrians, the pedestrians themselves, the braking, pulling away and honking involved.</li>
           <li>Sounds of the surroundings: bus, cows, tractor and the aeroplane high up are generated by the program; traffic, cowbells, river, seagulls, the
             passing car and the propeller plane are recordings from another place; the pedestrians for whom cars stop and when someone honks are invented; the aeroplane and the helicopter you see flying along with them are invented: shape, colours, height (150 and 120 m above the terrain), direction and speed; when someone honks is chosen; that seagulls only call at lakes from 15 km² and by day is chosen; that cows graze up to 2,000 m is chosen; how often they come and how loud is chosen; documented is only where settlements and rivers lie.</li>
-          <li>Height and shape of the trees, their spacing in the forest, and whether broadleaf or conifer: by altitude, not measured. They sway in the wind
+          <li>Height and shape of the trees and their spacing in the forest, not measured. They sway in the wind
             according to the measured mean of the four windsocks (MeteoSwiss); how strongly and how fast is drawn.</li>
           <li>Broadleaf or conifer: which individual tree it is, distributed according to the FOEN share; only where this is missing, by altitude: up to 800 m in forest
             40 % conifers, for single trees 10 %, more above, from 1,500 m only conifers (chosen).</li>
@@ -370,7 +369,7 @@ export function AnleitungEn({ eigeneSeite }: { eigeneSeite: boolean }) {
           <li>Cloud cover, rain and snow from the sunshine, precipitation and temperature of the station, where the weather model is missing; density, speed and size
             of the drops and flakes; that they begin at the lowest drawn cloud; rain and wind sound calculated.</li>
           <li>Colours of the contour lines, the hiking trails, the water in the cross-section, the loose rock in the walls and the sky at dusk and at night.</li>
-          <li>The depth of the base: it reaches slightly below the lowest point of the surface, for lakes below their water level; the buttons sit in this band, even where a lake lies in the cross-section; what lies below the bedrock is in none of our sources.</li>
+          <li>The depth of the base: it reaches slightly below the lowest point of the surface, for lakes below their water level; in the headset the buttons sit in this band, even where a lake lies in the cross-section; what lies below the bedrock is in none of our sources.</li>
           <li>Only what lies in the model casts shadows; mountains outside it, clouds and haze are missing.</li>
         </ul>
       </Abschnitt>

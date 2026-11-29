@@ -48,7 +48,7 @@ const KLEIN = [
     text: (i: BahnhofIndex) => `${zahl(i.bahnhoefe_gesamt)} Bahnhöfe nachschlagen` },
   { titel: 'In deiner Nähe', adresse: '#/standort', hell: standortHell, dunkel: standortDunkel, klasse: NUR_KLEIN, text: () => 'Was um dich herum liegt' },
   { titel: 'Mitfahren', adresse: '#/fahrt', hell: fahrtHell, dunkel: fahrtDunkel, klasse: NUR_DESKTOP, text: () => 'Im Zug per GPS, was als Nächstes kommt' },
-  { titel: 'Reisetasche', adresse: '#/logbuch', hell: logbuchHell, dunkel: logbuchDunkel, text: () => 'Logbuch, Sammelheft, Fahrblatt' },
+  { titel: 'Reisetasche', adresse: '#/logbuch', hell: logbuchHell, dunkel: logbuchDunkel, text: () => 'Logbuch, Sammelheft, Favoriten, Fahrtblatt' },
 ]
 
 /** Zahlen über 9999 mit Apostroph, darunter ohne: auf der Startseite bewusst ohne Apostroph ab 1000
@@ -152,11 +152,11 @@ export function Start({ index }: { index: BahnhofIndex }) {
         «Bahnhofsuche» errätst du einen Bahnhof aus Hinweiskarten, bei «Wo fahre ich?» erkennst du eine
         Strecke aus dem Führerstand, beim «Fahrplan-Puzzle» ordnest du die Halte eines Zugs, und bei der
         «Reisedauer» schätzt du seine Fahrzeit. Manche allein, zu mehreren auf einem Gerät oder auf
-        mehreren Geräten. Im «Bilderpuzzle» setzt du Bilder von Taktland zusammen, und im «Gleisbau» legst du Gleise, Bahnhöfe, Tunnel und Brücken
-        auf ein Brett und lässt Züge fahren. Und unter Standort siehst du, was in deiner Nähe liegt.
+        mehreren Geräten. Im «Bilderpuzzle» setzt du Bilder von Taktland oder ein eigenes Foto zusammen. Bald kommt der «Gleisbau» dazu: Gleise, Bahnhöfe,
+        Tunnel und Brücken auf ein Brett legen und Züge fahren lassen. Und unter Standort siehst du, was in deiner Nähe liegt.
       </p>
       <p className={absatz}>
-        <span className={fett}>Mitfahren.</span> Im Zug verfolgt «Fahren» per GPS, wo du bist, und
+        <span className={fett}>Mitfahren.</span> Im Zug verfolgt «Mitfahren» per GPS, wo du bist, und
         meldet einige Sekunden im Voraus, was als Nächstes kommt. Jede Art hat ihren eigenen Ton.
         Dazu kommt Sehenswertes links und rechts der Strecke, etwa Gipfel, Kulturgüter und
         Seilbahnen. Ohne selber im Zug zu sitzen, kannst du deine Wunschstrecken unter Spiele bei
@@ -169,7 +169,7 @@ export function Start({ index }: { index: BahnhofIndex }) {
         <span className={fett}>Kein Reiseplaner.</span> Taktland sucht keine Verbindungen, plant keine Reise
         und ersetzt den offiziellen Fahrplan nicht. Den Fahrplan kennt es trotzdem: In der Virtuellen Schweiz
         fahren Züge und Schiffe laut Fahrplan, bei den Zügen mit Verspätungen und Ausfällen in Echtzeit, wo sie
-        gemeldet sind. Beim Start von «Fahren» fragt Taktland «In welchem Zug sitzt du?» und zeigt die Züge,
+        gemeldet sind. Beim Start von «Mitfahren» fragt Taktland «In welchem Zug sitzt du?» und zeigt die Züge,
         die laut Fahrplan gerade vom Start zum Ziel fahren. Und in zwei Spielen geht es um Halte und Fahrzeiten. Für deine Reise gilt der offizielle
         Fahrplan – Taktland zeigt dir, was es unterwegs zu entdecken gibt.
       </p>

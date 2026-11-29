@@ -1919,8 +1919,7 @@ export default function Schweiz3D({ eigeneSeite = false }: { eigeneSeite?: boole
             deren Grenzen stehen in keiner unserer Quellen. Wanderwege: swissTLM3D (swisstopo), alle Wege, die dort als Wanderweg,
             Bergwanderweg oder Alpinwanderweg eingetragen sind, ohne die Stücke in Tunneln, auf das Gelände des Modells gelegt; die Farben
             folgen den Wegweisern. Wind: die letzte Messung der nächsten Station von MeteoSchweiz mit Windmessung (SwissMetNet) und ihre
-            lokale Prognose (stündlich, bis 8 Tage); immer vier Windhosen in der Mitte der Viertel des Bilds, nach jeder Bewegung neu
-            verteilt, jede mit dem Wind der Station, die ihr am nächsten liegt (nicht an der Station), darüber Mittelwind und Böen in km/h, am Mast die Temperatur; mit «Sonne» zur gewählten Zeit: früher gemessen (heute alle 10 Minuten, frühere Tage seit dem 1. Januar je Stunde), später die Prognose; gezeichnet und viel grösser als in Wirklichkeit, ganz gestreckt ab 28 km/h. Sonne und Schatten: der Stand der Sonne über der Mitte des Modells, gerechnet nach den Näherungen
+            lokale Prognose (stündlich, bis 8 Tage); immer vier Windhosen, fest in der Mitte der vier Viertel des Modells, jede mit dem Wind der Station, die ihr am nächsten liegt (nicht an der Station), darüber Mittelwind und Böen in km/h, darüber die Temperatur; zur Zeit der Szene: früher gemessen (heute alle 10 Minuten, frühere Tage seit dem 1. Januar je Stunde), später die Prognose; gezeichnet und viel grösser als in Wirklichkeit, ganz gestreckt ab 28 km/h. Sonne und Schatten: der Stand der Sonne über der Mitte des Modells, gerechnet nach den Näherungen
             des Astronomical Almanac auf etwa ein Zehntelgrad, ohne die Brechung der Luft am Horizont; Schatten wirft nur das Gelände im
             Modell, Berge ausserhalb nicht, Wolken und Dunst fehlen. Sterne: alle bis zur Helligkeit 6 aus dem Hipparcos-Katalog der ESA,
             aufbereitet von d3-celestial (Olaf Frohn, BSD-Lizenz), ihr Ort am Himmel gerechnet, ohne die Bewegung der Erdachse seit 2000
@@ -1928,8 +1927,8 @@ export default function Schweiz3D({ eigeneSeite = false }: { eigeneSeite?: boole
             ohne Parallaxe), grösser gezeichnet als am Himmel, seine Flecken erfunden; Farbe nach dem Farbindex, Grösse und Helligkeit der Punkte und die Farben
             des Himmels in der Dämmerung gewählt. Die Höhenlinien liegen auf 1'000, 2'000, 3'000 und 4'000 m über Meer, wo das
             Gelände so hoch reicht; ihre Farben sind gewählt.{umweltHier && <> Gebäude: swissBUILDINGS3D 3.0 (swisstopo), Dächer in der
-            Farbe des Luftbilds, Wände grau (in keiner Quelle); Fenster und ihr Licht in der Nacht gezeichnet, Stockwerke von 3 m, Fenster
-            alle 3,2 m und der Anteil, der zu jeder Stunde brennt (abends gut ein Drittel, nachts um 3 Uhr wenige), sind Annahmen. Bäume: swissTLM3D (swisstopo), Einzelbäume wie in der Quelle, Wald mit
+            Farbe des Luftbilds, Wände je Gebäude in einem von acht Putztönen (in keiner Quelle); Fenster und ihr Licht in der Nacht gezeichnet, die
+            Fenster je Gebäude in eigener Art (Raster, Grösse, Tönung) und der Anteil, der zu jeder Stunde brennt (abends knapp ein Fünftel, nachts um 3 Uhr wenige), sind Annahmen. Bäume: swissTLM3D (swisstopo), Einzelbäume wie in der Quelle, Wald mit
             gezeichneten Bäumen gefüllt; Abstand, Höhe und Form in keiner Quelle; Laub- oder Nadelbaum nach dem Waldmischungsgrad LFI (BAFU), wo er fehlt bis 800 m über Meer
             im Wald 40 % Nadelbäume, ab 1'500 m nur Nadelbäume, dazwischen steigend, eine Annahme nach den Höhenstufen, nicht gemessen; bei sehr vielen Bäumen wird der gezeichnete Wald lichter. {umweltGanzDa ? 'In der ganzen Schweiz (daten.taktland.ch).' : 'Vorerst nur um Köniz und um den Gantrisch.'}</>}</p>
         </details>
@@ -1946,8 +1945,8 @@ export default function Schweiz3D({ eigeneSeite = false }: { eigeneSeite?: boole
             Ein Doppeltipp auf ein Feld taucht gleich dort ein, mit der Maus ein zweiter Klick in den gewählten Kasten. Ein Tipp neben das Modell nimmt die Wahl zurück. Die Knöpfe unter dem Modell (der Umriss für die ganze Schweiz, dann 128 km bis 1 km Seitenlänge) führen zurück in eine Stufe, die man schon gewählt hat.</p>
         </Abschnitt>
         <Abschnitt titel="Drehen und zoomen">
-          <p>Ziehen dreht, zwei Finger oder das Mausrad zoomen; am Computer fliegt im Feld von 1 km ein Doppelklick näher an die Stelle, ein Doppelklick in den Himmel wieder zurück. Der Lautsprecher unten rechts schaltet den Ton aus und wieder ein. Die Höhen sind echt, ohne Überhöhung. Der Knopf oben rechts zeigt das
-            Modell im Vollbild.</p>
+          <p>Ziehen dreht, zwei Finger oder das Mausrad zoomen; am Computer fliegt im Feld von 1 km ein Doppelklick näher an die Stelle, ein Doppelklick in den Himmel wieder zurück. Der Lautsprecher unten rechts schaltet den Ton aus und wieder ein. Die Höhen sind echt, ohne Überhöhung. Der Knopf ganz rechts unten im Bild zeigt das
+            Modell im Vollbild, das Kreuz oben rechts schliesst es.</p>
         </Abschnitt>
         {/* Michael, 2026-11-10: Vorschlag «Auf Augenhöhe stehen … und sich umschauen», gewählt mit «Icon mit Männchen», «alle Devices» */}
         <Abschnitt titel="Auf Augenhöhe">
@@ -1960,7 +1959,7 @@ export default function Schweiz3D({ eigeneSeite = false }: { eigeneSeite?: boole
         </Abschnitt>
         <Abschnitt titel="Knöpfe">
           <p>Die Knöpfe am rechten Rand des Bilds schalten von oben nach unten Orte, Züge, Schiffe, Autos, Menschen, Wandern (Wanderwege), Höhenlinien, Gipfel, Wolken
-            und Wetter ein und aus; ist ein Knopf dunkel mit weissem Zeichen, ist es an. Mit der Maus nennt ein Knopf seinen Namen. Am Anfang ist alles aus. Sonne und Schatten gelten immer, zur jetzigen oder unten gewählten Zeit. Gebäude und Bäume sind in den Feldern von 4 km und 1 km immer da, ohne Knopf. Was in einer Stufe nicht geht, bleibt blass an seinem Platz.
+            und Wetter ein und aus; ist ein Knopf dunkel mit weissem Zeichen, ist es an. Mit der Maus nennt ein Knopf seinen Namen. Am Anfang ist alles aus. Sonne und Schatten gelten immer, zur jetzigen Zeit oder zu der, die ein Tipp auf Datum und Uhrzeit oben links wählt. Gebäude und Bäume sind in den Feldern von 4 km und 1 km immer da, ohne Knopf. Was in einer Stufe nicht geht, bleibt blass an seinem Platz.
             In der Brille und in XR sitzen dieselben Knöpfe an den Wänden des Sockels. + und − in der Mitte
             einer Wand, unter dem Sockel, setzen dort ein Stück an oder nehmen eines weg (ab der Region). Plus geht immer: Ist das Modell so
             gross, wie das Gerät es halten kann, fällt gegenüber eine Reihe weg, und das Modell rückt weiter. Die Höhenlinien liegen auf 1'000, 2'000, 3'000 und
@@ -2023,11 +2022,11 @@ export default function Schweiz3D({ eigeneSeite = false }: { eigeneSeite?: boole
             nach Fahrplan. Wo der Zug zwischen zwei Halten ist, meldet niemand, das rechnen wir weiter selbst, darum kann er auf der Strecke
             eine halbe bis ganze Minute neben dem wirklichen liegen. Extrazüge, die nicht im Fahrplan stehen, fehlen, ebenso Baustellen nach
             dem Stand der Datei. Zwischen zwei Halten
-            fährt der Zug gleichmässig auf dem kürzesten Weg im Netz; wie schnell er anfährt und bremst und welchen Weg er bei mehreren
-            wirklich nimmt, steht in keiner Quelle. Ein Tipp auf einen Zug (in der Brille Strahl und Abzug) zeigt über ihm ein Schild: Linie oder Gattung,
+            fährt der Zug auf dem kürzesten Weg im Netz, am Halt fährt er mit 0,5 m/s² an und bremst ebenso (stärker, wenn die Zeit laut Fahrplan
+            nicht reicht); wie er wirklich beschleunigt und welchen Weg er bei mehreren nimmt, steht in keiner Quelle. Ein Tipp auf einen Zug (in der Brille Strahl und Abzug) zeigt über ihm ein Schild: Linie oder Gattung,
             Zugnummer, woher er kommt (sein erster Halt im Netz von Taktland laut Fahrplan; ein Zug aus dem Ausland kommt dann von der Grenze) und Ziel, dazu der Halt, an dem er steht, oder der nächste, mit den Zeiten und dem Gleis laut Fahrplan (die
             Buchstaben sind die Sektoren, wie sie der Fahrplan nennt) und darunter die Verspätung laut Echtzeit, «pünktlich» oder «keine Echtzeit gemeldet». Ein Tipp daneben blendet es aus. Der Knopf mit der Kamera im Schild lässt die Kamera mit dem Zug mitfahren: Sie rückt jeden Augenblick so weit, wie er fährt, Drehen und Zoomen um ihn gehen weiter; ein zweiter Tipp darauf oder ein anderer Zug beendet es, ebenso wenn er den Ausschnitt verlässt. Ein Tipp daneben schliesst nur das Schild, die Kamera fährt weiter mit; ein Tipp auf den Zug zeigt das Schild wieder. Manche Züge führt der Fahrplan unter zwei Nummern mit denselben Zeiten (gekoppelte Züge); wo beide gemeinsam fahren, zeigen wir nur einen, den mit Echtzeit, wenn sie nur für einen gemeldet ist. Der rote Knopf rechts im Schild führt in den Führerstand von Taktland: Der Zug fährt
-            dort nach seinem Fahrplan ab jetzt, mit der echten Uhr, darum lässt sich das Tempo nicht ändern; auch das ist der Fahrplan, nicht live. Von 3dland.ch aus führt dort «Zurück zu 3D-Land» wieder hierher, in Taktland «Zurück zur Virtuellen Schweiz» dorthin, wo der Zug laut Fahrplan jetzt ist, in derselben Stufe und mit denselben Schaltern und demselben Ton wie beim Wechsel; die Kamera steht wieder im selben Winkel und Abstand zum Zug, bleibt dann stehen und schaut ihm nach, bis er aus dem Ausschnitt fährt oder man selbst dreht oder zoomt. Mit Verspätung laut Echtzeit kann der Zug dort fehlen, der Führerstand fährt nach Fahrplan. Gezeigt sind nur Halte an Bahnhöfen im Netz von Taktland. Ein Zug ist 200 m lang
+            dort nach seinem Fahrplan ab jetzt, mit der echten Uhr, darum lässt sich das Tempo nicht ändern; auch das ist der Fahrplan, nicht live. Von 3dland.ch aus führt dort «Zurück zu 3D-Land» wieder hierher, in Taktland «Zurück zur Virtuellen Schweiz» dorthin, wo der Zug laut Fahrplan jetzt ist, in derselben Stufe und mit denselben Schaltern und demselben Ton wie beim Wechsel; die Kamera steht wieder im selben Winkel und Abstand zum Zug, bleibt dann stehen und schaut ihm nach, bis er aus dem Ausschnitt fährt oder man selbst dreht oder zoomt. Mit Verspätung laut Echtzeit kann der Zug dort fehlen, der Führerstand fährt nach Fahrplan. Gezeigt sind nur Halte an Bahnhöfen im Netz von Taktland. Ein Zug ist etwa 240 m lang
             gezeichnet, kein bestimmter Zugtyp, mit einzelnen Fenstern, aus der Ferne grösser, damit man ihn sieht; Länge und Gestalt stehen nicht im Fahrplan.
             Die Wagen hängen aneinander und folgen einer Linie, die nie steiler als 6° ist; steigt das Gelände oder die Gleisachse steiler, liegt der Zug dort etwas darüber oder darunter.</p>
         </Abschnitt>
@@ -2048,7 +2047,7 @@ export default function Schweiz3D({ eigeneSeite = false }: { eigeneSeite?: boole
             liegt; so viele Autos fahren dort zur Uhrzeit der Szene, nachts weniger. Wo im Umkreis von 40 km keine Zählstelle liegt, ist die
             Menge gewählt. Wie viele davon Lastwagen sind, nennt die Zählstelle ebenfalls, je für Tag und Nacht (Anteil Schwerverkehr; ohne Zählstelle gewählt 6 %).
             Die Autos und Lastwagen selbst sind erfunden: Gestalt (etwa jedes fünfte Auto ein SUV, jedes sechste ein Kleinwagen, jedes sechste ein Kombi, jedes fünfzehnte ein Pick-up, jedes zwanzigste ein Sportwagen, jedes fünfundzwanzigste ein Minibus, von Mai bis September jedes sechste der übrigen ein Cabriolet, nach Zufall verteilt), Farbe, Spur und Tempo (rechts 85 km/h, dort fahren alle Lastwagen, links 115 km/h, auf Autostrassen ohne Trennung 80 km/h),
-            ebenso, wo genau eines fährt. Die Fahrtrichtung getrennter Fahrbahnen steht in swissTLM3D. Deren Achse liegt dort meist nahe am Mittelstreifen; liegt die Gegenfahrbahn bis 8 m daneben, fahren beide Spuren rechts davon. Wie viele Spuren eine Autobahn hat, steht in keiner unserer Quellen, auf breiten Autobahnen bleibt die rechte Spur darum leer. Von einer Einfahrt fädelt ein Auto von rechts über gut 100 m in die rechte Spur ein und beschleunigt dabei; wie lang die Beschleunigungsspur wirklich ist, steht in keiner unserer Quellen, die Länge ist gewählt. Ein Tipp auf ein Auto oder einen Lastwagen färbt es gelb, «Entfernen» darunter nimmt es weg, etwa aus einem Stau; bis das Feld neu geladen wird. Scheinwerfer und Rücklichter leuchten auch am Tag, bei jedem vierten Auto mit runden Scheinwerfern, bei gut einem Drittel der Kleinwagen (etwa jedem 17. Auto) mit je zwei runden auf jeder Seite, Rücklichter eckig, rund, hoch und schmal oder als Band über die ganze Breite, nachts dazu vor jedem Scheinwerfer ein Lichtkegel, je Auto etwas länger oder kürzer, heller oder dunkler, wärmer oder kühler (gewählt). Im Tunnel sind
+            ebenso, wo genau eines fährt. Die Fahrtrichtung getrennter Fahrbahnen steht in swissTLM3D. Deren Achse liegt dort meist nahe am Mittelstreifen; liegt die Gegenfahrbahn bis 8 m daneben, fahren beide Spuren rechts davon. Wie viele Spuren eine Autobahn hat, steht in keiner unserer Quellen, auf breiten Autobahnen bleibt die rechte Spur darum leer. Von einer Einfahrt fädelt ein Auto von rechts über gut 100 m in die rechte Spur ein und beschleunigt dabei; wie lang die Beschleunigungsspur wirklich ist, steht in keiner unserer Quellen, die Länge ist gewählt. Ein Tipp auf ein Auto oder einen Lastwagen färbt es gelb; «Auto entfernen» oder «Lastwagen entfernen» darüber nimmt es weg, etwa aus einem Stau, «Abbrechen» lässt es fahren; bis das Feld neu geladen wird. Scheinwerfer und Rücklichter leuchten auch am Tag, bei jedem vierten Auto mit runden Scheinwerfern, bei gut einem Drittel der Kleinwagen (etwa jedem 17. Auto) mit je zwei runden auf jeder Seite, Rücklichter eckig, rund, hoch und schmal oder als Band über die ganze Breite, nachts dazu vor jedem Scheinwerfer ein Lichtkegel, je Auto etwas länger oder kürzer, heller oder dunkler, wärmer oder kühler (gewählt). Im Tunnel sind
             sie nicht zu sehen. Solange der Knopf an ist, sind die stehenden Autos auf dem Luftbild weggemalt: Jeder Bildpunkt auf der Fahrbahn
             nimmt die mittlere Farbe der Fahrbahn davor und danach. Unterbrochene Linien werden dabei blasser, im Stau bleiben Autos stehen.</p>
           <p>Auf den übrigen Strassen (Haupt- und Nebenstrassen, Ein- und Ausfahrten) gibt es keine Zählung für jedes Stück. Dort gilt das
@@ -2090,13 +2089,13 @@ export default function Schweiz3D({ eigeneSeite = false }: { eigeneSeite?: boole
         </Abschnitt>
         <Abschnitt titel="Wetter: Wind und Niederschlag">
           <p>«Wetter» zeigt immer vier Windhosen, je eine in der Mitte jedes Viertels des Modells. Die Zahlen über dem Mast sind der Wind in km/h der Station, die dem Platz am nächsten liegt (die Windhose steht
-            nicht an der Station): links das Mittel über 10 Minuten, rechts die stärkste Böe; am Mast steht die Temperatur in °C. Ist
-            «Sonne» an, zeigen die Windhosen die gewählte Zeit: in der Vergangenheit die Messung (heute alle 10 Minuten, frühere Tage seit
+            nicht an der Station): links das Mittel über 10 Minuten, rechts die stärkste Böe; darüber steht die Temperatur in °C. Die
+            Windhosen zeigen die Zeit der Szene: in der Vergangenheit die Messung (heute alle 10 Minuten, frühere Tage seit
             dem 1. Januar je Stunde), in der Zukunft die Prognose; wo es für diese Zeit keine Angabe gibt, steht «–» und der Sack hängt grau. Messung und Prognose stammen von den Stationen von
             MeteoSchweiz (SwissMetNet und lokale Prognose für die Station, bis 8 Tage voraus); eine Prognose ist keine Messung. Regen und Wind sind auch zu hören, gerechnete Geräusche,
             lauter mit der Stärke; Schnee bleibt still.</p>
-          <p>In jeder Stufe zeigt der weisse Knopf «Wolken» die Wolken laut dem Wettermodell ICON-CH1 von MeteoSchweiz,
-            zur Zeit der Sonne oder, wenn die Sonne aus ist, jetzt. Das Modell nennt je Stelle von etwa 1 km, wie viel des Himmels in drei
+          <p>In jeder Stufe zeigt der Knopf «Wolken» die Wolken laut dem Wettermodell ICON-CH1 von MeteoSchweiz,
+            zur Zeit der Szene. Das Modell nennt je Stelle von etwa 1 km, wie viel des Himmels in drei
             Schichten bewölkt ist: tief (vom Boden bis 800 hPa), mittel (800 bis 400 hPa) und hoch (über 400 hPa); hier auf 2 km gemittelt,
             alle 3 Stunden neu, bis gut einen Tag voraus. Gezeichnet sind die Wolken als viele weiche, runde Ballen, die immer zum Betrachter
             schauen, so viele, wie die Prognose Bewölkung nennt; ohne mehr Angaben liegt jede Schicht um eine gewählte Höhe (1'500, 4'200 und
@@ -2143,7 +2142,7 @@ export default function Schweiz3D({ eigeneSeite = false }: { eigeneSeite?: boole
             Band gibt es ab dem Gebiet von 128 km, nicht in der ganzen Schweiz von oben.</p>
         </Abschnitt>
         <Abschnitt titel="Mein Standort">
-          <p>Das Fadenkreuz oben rechts neben dem Vollbild zeigt dich per GPS als roten Punkt im Modell und wählt das Feld um dich. Der Standort bleibt
+          <p>Das Fadenkreuz unten rechts im Bild zeigt dich per GPS als roten Punkt im Modell und wählt das Feld um dich. Der Standort bleibt
             auf dem Gerät.</p>
         </Abschnitt>
         <Abschnitt titel="Mit VR-Brille">
@@ -2184,7 +2183,7 @@ export default function Schweiz3D({ eigeneSeite = false }: { eigeneSeite?: boole
             <li>Gebäude: swissBUILDINGS3D 3.0 (swisstopo). Bäume und Wald: swissTLM3D (swisstopo). Ob Laub- oder Nadelbaum: Waldmischungsgrad LFI
               (Bundesamt für Umwelt BAFU, Stand 2023), der Anteil Laubbäume an den sichtbaren Kronen, aus Satellitenbildern modelliert, hier auf 50 m gemittelt;
               welcher einzelne Baum Laub- oder Nadelbaum ist, ist danach verteilt, nicht gemessen.</li>
-            <li>Züge: Fahrplan als GTFS von opentransportdata.swiss, {eigeneSeite ? 'täglich' : 'montags und donnerstags'} neu geladen, Verspätungen und Ausfälle als
+            <li>Züge: Fahrplan als GTFS von opentransportdata.swiss, täglich neu geladen, Verspätungen und Ausfälle als
               GTFS-Realtime von opentransportdata.swiss über spiel.taktland.ch; Weg zwischen den Halten aus dem
               Netz von Taktland (Linien und Kilometrierung der SBB, SBB Open Data, data.sbb.ch; Schienennetz des BAV).</li>
             <li>Masten der Fahrleitung: nur wo das Schienennetz des BAV die Strecke elektrifiziert nennt, auf den Gleisachsen aus swissTLM3D (swisstopo).</li>
@@ -2198,7 +2197,7 @@ export default function Schweiz3D({ eigeneSeite = false }: { eigeneSeite?: boole
               Auto: Aufnahme «car9» von lndip, freesound.org (CC0); Propellerflugzeug: Aufnahme «Propeller plane» von Breviceps, freesound.org (CC0); Helikopter: Aufnahme «Helicopter Swirling» von Tiagorlp, freesound.org (CC0); Pfiff: Aufnahme «Referee whistle blow, gymnasium» von SpliceSound, freesound.org (CC0); Hupen: Aufnahmen «Beeping car horn from inside car, engine off» von misperpodcast, «car horn 1» von 3863 und «Car Horn Honk 01 - Single, Distant» von Brett+Butter, freesound.org (CC0); Möwen: Aufnahme «ES Seagulls from Window 01» von se2001, freesound.org (CC0); Fläche der Seen aus ihrem Umriss laut swissTLMRegio (swisstopo).</li>
             <li>Gebäude ohne Fenster: Gebäudeklasse Industriegebäude oder Behälter, Silos und Lagergebäude laut Gebäude- und Wohnungsregister (GWR),
               Bundesamt für Statistik BFS.</li>
-            <li>Schiffe: Fahrplan als GTFS von opentransportdata.swiss, {eigeneSeite ? 'täglich' : 'montags und donnerstags'} neu geladen; Kurslinien zwischen den
+            <li>Schiffe: Fahrplan als GTFS von opentransportdata.swiss, täglich neu geladen; Kurslinien zwischen den
               Ländten: swissTLMRegio (swisstopo).</li>
             <li>Wind, Temperatur, Regen und Schnee: Messungen von MeteoSchweiz (SwissMetNet, alle 10 Minuten, für frühere Tage die Stundenwerte seit dem 1. Januar) und deren lokale Prognose, stündlich bis 8 Tage.</li>
             <li>Gleis der Züge: Gleis laut Fahrplan (opentransportdata.swiss); wo welches Gleis liegt, aus den Sektortafeln der SBB (SBB Open Data, data.sbb.ch) und den Gleisachsen aus swissTLM3D (swisstopo).</li>
@@ -2221,7 +2220,7 @@ export default function Schweiz3D({ eigeneSeite = false }: { eigeneSeite?: boole
             <li>Sockel, Knöpfe, Masten, Schilder, Windhosen und ihre Grössen; die Windhosen stehen nicht an den Stationen.</li>
             <li>Wolken: ihre Form als Ballen, deren Grösse, Abstand, Lage im Feld (zufällig verschoben, teils mit kleineren Ballen daneben) und Helligkeit (unten grauer); ausserhalb der nächsten 24 Stunden auch ihre Dicke
               und die Höhe jeder Schicht (gewählt nach der Mitte ihres Druckbereichs).</li>
-            <li>Züge und Schiffe: Länge, Gestalt und Farbe, das gleichmässige Tempo zwischen zwei Halten und der Weg dazwischen, 5 Minuten Stehen am Start- und Endbahnhof, an Halten, für die der Fahrplan Ankunft und Abfahrt in derselben Minute nennt, Ankunft 10 Sekunden davor und Abfahrt 20 Sekunden danach, und dass jeder Zug links neben dem Weg fährt,
+            <li>Züge und Schiffe: Länge, Gestalt und Farbe, das Anfahren und Bremsen der Züge (0,5 m/s², gewählt) und das gleichmässige Tempo der Schiffe zwischen zwei Halten, der Weg dazwischen, 5 Minuten Stehen am Start- und Endbahnhof, an Halten, für die der Fahrplan Ankunft und Abfahrt in derselben Minute nennt, Ankunft 10 Sekunden davor und Abfahrt 20 Sekunden danach, und dass jeder Zug links neben dem Weg fährt,
               damit Züge in Gegenrichtung aneinander vorbeifahren. Im Bahnhof gilt das Gleis laut Fahrplan; welche Gleisachse zu welcher Gleisnummer gehört,
               ist aus der Lage der Sektortafeln geschlossen, nicht angegeben, und unterirdische Gleise fehlen. Wie die Züge davor und danach einspuren, ist gewählt.</li>
             <li>Ein Feld ist ein Quadrat, keine Region und kein Tal: Deren Grenzen stehen in keiner Quelle.</li>
@@ -2261,7 +2260,7 @@ export default function Schweiz3D({ eigeneSeite = false }: { eigeneSeite?: boole
               Fussgänger, die Fussgänger selbst, das Bremsen, Anfahren und Hupen dabei.</li>
             <li>Geräusche der Umgebung: Bus, Kühe, Traktor und das Flugzeug hoch oben sind im Programm erzeugt, Verkehr, Kuhglocken, Fluss, Möwen, das
               vorbeifahrende Auto und das Propellerflugzeug sind Aufnahmen von einem anderen Ort; die Fussgänger, für die Autos halten, und wann dabei gehupt wird, sind erfunden; das Flugzeug und der Helikopter, die man dazu fliegen sieht, sind erfunden: Gestalt, Farben, Höhe (150 und 120 m über dem Gelände), Richtung und Tempo; wann gehupt wird, ist gewählt; dass Möwen nur an Seen ab 15 km² und am Tag rufen, ist gewählt; dass Kühe bis 2'000 m weiden, ist gewählt; wie oft sie kommen und wie laut, ist gewählt; belegt ist nur, wo Siedlungen und Flüsse liegen.</li>
-            <li>Höhe und Form der Bäume, ihr Abstand im Wald, und ob Laub- oder Nadelbaum: nach der Höhe über Meer, nicht gemessen. Sie wiegen im Wind
+            <li>Höhe und Form der Bäume und ihr Abstand im Wald, nicht gemessen. Sie wiegen im Wind
               nach dem gemessenen Mittel der vier Windhosen (MeteoSchweiz); wie stark und wie schnell, ist gezeichnet.</li>
             <li>Laub- oder Nadelbaum: welcher einzelne Baum es ist, nach dem Anteil laut BAFU verteilt; nur wo dieser fehlt, nach der Höhe über Meer: bis 800 m im Wald
               40 % Nadelbäume, bei einzelnen Bäumen 10 %, darüber mehr, ab 1'500 m nur Nadelbäume (gewählt).</li>
@@ -2275,7 +2274,7 @@ export default function Schweiz3D({ eigeneSeite = false }: { eigeneSeite?: boole
             <li>Bewölkung, Regen und Schnee aus Sonnenschein, Niederschlag und Temperatur der Station, wo das Wettermodell fehlt; Dichte, Tempo und Grösse
               der Tropfen und Flocken; dass sie an der untersten gezeichneten Wolke beginnen; Regen- und Windgeräusch gerechnet.</li>
             <li>Farben der Höhenlinien, der Wanderwege, des Wassers im Schnitt, des Lockergesteins in den Wänden und des Himmels in Dämmerung und Nacht.</li>
-            <li>Die Tiefe des Sockels: Er reicht bis etwas unter den tiefsten Punkt der Oberfläche, bei Seen unter ihren Spiegel; die Knöpfe sitzen in diesem Band, auch dort, wo ein See im Schnitt liegt; was unter dem Fels liegt, steht in keiner unserer Quellen.</li>
+            <li>Die Tiefe des Sockels: Er reicht bis etwas unter den tiefsten Punkt der Oberfläche, bei Seen unter ihren Spiegel; in der Brille sitzen die Knöpfe in diesem Band, auch dort, wo ein See im Schnitt liegt; was unter dem Fels liegt, steht in keiner unserer Quellen.</li>
             <li>Schatten wirft nur, was im Modell liegt; Berge ausserhalb, Wolken und Dunst fehlen.</li>
           </ul>
         </Abschnitt>

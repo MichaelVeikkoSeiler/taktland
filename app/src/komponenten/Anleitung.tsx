@@ -141,7 +141,7 @@ export function Anleitung({ index }: { index: BahnhofIndex | null }) {
             Aufgenommen sind alle Bahnhöfe mit Infrastruktur der SBB oder der BLS, dazu
             Bahnhöfe anderer Bahnen wie RhB, SOB oder Matterhorn Gotthard Bahn, sofern die
             offenen Daten für mindestens drei Kapitel reichen. Bahnhöfe anderer Bahnen tragen
-            das Kürzel ihrer Bahn und haben weniger Kapitel. Dazu kommen Haltestellen der BTI,
+            das Kürzel ihrer Bahn und haben weniger Kapitel. Dazu kommen Haltestellen der BTI und der transN zwischen Travers und Buttes,
             für die keine Fahrgastzahlen erfasst sind: Von ihnen zeigt Taktland nur die
             Stammdaten.
           </li>
@@ -293,8 +293,8 @@ export function Anleitung({ index }: { index: BahnhofIndex | null }) {
         <Punkte>
           <li>
             Das Logbuch hält jede Fahrt fest, mit Notizen und von Hand eingetragenen Fahrten.
-            Das Sammelheft zeigt, welche Tunnel, Brücken und Bahnhöfe du schon durchfahren
-            hast; «Fehlt noch» kennt nur die der SBB. Favoriten sind Bahnhöfe mit Stern. Das «Fahrtblatt» ist
+            Das Sammelheft zeigt, welche Tunnel, Brücken, Bahnübergänge und Bahnhöfe du schon durchfahren
+            hast; bei «Fehlt noch» stehen Bahnhöfe aller Bahnen, Tunnel, Brücken und Bahnübergänge nur die der SBB. Favoriten sind Bahnhöfe mit Stern. Das «Fahrtblatt» ist
             ein Druckbogen mit Karte und Liste zum Abhaken, auf einer oder zwei Seiten.
             Die «Einstellungen» öffnest du unten auf jeder Seite, über den Quellenangaben. Dort
             stehen Schriftgrösse und Schriftart, ob der Bildschirm beim Fahren wach bleibt, die
@@ -339,22 +339,24 @@ export function Anleitung({ index }: { index: BahnhofIndex | null }) {
             Temperatur; Wolken, Regen oder Schnee misst die Station nicht. Taktland zeichnet darum bewölkt, wo in den letzten 10
             Minuten wenig Sonne schien, Regen, wo in den letzten 30 Minuten mindestens 0,1 mm fiel, und Schnee, wenn es dabei
             höchstens 1 °C war: Annahmen fürs Bild. Nachts misst niemand Sonne, dann bleibt der Himmel klar. Der Sonnenschalter
-            oben links im Bild stellt auf Schönwetter, dann leuchtet er.
+            unten links im Bild stellt auf Schönwetter, dann leuchtet er; im Führerstand ist er ausgeblendet, das gewählte Wetter gilt weiter.
           </li>
           <li>
-            Die Windhose in der Modellbahn und in «Virtuelle Schweiz» zeigt den zuletzt gemessenen Wind derselben Station (Mittel über 10
-            Minuten, stärkste Böe, Richtung, am Mast die Temperatur), in «Virtuelle Schweiz» mit «Sonne» auch zur gewählten Zeit (früher gemessen,
-            frühere Tage seit dem 1. Januar je Stunde), oder eine Stunde ihrer Prognose: die lokale Prognose von MeteoSchweiz (Open Government
-            Data, stündlich neu, Stundenwerte bis 8 Tage voraus). Zur gewählten Stunde der Prognose regnet oder schneit es im Modell nach
-            ihrem Niederschlag (ab 0,1 mm in der Stunde, Schnee bis 1 °C), in der Tafel als blaue Balken. Der Sack zeigt, wohin der Wind weht, und ist ab 28 km/h ganz
-            gestreckt wie an Flugplätzen. Es sind immer vier Windhosen im Bild: nach jedem Drehen und Zoomen
-            stehen sie wieder in der Mitte der vier Viertel des Bilds, gleich gross; jede zeigt den Wind der Station, die ihrem Platz am
-            nächsten liegt, sie steht aber nicht an der Station. Die Zahl über dem Mast ist die Stärke in km/h, die Stationen nennt die Tafel. Die Windhosen sind gezeichnet und nicht massstäblich.
+            Die Windhose beim Probefahren und in der Virtuellen Schweiz zeigt den zuletzt gemessenen Wind derselben Station (Mittel über 10
+            Minuten, stärkste Böe, Richtung), darüber die Temperatur. In der Virtuellen Schweiz gilt die Zeit der Szene (früher gemessen, frühere
+            Tage seit dem 1. Januar je Stunde, später die Prognose), beim Probefahren auf Wunsch eine Stunde der Prognose aus ihrer Tafel: die
+            lokale Prognose von MeteoSchweiz (Open Government Data, stündlich neu, Stundenwerte bis 8 Tage voraus). Zur gewählten Stunde regnet
+            oder schneit es im Modell nach ihrem Niederschlag (ab 0,1 mm in der Stunde, Schnee bis 1 °C), in der Tafel als blaue Balken. Der Sack
+            zeigt, wohin der Wind weht, und ist ab 28 km/h ganz gestreckt wie an Flugplätzen. Es sind immer vier Windhosen: beim Probefahren nach
+            jedem Drehen und Zoomen in der Mitte der vier Viertel des Bilds, in der Virtuellen Schweiz fest in der Mitte der vier Viertel des
+            Modells; jede zeigt den Wind der Station, die ihrem Platz am nächsten liegt, sie steht aber nicht an der Station. Über dem Mast stehen
+            links das Mittel, rechts die Böe in km/h, darüber die Temperatur; die Stationen nennt die Tafel. Die Windhosen sind gezeichnet und
+            nicht massstäblich.
           </li>
           <li>
-            Züge und Halte bei «In welchem Zug sitzt du?»: Fahrplan (GTFS) auf{' '}
+            Züge und Halte bei «In welchem Zug sitzt du?», im Fahrplan-Puzzle und in der Reisedauer: Fahrplan (GTFS) auf{' '}
             <Verweis href="https://opentransportdata.swiss">opentransportdata.swiss</Verweis>,
-            zweimal pro Woche neu geladen. Es sind Zeiten laut Fahrplan, ohne Verspätungen,
+            täglich neu geladen. Es sind Zeiten laut Fahrplan, ohne Verspätungen,
             Ausfälle, Extrazüge und Ersatzbusse.
           </li>
           <li>
@@ -434,8 +436,8 @@ export function Anleitung({ index }: { index: BahnhofIndex | null }) {
           <li>
             Cookies setzt Taktland keine. Damit die App funktioniert, speichert sie im Browser dieses Geräts
             (localStorage): Lernfortschritt und Bestwerte, Einstellungen, Favoriten (Bahnhöfe, Fahrten und Ansichten der
-            Virtuellen Schweiz), Probefahrten, die Bretter im Gleisbau (ein geteilter Link enthält das Brett selbst, ohne Server), Logbuch und Sammelheft, die laufende Fahrt und den Tag, an dem zuletzt gezählt wurde (siehe
-            unten). Für eine laufende Partie in Geo und der Bahnhofsuche liegt ein Stand bis zum Schliessen des Fensters
+            Virtuellen Schweiz), Probefahrten, Spielstände, Logbuch und Sammelheft, die laufende Fahrt und den Tag, an dem zuletzt gezählt wurde (siehe
+            unten). Für eine laufende Partie in Geo, der Bahnhofsuche und dem Fahrplan-Puzzle liegt ein Stand bis zum Schliessen des Fensters
             im Browser (sessionStorage). Eigene Fotos im Bilderpuzzle liegen, verkleinert, in der Datenbank des Browsers
             (IndexedDB), bis du sie dort löschst. Damit Taktland auch ohne Netz läuft, hält der Browser die App und die geladenen
             Daten in einem eigenen Zwischenspeicher. Nichts davon wird an Taktland gesendet. «Fortschritt auf diesem
@@ -477,7 +479,7 @@ export function Anleitung({ index }: { index: BahnhofIndex | null }) {
             mitzuschicken.
           </li>
           <li>
-            Wer Geo oder die Bahnhofsuche auf mehreren Geräten spielt, schickt über spiel.taktland.ch
+            Wer Geo, die Bahnhofsuche oder das Fahrplan-Puzzle auf mehreren Geräten spielt, schickt über spiel.taktland.ch
             (cyon, Schweiz) den Namen, der im Raum erscheint, und die Tipps oder Ergebnisse an die
             anderen im selben Raum. Dort liegen nur
             diese Angaben, ohne IP-Adresse und ohne Konto; nach sechs Stunden wird der Raum gelöscht.
