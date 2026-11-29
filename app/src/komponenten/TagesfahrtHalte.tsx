@@ -311,10 +311,10 @@ function LinienName({ name }: { name: string }) {
   const teile = name.split(/\s+-\s+/)
   if (teile.length < 2) return <>{name}</>
   return (
-    <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
-      <Marke t="A" /><span>{teile[0]}</span>
-      {teile.slice(1, -1).map((t, i) => <span key={i}>– {t}</span>)}
-      <span>–</span><Marke t="B" /><span>{teile[teile.length - 1]}</span>
+    // B immer unter A (seit 2026-11-29, Michael: «B immer unter A. Sieht aufgeräumter aus»); Teile dazwischen in der Zeile von A
+    <span className="grid gap-1">
+      <span className="flex items-center gap-2"><Marke t="A" /><span>{[teile[0], ...teile.slice(1, -1)].join(' – ')}</span></span>
+      <span className="flex items-center gap-2"><Marke t="B" /><span>{teile[teile.length - 1]}</span></span>
     </span>
   )
 }
