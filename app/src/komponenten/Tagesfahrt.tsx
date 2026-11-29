@@ -44,6 +44,14 @@ function Fahrtband({ halt, punkte }: { halt: number; punkte: Array<number | null
   return (
     <svg viewBox={`0 -4 ${B} 78`} className="mt-4 w-full max-w-xl" role="img"
          aria-label={`Fahrt mit vier Halten: ${halt < HALTE ? `der Zug steht am Halt ${halt + 1}, ${HALT_NAMEN[halt]}` : 'der Zug ist am Ziel'}`}>
+      <defs>
+        {/* Glanz oben links und Schatten unten rechts über der Farbe: leicht räumlich wie Punkt */}
+        <radialGradient id="tf-glanz" cx="0.35" cy="0.3" r="0.75">
+          <stop offset="0" stopColor="#fff" stopOpacity="0.6" />
+          <stop offset="0.45" stopColor="#fff" stopOpacity="0" />
+          <stop offset="1" stopColor="#000" stopOpacity="0.28" />
+        </radialGradient>
+      </defs>
       <line x1={x0} x2={xZiel} y1="40" y2="40" strokeWidth="3" className="stroke-sbb-cloud dark:stroke-sbb-iron" />
       {/* das gefahrene Stück dunkel, als Strich, der mit dem Zug wächst */}
       <line x1={x0} x2={xZiel} y1="40" y2="40" strokeWidth="3" className="stroke-sbb-charcoal dark:stroke-sbb-white"
@@ -55,7 +63,8 @@ function Fahrtband({ halt, punkte }: { halt: number; punkte: Array<number | null
           <text x={xHalt(i)} y="66" fontSize="11" textAnchor="middle" className={`${i === halt ? 'font-bold' : ''} fill-sbb-black dark:fill-sbb-white`}>{n}</text>
           {punkte[i] !== null && (
             <g>
-              <circle cx={xHalt(i) - 11} cy="6.2" r="4" fill={punktFarbe(punkte[i]!)} />
+              <circle cx={xHalt(i) - 11} cy="6.2" r="4.5" fill={punktFarbe(punkte[i]!)} />
+              <circle cx={xHalt(i) - 11} cy="6.2" r="4.5" fill="url(#tf-glanz)" />
               <text x={xHalt(i) - 4} y="10" fontSize="11" className="fill-sbb-metal dark:fill-sbb-storm">{punkte[i]}</text>
             </g>
           )}
@@ -83,7 +92,11 @@ export function Adler() {
 
 /** der Punkt für das Ergebnis eines Halts */
 function Punkt({ p }: { p: number }) {
-  return <span aria-hidden="true" className="inline-block size-3.5 flex-none rounded-full" style={{ background: punktFarbe(p) }} />
+  return (
+    <span aria-hidden="true" className="inline-block size-3.5 flex-none rounded-full"
+          style={{ background: `radial-gradient(circle at 35% 30%, rgba(255,255,255,.6), rgba(255,255,255,0) 45%, rgba(0,0,0,.28) 100%), ${punktFarbe(p)}`,
+                   boxShadow: '0 1px 1.5px rgba(0,0,0,.25)' }} />
+  )
 }
 
 /** «Weiter zum nächsten Halt» und das Ergebnis eines Halts */
@@ -175,7 +188,7 @@ export function Tagesfahrt({ index }: { index: BahnhofIndex | null }) {
                     loesen={(p) => loesen(2)(p, (l) => ({ ...l, zoom: { ...l.zoom, fertig: true } }))} />
         )}
         {lauf.halt === 3 && (
-          <StreckenHalt auf={auf} vorrat={vorrat} zustand={lauf.strecke} punkte={lauf.punkte[3]} weiter={weiter} letzter={letzter}
+          <StreckenHalt auf={auf} vorrat={vorrat} lageVon={lageVon} zustand={lauf.strecke} punkte={lauf.punkte[3]} weiter={weiter} letzter={letzter}
                         falschTippen={(nr) => aendern((l) => ({ ...l, strecke: { ...l.strecke, falsch: [...l.strecke.falsch, nr] } }))}
                         loesen={(p) => loesen(3)(p, (l) => ({ ...l, strecke: { ...l.strecke, fertig: true } }))} />
         )}
@@ -259,7 +272,12 @@ function Ende({ auf, punkte, tage, tag, aufgegeben, neu }: { auf: Aufgaben; punk
       <p className={`mt-1 ${LEISE}`}>
         {tageInFolge === 1 ? '1 Tag' : `${tageInFolge} Tage`} in Folge gespielt{best !== null ? ` · Bestwert ${best} Punkte` : ''}
       </p>
-      <pre className="mt-4 max-w-md whitespace-pre-wrap rounded-lg bg-sbb-milk p-3 font-sans text-sm dark:bg-sbb-charcoal">{text}</pre>
+      {/* die Vorschau mit denselben Punkten wie oben; geteilt wird der Text (mit Emojis, deren Farbe das Gerät wählt) */}
+      <div className="mt-4 max-w-md rounded-lg bg-sbb-milk p-3 text-sm dark:bg-sbb-charcoal">
+        <p>Taktland · Tagesfahrt {datumText(tag)}</p>
+        <p className="mt-1 flex items-center gap-1">{punkte.map((p, i) => <Punkt key={i} p={p} />)}<span className="ml-1">{gesamt}/{GESAMT}</span></p>
+        <p className="mt-1">https://taktland.ch</p>
+      </div>
       <div className="mt-3"><TeilenKnopf text={text} /></div>
       <p className="mt-6 font-bold">Morgen gibt es eine neue Fahrt.</p>
       {/* nur auf den eigenen Geräten, zum Testen (Michael, 2026-11-29: «einen Button am Ende der Fahrt … wo ich die Aufgaben zurücksetzen kann»); weiss, nicht gleich wichtig wie Teilen */}

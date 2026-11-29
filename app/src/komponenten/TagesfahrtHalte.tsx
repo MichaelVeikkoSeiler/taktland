@@ -277,19 +277,61 @@ export function ZoomHalt({ auf, lageVon, zustand, punkte, falschTippen, loesen, 
 
 /* ---------- Halt 4: Strecke ---------- */
 
-/** die Form der Linie aus der Karte, ohne Karte darunter, gezeichnet wie mit einem Stift */
-function Silhouette({ stuecke }: { stuecke: Stueck[] }) {
+/**
+ * A und B: Anfang und Ende der Linie, in Form, Band, Höhen und den Antworten gleich (Michael, 2026-11-29: «Bei der Strecke muss beschriftet
+ * sein Startpunkt, Endpunkt. Das muss unten bei der Auswahl auch so stehen, A und B. In runden Punkten»)
+ */
+function Marke({ t }: { t: 'A' | 'B' }) {
+  return (
+    <span aria-hidden="true" className="inline-flex size-[22px] flex-none items-center justify-center rounded-full bg-sbb-charcoal text-xs font-bold text-white dark:bg-sbb-white dark:text-sbb-black">
+      {t}
+    </span>
+  )
+}
+/** dieselbe Marke in einer Zeichnung: Mitte x, y, Radius r in deren Einheiten */
+function MarkeSvg({ t, x, y, r }: { t: 'A' | 'B'; x: number; y: number; r: number }) {
+  return (
+    <g>
+      <circle cx={x} cy={y} r={r} className="fill-sbb-charcoal dark:fill-sbb-white" />
+      <text x={x} y={y + r * 0.38} fontSize={r * 1.1} fontWeight="bold" textAnchor="middle" className="fill-white dark:fill-sbb-black">{t}</text>
+    </g>
+  )
+}
+/** Name einer Linie mit A vor dem Anfang und B vor dem Ende; Teile dazwischen ohne Marke */
+function LinienName({ name }: { name: string }) {
+  const teile = name.split(/\s+-\s+/)
+  if (teile.length < 2) return <>{name}</>
+  return (
+    <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
+      <Marke t="A" /><span>{teile[0]}</span>
+      {teile.slice(1, -1).map((t, i) => <span key={i}>– {t}</span>)}
+      <span>–</span><Marke t="B" /><span>{teile[teile.length - 1]}</span>
+    </span>
+  )
+}
+
+/** die Form der Linie aus der Karte, ohne Karte darunter, gezeichnet wie mit einem Stift; A am Ende beim ersten Bahnhof der Kilometrierung */
+function Silhouette({ stuecke, anfang }: { stuecke: Stueck[]; anfang: [number, number] | null }) {
   let [x0, x1, y0, y1] = [Infinity, -Infinity, Infinity, -Infinity]
   for (const s of stuecke) s.x.forEach((x, i) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, s.y[i]); y1 = Math.max(y1, s.y[i]) })
   const seite = Math.max(x1 - x0, y1 - y0, 1e-4)
-  const rand = seite * 0.08
   const breite = seite * 0.013
+  // Marken etwa 22 Bildpunkte gross: Bild höchstens 320 × 192 Bildpunkte (gewählt)
+  const proPx = Math.max((x1 - x0 + seite * 0.16) / 320, (y1 - y0 + seite * 0.16) / 192)
+  const r = 11 * proPx
+  const rand = Math.max(seite * 0.08, r * 1.3)
+  // Enden der Stücke: A das nächste beim ersten Bahnhof, B das am weitesten von A
+  const enden = stuecke.flatMap((s) => (s.x.length ? [[s.x[0], s.y[0]], [s.x[s.x.length - 1], s.y[s.y.length - 1]]] as Array<[number, number]> : []))
+  const d = (p: [number, number], q: [number, number]) => Math.hypot(p[0] - q[0], p[1] - q[1])
+  const a = anfang && enden.length ? enden.reduce((m, p) => (d(p, anfang) < d(m, anfang) ? p : m)) : null
+  const b = a ? enden.reduce((m, p) => (d(p, a) > d(m, a) ? p : m)) : null
   return (
-    <svg viewBox={`${x0 - rand} ${y0 - rand} ${x1 - x0 + 2 * rand} ${y1 - y0 + 2 * rand}`} className="mx-auto h-48 w-full max-w-sm" role="img" aria-label="Form der gesuchten Linie">
+    <svg viewBox={`${x0 - rand} ${y0 - rand} ${x1 - x0 + 2 * rand} ${y1 - y0 + 2 * rand}`} className="mx-auto h-48 w-full max-w-sm" role="img" aria-label="Form der gesuchten Linie von A nach B">
       {stuecke.map((s, i) => (
         <path key={i} d={s.x.map((x, j) => `${j ? 'L' : 'M'}${x} ${s.y[j]}`).join('')} pathLength={1} fill="none" strokeWidth={breite}
               strokeLinecap="round" strokeLinejoin="round" className="tf-zeichnen stroke-sbb-charcoal dark:stroke-sbb-white" />
       ))}
+      {a && b && <><MarkeSvg t="A" x={a[0]} y={a[1]} r={r} /><MarkeSvg t="B" x={b[0]} y={b[1]} r={r} /></>}
     </svg>
   )
 }
@@ -302,7 +344,8 @@ function Band({ l }: { l: TfLinie }) {
   const vorwaerts = l.km[0] <= l.km[1]
   const xBei = (k: number) => { const a = (k - lo) / (hi - lo || 1); return R + (vorwaerts ? a : 1 - a) * (B - 2 * R) }
   return (
-    <svg viewBox={`0 0 ${B} 60`} className="w-full" role="img" aria-label="Band der gesuchten Linie mit Tunneln, Brücken und Bahnhöfen, ohne Namen">
+    <svg viewBox={`0 0 ${B} 64`} className="w-full" role="img" aria-label="Band der gesuchten Linie von A nach B mit Tunneln, Brücken und Bahnhöfen, ohne Namen">
+      <MarkeSvg t="A" x={R} y={52} r={8} /><MarkeSvg t="B" x={B - R} y={52} r={8} />
       <line x1={R} x2={B - R} y1="30" y2="30" strokeWidth="3" className="stroke-sbb-charcoal dark:stroke-sbb-white" />
       {[R, B - R].map((x) => <line key={x} x1={x} x2={x} y1="24" y2="36" strokeWidth="2.5" className="stroke-sbb-charcoal dark:stroke-sbb-white" />)}
       {l.t.map(([a, b], i) => {
@@ -343,7 +386,8 @@ function Profil({ l, hoehen }: { l: TfLinie; hoehen: Map<number, number> }) {
   const sortiert = [...pkt].sort((a, b) => xBei(a.k) - xBei(b.k))
   const hoch = pkt.find((p) => p.h === hmax)!, tief = pkt.find((p) => p.h === hmin)!
   return (
-    <svg viewBox={`0 0 ${B} ${H}`} className="w-full" role="img" aria-label="Höhenprofil aus den Höhen der Bahnhöfe der gesuchten Linie">
+    <svg viewBox={`0 0 ${B} ${H + 12}`} className="w-full" role="img" aria-label="Höhenprofil aus den Höhen der Bahnhöfe der gesuchten Linie von A nach B">
+      <MarkeSvg t="A" x={R} y={H + 2} r={8} /><MarkeSvg t="B" x={B - R} y={H + 2} r={8} />
       <polyline points={sortiert.map((p) => `${xBei(p.k)},${yBei(p.h)}`).join(' ')} fill="none" strokeWidth="2" strokeLinejoin="round"
                 className="stroke-sbb-charcoal dark:stroke-sbb-white" />
       {sortiert.map((p, i) => <circle key={i} cx={xBei(p.k)} cy={yBei(p.h)} r="3" className="fill-fahrt-bahnhof dark:fill-fahrt-bahnhof-hell" />)}
@@ -359,8 +403,8 @@ function Profil({ l, hoehen }: { l: TfLinie; hoehen: Map<number, number> }) {
   )
 }
 
-export function StreckenHalt({ auf, vorrat, zustand, punkte, falschTippen, loesen, weiter, letzter }: {
-  auf: Aufgaben; vorrat: TfVorrat; zustand: Laufend['strecke']; punkte: number | null
+export function StreckenHalt({ auf, vorrat, lageVon, zustand, punkte, falschTippen, loesen, weiter, letzter }: {
+  auf: Aufgaben; vorrat: TfVorrat; lageVon: (u: number) => [number, number] | null; zustand: Laufend['strecke']; punkte: number | null
   falschTippen: (nr: number) => void; loesen: (p: number) => void; weiter: () => void; letzter: boolean
 }) {
   const { linien } = useKarte()
@@ -368,6 +412,15 @@ export function StreckenHalt({ auf, vorrat, zustand, punkte, falschTippen, loese
   const stufe = fertig ? 3 : Math.min(3, zustand.falsch.length + 1)
   const hoehen = useMemo(() => new Map(vorrat.bahnhoefe.map((b) => [b.id, b.hoehe])), [vorrat])
   const l = auf.linie
+  // der Bahnhof mit Lage am nächsten beim Anfang der Kilometrierung, für A in der Form
+  const anfang = useMemo(() => {
+    let best: [number, number] | null = null, abst = Infinity
+    for (const [u, k] of l.h) {
+      const ll = lageVon(u)
+      if (ll && Math.abs(k - l.km[0]) < abst) { abst = Math.abs(k - l.km[0]); best = lage(ll[0], ll[1]) }
+    }
+    return best
+  }, [l, lageVon])
   const tippen = (nr: number) => {
     if (fertig || zustand.falsch.includes(nr)) return
     if (nr === l.nr) { antwortTon('richtig'); loesen(tippPunkte(zustand.falsch.length)); return }
@@ -382,7 +435,7 @@ export function StreckenHalt({ auf, vorrat, zustand, punkte, falschTippen, loese
       <p className="mt-1">Welche Linie ist das? Mit jedem falschen Tipp kommt ein Hinweis dazu.</p>
       <div className={KARTE}>
         <p className="text-sm font-bold">Hinweis 1: die Form</p>
-        {linien?.get(l.nr) ? <Silhouette key={l.nr} stuecke={linien.get(l.nr)!} /> : <div className="h-48" aria-hidden="true" />}
+        {linien?.get(l.nr) ? <Silhouette key={l.nr} stuecke={linien.get(l.nr)!} anfang={anfang} /> : <div className="h-48" aria-hidden="true" />}
       </div>
       {stufe >= 2 && (
         <div className={KARTE}>
@@ -409,17 +462,18 @@ export function StreckenHalt({ auf, vorrat, zustand, punkte, falschTippen, loese
           const richtig = fertig && x.nr === l.nr
           return (
             <button key={x.nr} type="button" disabled={fertig || weg} onClick={() => tippen(x.nr)} aria-pressed={richtig || undefined}
+                    aria-label={x.name.replace(/\s+-\s+/g, ' bis ')} data-name={x.name}
                     className={`${WEISS} py-2 text-left ${weg ? 'border-sbb-red text-sbb-red line-through dark:border-[#d63a55] dark:text-[#d63a55]' : ''}
                                 ${richtig ? '!border-[#2e7d32] !bg-[#2e7d32] font-bold !text-white !opacity-100' : ''}`}>
-              {x.name}
+              <LinienName name={x.name} />
             </button>
           )
         })}
       </div>
-      {!fertig && <p className={`mt-2 ${LEISE}`}>Die Linien heissen wie in den offenen Daten, nach Anfang und Ende. Punkte: {TIPP_PUNKTE.slice(0, 3).join(', ')} je nach Zahl der Tipps.</p>}
+      {!fertig && <p className={`mt-2 ${LEISE}`}>Die Linien heissen wie in den offenen Daten, nach Anfang A und Ende B. Punkte: {TIPP_PUNKTE.slice(0, 3).join(', ')} je nach Zahl der Tipps.</p>}
       {fertig && (
         <HaltErgebnis punkte={punkte} weiter={weiter} letzter={letzter}
-                      text={<>Gesucht war die Linie {l.nr}, <b>{l.name}</b>. <a className="underline underline-offset-2" href={`#/linie/${l.nr}`}>Zur Linie</a></>} />
+                      text={<>Gesucht war die Linie {l.nr}, <b>{l.name.replace(/\s+-\s+/g, ' – ')}</b>. <a className="underline underline-offset-2" href={`#/linie/${l.nr}`}>Zur Linie</a></>} />
       )}
     </div>
   )
