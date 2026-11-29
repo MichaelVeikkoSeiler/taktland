@@ -115,7 +115,8 @@ export function HoehenHalt({ auf, vorrat, tipp, punkte, loesen, weiter, letzter 
           <div className="absolute inset-y-[6%] right-4 w-0.5 bg-sbb-charcoal/70 dark:bg-white/70" />
           {skala.map((h) => (
             <div key={h} className="absolute right-4 flex -translate-y-1/2 items-center" style={{ top: `${yPct(h)}%` }}>
-              <span className="mr-1 text-[10px] font-medium text-sbb-charcoal dark:text-white">{h.toLocaleString('de-CH')}</span>
+              {/* die Zahl weg, wo ein Fähnchen auf ihrer Höhe steht, sonst überdeckte es sie (gewählt: 3,5 % der Höhe) */}
+              <span className={`mr-1 text-[10px] font-medium text-sbb-charcoal dark:text-white ${faehnchen.some((f) => Math.abs(f.y - yPct(h)) < 3.5) ? 'invisible' : ''}`}>{h.toLocaleString('de-CH')}</span>
               <span className="h-0.5 w-2 bg-sbb-charcoal/70 dark:bg-white/70" />
             </div>
           ))}

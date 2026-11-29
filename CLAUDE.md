@@ -1847,7 +1847,7 @@ laut Daten (ohne A), Höhen auf den Meter gerundet angezeigt, volle Punkte bis 1
 100/60/30/0. 4 «Strecke»: vier Linien nach Namen (wie in den Daten, ohne Umlaute), Hinweise nacheinander Form, Band nach km (Tunnel, Brücken, Bahnhöfe ohne Namen), Höhen der
 Bahnhöfe gerade verbunden, 100/60/30/0. Am Ziel Teilen ohne Lösungen (🟩 ab 80, 🟨 ab 30, 🟥), Serie, Bestwert, Lösungen mit Links; Stand auch mitten im Halt in localStorage
 taktland.tagesfahrt.v1; Bild der Kachel auftakt-tagesfahrt-hell/-dunkel.webp optional (Prompt an Michael). Werte gewählt; im Browser hier mit Pixel 7, 1440×900 und Dunkelmodus
-gespielt; Ton, Finger und Teilen-Menü nicht geprüft; offen: Fähnchen können auf der Skala die Zahl 500 überdecken.
+gespielt; Ton, Finger und Teilen-Menü nicht geprüft; seit 2026-11-29 die Zahl der Skala weg, wo ein Fähnchen auf ihrer Höhe steht. Bilder von Michael seit 2026-11-29 (mit seinem ChatGPT-Abo): auftakt-tagesfahrt-hell.webp und -dunkel.webp (Rätselheft am Bahndamm, 1536 × 1024) auf der Kachel und oben auf der Seite (BILDER.tagesfahrt in Kopf.tsx, Reiter bleibt Spiele), tagesfahrt-hoehe-hell.webp und -dunkel.webp (Landschaft vom See zu den Gipfeln, 1024 × 1536) hinter dem Höhenregler.
 
 Bilderpuzzle abbrechen seit 2026-11-29 (Michael: «angefangene Puzzle soll man bei dieser Ansicht oder auch im Puzzle selber abbrechen können. Hier durch 1.5sec drücken und
              bestätigen»): in der Liste 1,5 s auf die Kachel mit «Weiterpuzzeln» drücken (ABBRECHEN_DRUCK_MS), dann «Puzzle abbrechen?» Ja / Nein auf der Kachel; im Puzzle oben ein ×,

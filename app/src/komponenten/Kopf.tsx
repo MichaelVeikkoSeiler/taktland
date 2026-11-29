@@ -6,6 +6,8 @@ import brueckenDunkel from '../assets/auftakt-bruecken-dunkel.webp'
 import brueckenHell from '../assets/auftakt-bruecken-hell.webp'
 import puzzleDunkel from '../assets/auftakt-puzzle-dunkel.webp'
 import puzzleHell from '../assets/auftakt-puzzle-hell.webp'
+import tagesfahrtHell from '../assets/auftakt-tagesfahrt-hell.webp'
+import tagesfahrtDunkel from '../assets/auftakt-tagesfahrt-dunkel.webp'
 import reisedauerDunkel from '../assets/auftakt-reisedauer-dunkel.webp'
 import reisedauerHell from '../assets/auftakt-reisedauer-hell.webp'
 import duellDunkel from '../assets/auftakt-duell-dunkel.webp'
@@ -96,7 +98,7 @@ let letzteObjekte = OBJEKTE[0]
 
 /** Auftaktbilder je Bereich, dazu eines für die Anleitung. Ein Bereich ohne
  *  Eintrag erscheint ohne Bild. */
-const BILDER: Partial<Record<Bereich | 'anleitung' | 'start' | 'fahrt' | 'probefahren', AuftaktBild>> = {
+const BILDER: Partial<Record<Bereich | 'anleitung' | 'start' | 'fahrt' | 'probefahren' | 'tagesfahrt', AuftaktBild>> = {
   start: {
     hell: startHell, dunkel: startDunkel, breite: 1344, hoehe: 664,
     alt: 'Illustration: Ein Mann wartet am Perron, davor ein Bahnübergang und ein Tunnel, dahinter ein Zug auf einem Viadukt über einem See.',
@@ -157,6 +159,11 @@ const BILDER: Partial<Record<Bereich | 'anleitung' | 'start' | 'fahrt' | 'probef
     alt: 'Illustration: Jemand mit VR-Brille zielt am Tisch mit dem Strahl eines Controllers auf einen rot-weissen Zug, der im Modell einer Landschaft mit Wald, Tunneln und Bergen über einen Viadukt fährt; über dem Zug ein Schild «IC 0X» mit Pfeil, daneben ein Handy mit demselben Modell, draussen ein See und Berge.',
   },
   // Michael, 2026-11-15: «Bilder auch oben auf den Spielseiten zeigen», dieselben wie auf den Kacheln
+  // seit 2026-11-29 Michaels Bilder der Tagesfahrt (Morgen am Bahndamm mit Rätselheft; Nacht mit Laterne)
+  tagesfahrt: {
+    hell: tagesfahrtHell, dunkel: tagesfahrtDunkel, breite: 1536, hoehe: 1024,
+    alt: 'Illustration: Auf einem Holztisch ein Rätselheft mit Bleistift, dahinter fährt ein rot-weisser Zug an vier kleinen Tafeln vorbei, ein See und Berge.',
+  },
   puzzle: {
     hell: puzzleHell, dunkel: puzzleDunkel, breite: 1344, hoehe: 757,
     alt: 'Illustration: ein Zug am Perron unter einer Tafel «A → B», daneben ein Fahrplan mit vier Halten voller Fragezeichen, dahinter ein See und Berge.',
@@ -218,6 +225,8 @@ export function Kopf({ aktiv, startseite, anleitung = false, fahrt = null }: {
     // seit 2026-11-20 Probefahren mit eigenem Bild, die Übersicht behält das der Modellbahn
     : aktiv === 'modellbahn' ? BILDER.probefahren
     // die Übersicht seit 2026-11-27 mit dem Bild von Probefahren (Michael: «Ja das von Probefahren»; das der Modellbahn zeigt die VR-Brille wie die Virtuelle Schweiz)
+    // die Tagesfahrt gehört zum Reiter Spiele, hat aber ihr eigenes Bild (2026-11-29)
+    : aktiv === 'spiele' && window.location.hash.startsWith('#/tagesfahrt') ? BILDER.tagesfahrt
     : aktiv === 'spiele' ? BILDER.probefahren
     : aktiv === 'schweiz11' ? BILDER.spiele
     // das Bilderpuzzle vorerst mit dem Bild der Startseite, bis es ein eigenes gibt (2026-11-21)
