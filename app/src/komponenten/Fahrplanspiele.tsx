@@ -721,7 +721,7 @@ export function Fahrzeit({ index }: { index: BahnhofIndex | null }) {
   const { vorrat, fehler, namen } = useVorrat(index)
   const [nr, setNr] = useState(-1)
   const [runde, setRunde] = useState<DauerRunde | null>(null)
-  const [tipp, setTipp] = useState(REGLER_BIS_MIN / 2)
+  const [tipp, setTipp] = useState(0)
   const [punkte, setPunkte] = useState<number[]>([])
   const [linien, setLinien] = useState<Set<string>>(new Set())
   const [neu, setNeu] = useState(false)
@@ -733,7 +733,7 @@ export function Fahrzeit({ index }: { index: BahnhofIndex | null }) {
   const ziehen = (schon: Set<string>) => {
     if (!vorrat) return
     const r = dauerZiehen(vorrat, (u) => namen.has(u), schon)
-    setRunde(r); setTipp(REGLER_BIS_MIN / 2); setHinweise(0)
+    setRunde(r); setTipp(0); setHinweise(0)
     if (r) setLinien(new Set([...schon, `${r.f.g}|${r.f.l}`]))
   }
   const gewertet = punkte.length > nr && nr >= 0
@@ -870,6 +870,13 @@ function Zifferblatt({ wert, setWert, gesperrt, echt }: { wert: number; setWert:
           return <line key={m} x1={x1} y1={y1} x2={x2} y2={y2} strokeWidth={m % 5 === 0 ? 2 : 1} className="stroke-sbb-metal dark:stroke-sbb-storm" />
         })}
         {[0, 15, 30, 45].map((m) => { const [x, y] = punkt(m, R - 21); return <text key={m} x={x} y={y + 4} fontSize="11" textAnchor="middle" className="fill-sbb-metal dark:fill-sbb-storm">{m}</text> })}
+        {/* die Lösung als grüne, halb durchsichtige Fläche von 0 bis zum Fahrplan, je volle Stunde eine ganze Scheibe darunter
+            (Michael, 2026-11-29: «Lösung muss der Anteil grün etwas transparent aufgefüllt werden») */}
+        {echt !== null && Array.from({ length: Math.floor(echt / 60) }, (_, h) => <circle key={h} cx={C} cy={C} r={R - 4} fill="#2e7d32" opacity="0.22" />)}
+        {echt !== null && echt % 60 > 0 && (() => {
+          const [x, y] = punkt(echt, R - 4)
+          return <path d={`M${C} ${C}L${C} ${C - R + 4}A${R - 4} ${R - 4} 0 ${echt % 60 > 30 ? 1 : 0} 1 ${x} ${y}Z`} fill="#2e7d32" opacity="0.3" />
+        })()}
         {ex && <line x1={C} y1={C} x2={ex[0]} y2={ex[1]} strokeWidth="4" strokeLinecap="round" stroke="#2e7d32" />}
         <line x1={C} y1={C} x2={zx} y2={zy} strokeWidth="4" strokeLinecap="round" className="stroke-sbb-charcoal dark:stroke-sbb-white" />
         <circle cx={zx} cy={zy} r="9" className="fill-sbb-red" />
