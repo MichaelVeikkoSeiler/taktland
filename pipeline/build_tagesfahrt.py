@@ -11,6 +11,8 @@ bahnhoefe  je Bahnhof aus data/facts/{uic}.json
   kt       kanton (Kürzel)
   kanton   stammdaten.kanton (Name laut Quelle)
   hoehe    stammdaten.hoehe_m_ue_m
+  r        Rang bei steckbrief.dwv, nur die ersten OBEN_RANG (50): für den Halt «Karte» (Michael, 2026-11-29:
+           «Zur Auswahl stehen sollten allgemein Bahnhöfe, die zu den Top 50 gehören»)
   s        Stufe nach Rang bei steckbrief.dwv wie in build_erraten.py: die obersten 20 %
            1, bis 50 % 2, der Rest 3; «weniger als 50» (dwv_unter) zählt als kleinster
            Wert; ohne Fahrgastzahl fehlt s
@@ -42,6 +44,7 @@ KARTE = ROOT / "data" / "karte.json"
 ZIEL = ROOT / "data" / "tagesfahrt.json"
 APP = ROOT / "app" / "public" / "data" / "tagesfahrt.json"
 LEICHT, MITTEL = 0.20, 0.50
+OBEN_RANG = 50
 MERKMALE_AB = 3
 BAHNHOEFE_AB = 3
 
@@ -62,12 +65,22 @@ def bahnhoefe():
         pool.append(e)
         if zahl(sb.get("dwv")) or zahl(sb.get("dwv_unter")):
             mit_zahl.append((-(sb.get("dwv") or 0), name, e))
+            e["_dwv"] = sb.get("dwv")
     mit_zahl.sort(key=lambda x: (x[0], x[1]))
     n = len(mit_zahl)
     for i, (_, _, e) in enumerate(mit_zahl):
         e["s"] = 1 if i < n * LEICHT else 2 if i < n * MITTEL else 3
+        if i < OBEN_RANG and sb_dwv(e):
+            e["r"] = i + 1
+    for e in pool:
+        e.pop("_dwv", None)
     pool.sort(key=lambda e: e["id"])
     return pool
+
+
+def sb_dwv(e):
+    """nur mit gezählten Ein- und Aussteigenden, nicht mit «weniger als 50»"""
+    return zahl(e.get("_dwv"))
 
 
 def linien():

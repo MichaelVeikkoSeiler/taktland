@@ -246,14 +246,14 @@ export function ZoomHalt({ auf, lageVon, zustand, punkte, falschTippen, loesen, 
       {fehler ? <p className={`mt-3 ${LEISE}`}>Die Karte konnte nicht geladen werden.</p>
         : !daten || !linien ? <KartenPlatz />
         : (
-          <Netzkarte daten={daten} linien={linien} start={start} ohneOrte ohneNamen starr luftbild titel="Karte um den gesuchten Bahnhof"
+          <Netzkarte daten={daten} linien={linien} start={start} ohneOrte ohneNamen starr titel="Karte um den gesuchten Bahnhof"
             punkte={fertig ? [{ x, y, name: auf.b.name, uic: auf.b.id }] : []}
             zeichnen={(px) => (
               <circle cx={x} cy={y} r={8 * px} strokeWidth={2.5} vectorEffect="non-scaling-stroke" className="fill-sbb-red stroke-white dark:stroke-sbb-midnight" />
             )}
-            beschriftung={<>Rot der gesuchte Bahnhof, dort, wo der Index der App seine Lage angibt. Weiss das Streckennetz, ohne Namen. Luftbild: SWISSIMAGE, swisstopo, auf 10 m gemittelt, wie in der Virtuellen Schweiz.</>} />
+            beschriftung={<>Rot der gesuchte Bahnhof, dort, wo der Index der App seine Lage angibt. Grau das Streckennetz, ohne Namen.</>} />
         )}
-      <div className="mt-4 grid grid-cols-1 gap-2 min-[420px]:grid-cols-2">
+      <div className="mt-4 grid grid-cols-2 gap-2">
         {auf.wahlB.map((b) => {
           const weg = zustand.falsch.includes(b.id)
           const richtig = fertig && b.id === auf.b.id

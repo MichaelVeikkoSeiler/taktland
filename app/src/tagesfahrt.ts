@@ -26,6 +26,8 @@ export interface TfBahnhof {
   hoehe: number
   /** Stufe nach Rang bei den Ein- und Aussteigenden: 1 die obersten 20 %, 2 bis 50 %, 3 der Rest; fehlt ohne Fahrgastzahl */
   s?: 1 | 2 | 3
+  /** Rang bei den Ein- und Aussteigenden, nur die ersten 50 (Halt «Karte») */
+  r?: number
 }
 
 export interface TfLinie {
@@ -162,14 +164,16 @@ export function aufgabenZiehen(v: TfVorrat, tag: string, lage: (uic: number) => 
   // nie schon in der richtigen Reihenfolge (bei lauter gleichen Buchstaben ginge es nicht anders)
   for (let i = 0; i < 20 && wagen.join('') === wort.join(''); i++) wagen = mischen(wort, z)
 
-  const poolB = oben.filter((b) => b.id !== a.id && b.name !== a.name && lage(b.id))
+  // Halt «Karte» nur mit den 50 Bahnhöfen mit den meisten Ein- und Aussteigenden (Michael, 2026-11-29: «Zur Auswahl stehen sollten
+  // allgemein Bahnhöfe, die zu den Top 50 gehören»; Aarau, Baar, St-Maurice, Koblenz war zu schwierig)
+  const poolB = v.bahnhoefe.filter((b) => b.r !== undefined && b.id !== a.id && b.name !== a.name && lage(b.id))
   if (!poolB.length) return null
   const b = nimm(poolB, z)
   const lb = lage(b.id)!
   const namen = new Set([b.name])
   const ablenker: TfBahnhof[] = []
-  // andere Bahnhöfe derselben Stufe, weit genug weg, mit anderem Namen; reicht es nicht, aus der ganzen oberen Hälfte
-  for (const kandidaten of [poolB.filter((x) => x.s === b.s), poolB]) {
+  // andere aus den 50, weit genug weg, mit anderem Namen
+  for (const kandidaten of [poolB]) {
     for (const x of mischen(kandidaten, z)) {
       if (ablenker.length >= 3) break
       const lx = lage(x.id)

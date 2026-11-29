@@ -6,7 +6,6 @@ import { FlussNamen, KartengrundEbene, useKartengrund } from './Kartengrund'
 import { type Auswahl, AuswahlZeile, FlaechenEbene, SehenswertEbene, SehenswertLegende, useSehenswert, useVersteckt } from './Sehenswert'
 import { Klappe } from './Klappe'
 import { t } from '../sprache'
-import { LuftbildEbene } from './KartenLuftbild'
 
 /** So viel der Breite reicht die Zeichnung der Netzkarte auf jeder Seite über den Rahmen hinaus */
 const RAND_BILD = 0.25
@@ -280,7 +279,7 @@ interface Beschriftung { x: number; y: number; name: string; uic?: number }
  */
 export function Netzkarte({
   daten, linien, start, presets = [], hervor, punkte = [], zeichnen,
-  linieOeffnen, seiten, bahnhofOeffnen, beschriftung, titel, ohneOrte, ohneNamen, starr, luftbild,
+  linieOeffnen, seiten, bahnhofOeffnen, beschriftung, titel, ohneOrte, ohneNamen, starr,
 }: {
   daten: KartenDaten
   linien: Map<number, Stueck[]>
@@ -302,8 +301,6 @@ export function Netzkarte({
   ohneNamen?: boolean
   /** ohne Zoomen und Verschieben: der Ausschnitt folgt nur «start» (Tagesfahrt, Halt «Zoom») */
   starr?: boolean
-  /** Luftbild (SWISSIMAGE) als Grund statt Seen und Gebieten, das Netz hell darüber (Tagesfahrt, Halt «Karte»; KartenLuftbild.tsx) */
-  luftbild?: boolean
 }) {
   const [box, setBox] = useState<Box>(start)
   const seen = useSeen()
@@ -573,15 +570,13 @@ export function Netzkarte({
            style={{ left: `${-RAND_BILD * 100}%`, top: `${-RAND_BILD * 100}%`,
                     width: `${(1 + 2 * RAND_BILD) * 100}%`, height: `${(1 + 2 * RAND_BILD) * 100}%` }}>
         <KartengrundEbene grund={kartengrund} box={box} verh={verh} />
-        {luftbild ? <LuftbildEbene box={box} verh={verh} breitePx={breite} /> : <>
         <FlaechenEbene flaechen={sehenswert.f} box={box} verh={verh} waehlen={ohneNamen ? undefined : setAuswahl} />
         <SeenFlaechen seen={seen} box={box} verh={verh} />
-        </>}
         {sichtbar.map(({ nr, s, i }) => (
           <path key={`${nr}-${i}`} d={pfad(s.x.map((x, j) => [x, s.y[j]]))} fill="none"
                 className={hervor?.has(nr)
-                  ? 'stroke-sbb-charcoal dark:stroke-sbb-white' : luftbild ? 'stroke-white/80' : 'stroke-sbb-cloud dark:stroke-sbb-iron'}
-                strokeWidth={hervor?.has(nr) ? 2.5 : luftbild ? 1.5 : 1} vectorEffect="non-scaling-stroke"
+                  ? 'stroke-sbb-charcoal dark:stroke-sbb-white' : 'stroke-sbb-cloud dark:stroke-sbb-iron'}
+                strokeWidth={hervor?.has(nr) ? 2.5 : 1} vectorEffect="non-scaling-stroke"
                 strokeLinejoin="round" />
         ))}
         {linieOeffnen && sichtbar.filter(({ nr }) => !seiten || seiten.has(nr)).map(({ nr, s, i }) => (
