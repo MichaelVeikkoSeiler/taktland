@@ -15,7 +15,7 @@ import logbuchDunkel from '../assets/auftakt-logbuch-dunkel.webp'
 import probefahrenHell from '../assets/auftakt-probefahren.webp'
 import probefahrenDunkel from '../assets/auftakt-probefahren-dunkel.webp'
 import { SPIELE } from '../spiele'
-import { heuteGespielt } from '../tagesfahrt'
+import { heute, heuteGespielt, wochentag } from '../tagesfahrt'
 import { nichtGezaehlt } from '../zaehlen'
 
 /** Bild der Kachel «Tagesfahrt», wenn es da ist (kommt von Michael); ohne Bild ohne Bild */
@@ -88,7 +88,12 @@ export function Start({ index }: { index: BahnhofIndex }) {
       <p className="mt-2 text-[17px] leading-snug" style={{ maxWidth: 'none' }}>
         Die Bahn der Schweiz zum Erkunden, Spielen und Mitfahren. Aus offenen Daten von Bahn und Bund, kostenlos und ohne Konto.
       </p>
-      <ul className="mt-4 grid gap-3 md:grid-cols-3">
+      {/* das Tagesspiel (Michael, 2026-11-29: «Name Tagesfahrt, Startseite»): eine eigene Kachel über die ganze Breite, nicht in der Übersicht der Spiele; seit 2026-11-29 ganz oben
+          vor den grossen Kacheln (Michael: «Muss Tagesfahrt nich ganz oben irgendwo sein? Evtl als Button?») */}
+      {/* vorerst nur auf den eigenen Geräten wie der Gleisbau (Michael, 2026-11-29: «Tagesfahrt gleich wie Gleisbau handhaben. Nur ich soll es sehen»);
+          #/tagesfahrt geht weiter, steht aber nirgends */}
+      {nichtGezaehlt() && <Tagesfahrt />}
+      <ul className="mt-3 grid gap-3 md:grid-cols-3">
         {GROSS.map((k) => (
           <li key={k.titel} className={'klasse' in k && k.klasse ? k.klasse : 'flex'}>
             <a href={k.adresse} className="kachel kachel-link flex w-full flex-col overflow-hidden">
@@ -104,10 +109,6 @@ export function Start({ index }: { index: BahnhofIndex }) {
           </li>
         ))}
       </ul>
-      {/* das Tagesspiel (Michael, 2026-11-29: «Name Tagesfahrt, Startseite»): eine eigene Kachel über die ganze Breite, nicht in der Übersicht der Spiele */}
-      {/* vorerst nur auf den eigenen Geräten wie der Gleisbau (Michael, 2026-11-29: «Tagesfahrt gleich wie Gleisbau handhaben. Nur ich soll es sehen»);
-          #/tagesfahrt geht weiter, steht aber nirgends */}
-      {nichtGezaehlt() && <Tagesfahrt />}
       <h3 className="mt-6 text-lg font-bold">Ausserdem</h3>
       <ul className="mt-2 grid gap-2 md:grid-cols-3">
         {KLEIN.map((k) => (
@@ -206,8 +207,8 @@ function Tagesfahrt() {
       )}
       <span className="flex min-w-0 flex-1 items-center gap-3 px-3.5 py-3">
         <span className="min-w-0 flex-1">
-          <span className="block text-xl font-bold leading-tight tracking-tight">Tagesfahrt <span className="text-sbb-red" aria-hidden="true">›</span></span>
-          <span className="mt-1 block text-[15px] leading-snug text-sbb-metal dark:text-sbb-storm">Jeden Tag vier Halte: Wortzug, Höhe, Karte, Strecke</span>
+          <span className="block text-xl font-bold leading-tight tracking-tight">Tagesfahrt am <span className="whitespace-nowrap">{wochentag(heute())} <span className="text-sbb-red" aria-hidden="true">›</span></span></span>
+          <span className="mt-1 block text-[15px] leading-snug text-sbb-metal dark:text-sbb-storm">Vier Halte: Wortzug, Höhe, Karte, Strecke</span>
           {punkte !== null && (
             <span className="mt-1.5 flex items-center gap-1.5 text-sm font-bold">
               <svg viewBox="0 0 16 16" className="size-4 flex-none" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.2"
