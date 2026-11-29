@@ -40,6 +40,8 @@ export interface Spiel {
   kurz?: string
   /** nicht in der Übersicht der Spiele, weil es eine eigene Kachel auf der Startseite hat (seit 2026-11-27, die Virtuelle Schweiz) */
   nichtInUebersicht?: true
+  /** nur auf den eigenen Geräten zu sehen (nichtGezaehlt), für alle anderen gar nicht, auch nicht als «Im Bau» */
+  nurEigene?: true
   /** kleines Bild auf der Kachel, hell und dunkel */
   bild?: { hell: string; dunkel: string; alt: string }
 }
@@ -126,6 +128,12 @@ export const SPIELE: Spiel[] = [
     bild: { hell: bilderpuzzleHell, dunkel: bilderpuzzleDunkel, alt: 'Illustration: Eine Frau legt im Bahnhof ein Puzzle mit einem Zug auf einem Viadukt, daneben ein Kaffeebecher, draussen ein Zug am Perron.' },
     beschreibung: 'Wähle, wie viele Teile es sein sollen, und ein Bild von Taktland oder ein eigenes Foto. Zieh die Teile an ihren Platz: '
       + 'Stimmt er, rastet das Teil ein.',
+  },
+  // Michael, 2026-11-29: «Quartett bitte bauen»; vorerst nur auf den eigenen Geräten
+  {
+    id: 'quartett', titel: 'Quartett', status: 'im-bau', adresse: '#/quartett', nurEigene: true,
+    kurz: 'Supertrumpf mit Bahnhöfen: Wer hat mehr Fahrgäste, den längeren Perron?',
+    beschreibung: 'Bahnhöfe als Karten: Wähle auf deiner obersten Karte eine Zahl, die höhere gewinnt beide Karten. Gegen Taktland oder zu zweit.',
   },
   // Michael, 2026-11-22: «Man soll Gleise auf ein Layout legen können. Tunnel und Brücken und Bahnhöfe stehen auch zur Verfügung», «Nimm mal
   // Gleisbau»; das Bild der Kachel vorerst das der Modellbahn; seit 2026-11-26 an letzter Stelle, nach Reisedauer (Michael: «Bitte setze das neue Spiel Gleisbau … einfach an letzter Stelle»)

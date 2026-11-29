@@ -34,6 +34,7 @@ export function Spiele() {
 }
 
 function Karte({ spiel, klasse = '' }: { spiel: Spiel; klasse?: string }) {
+  if (spiel.nurEigene && !nichtGezaehlt()) return null
   // im Bau mit eigenem Bild (das Bild sagt «Im Bau»): eine Kachel wie die anderen, aber ohne Link und gedämpft; auf den eigenen Geräten
   // (taktland.ch/?nichtzaehlen) führt sie zum Spiel (Michael, 2026-11-26: «wäre super, wenn diese inaktiv bleibt für andere und für mich so aktiviert
   // wie der aktuelle Button im Bau öffnen»)

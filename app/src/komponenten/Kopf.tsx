@@ -414,7 +414,11 @@ export function Schiebeleiste({ name, aussen, grund, className, leiste, was = 'R
   )
 }
 
-/** Knopf zur Tagesfahrt: roter Punkt, solange heute nicht gespielt, sonst Haken und Punkte */
+/**
+ * Knopf zur Tagesfahrt: rot, solange heute nicht gespielt, danach grün mit den Punkten; darüber klein, dass es täglich neu ist
+ * (Michael, 2026-11-29: «Tagesfahrt nicht gemacht rot und wenn gemacht grüner Button. Leider ist wohl Anfänger nicht klar dass es sich um ein
+ * Tagesspiel handelt»; vorher weiss mit rotem Punkt)
+ */
 function TagesfahrtKnopf() {
   const [punkte, setPunkte] = useState(() => heuteGespielt())
   useEffect(() => {
@@ -423,17 +427,17 @@ function TagesfahrtKnopf() {
     window.addEventListener('hashchange', neu)
     return () => { window.removeEventListener(GESPEICHERT, neu); window.removeEventListener('hashchange', neu) }
   }, [])
+  const gespielt = punkte !== null
   return (
-    <a href="#/tagesfahrt" aria-label={punkte === null ? 'Tagesfahrt, heute noch nicht gespielt' : `Tagesfahrt, heute gespielt: ${punkte} Punkte`}
-       className="relative flex min-h-10 flex-none items-center gap-1.5 rounded-lg border border-sbb-cloud bg-white px-3 text-sm font-bold text-sbb-black
-                  hover:border-sbb-black dark:border-sbb-iron dark:bg-sbb-midnight dark:text-sbb-white dark:hover:border-sbb-white">
-      Tagesfahrt
-      {punkte === null
-        ? <span aria-hidden="true" className="absolute -right-1 -top-1 size-3 rounded-full bg-sbb-red ring-2 ring-white dark:ring-sbb-midnight" />
-        : <span aria-hidden="true" className="flex items-center gap-0.5 font-normal text-sbb-metal dark:text-sbb-storm">
-            <svg viewBox="0 0 16 16" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 8.5l3.2 3L13 4.5" /></svg>
-            {punkte}
-          </span>}
+    <a href="#/tagesfahrt" aria-label={gespielt ? `Tagesfahrt, heute gespielt: ${punkte} Punkte` : 'Tagesfahrt, jeden Tag neu, heute noch nicht gespielt'}
+       className={`flex min-h-11 flex-none flex-col items-center justify-center rounded-lg px-3 py-1 leading-tight text-white shadow-sm
+                   ${gespielt ? 'bg-[#2e7d32] hover:bg-[#256628]' : 'bg-sbb-red hover:bg-sbb-red125'}`}>
+      <span className="text-[11px] font-medium opacity-90">{gespielt ? 'Heute gespielt' : 'Jeden Tag neu'}</span>
+      <span className="flex items-center gap-1 text-sm font-bold">
+        {gespielt
+          ? <><svg viewBox="0 0 16 16" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5" /></svg>{punkte} Punkte</>
+          : 'Tagesfahrt'}
+      </span>
     </a>
   )
 }

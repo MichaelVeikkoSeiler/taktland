@@ -116,7 +116,7 @@ def main():
                  # der Pool für «Bahnhofsuche» (pipeline/build_erraten.py)
                  "erraten.json",
                  # der Vorrat für «Tagesfahrt» (pipeline/build_tagesfahrt.py)
-                 "tagesfahrt.json"):
+                 "tagesfahrt.json", "quartett.json"):
         quelle = ROOT / "data" / name
         if quelle.exists():
             shutil.copy(quelle, ZIEL / name)

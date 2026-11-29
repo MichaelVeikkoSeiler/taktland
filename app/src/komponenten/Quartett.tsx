@@ -1,0 +1,277 @@
+/**
+ * «Quartett» (Michael, 2026-11-29: «Quartett bitte bauen»): ein Supertrumpf mit Bahnhöfen, gegen Taktland oder zu zweit auf diesem Gerät.
+ * Logik in src/quartett.ts, Karten aus data/quartett.json (pipeline/build_quartett.py).
+ */
+import { useEffect, useState } from 'react'
+import { antwortTon, knopfTon } from '../audio'
+import {
+  bilanzLesen, bilanzSchreiben, computerWahl, EIGENSCHAFTEN, ende, KARTEN_JE_SPIEL, neuesSpiel, type QKarte, type QStand, type QVorrat,
+  RUNDEN_HOECHSTENS, stich, vergleich, vorratLaden, wert,
+} from '../quartett'
+import { Klappe } from './Klappe'
+import { Ladefehler } from './Ladefehler'
+import { Zurueck } from './Zurueck'
+
+const ROT = 'min-h-12 rounded-lg bg-sbb-red px-6 font-bold text-white hover:bg-sbb-red125 disabled:opacity-40'
+const LEISE = 'text-sm text-sbb-metal dark:text-sbb-storm'
+/** so lange überlegt Taktland, bevor es wählt (gewählt) */
+const DENKEN_MS = 1100
+/** so lange dreht sich eine Karte um (gewählt) */
+const DREHEN_MS = 450
+
+type Art = 'allein' | 'zuzweit'
+type Phase = 'waehlen' | 'uebergabe' | 'ergebnis' | 'ende'
+
+/** kleine Zeichen je Eigenschaft (gezeichnet) */
+function Zeichen({ e }: { e: number }) {
+  const p = { viewBox: '0 0 24 24', className: 'size-5 flex-none', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true }
+  if (e === 0) return <svg {...p}><circle cx="8" cy="7" r="3" /><circle cx="16.5" cy="8" r="2.5" /><path d="M2.5 20c0-3.5 2.5-6 5.5-6s5.5 2.5 5.5 6M13.5 14.6c.9-.4 1.9-.6 3-.6 2.6 0 4.5 2 4.5 5" /></svg>
+  if (e === 1) return <svg {...p}><path d="M2 20l7-12 4 6 3-4 6 10z" /><path d="M7.5 10.5l1.5 1 1.5-1" /></svg>
+  if (e === 2) return <svg {...p}><rect x="5" y="3" width="14" height="14" rx="3" /><path d="M5 10h14M9 21l-2 0M15 21h2M8 17l-2 4M16 17l2 4" /><circle cx="9" cy="13.5" r=".8" /><circle cx="15" cy="13.5" r=".8" /></svg>
+  return <svg {...p}><path d="M2 14h20M4 14v4M20 14v4M2 10h20" /><path d="M6 10V7h12v3" /></svg>
+}
+
+/** eine Karte von vorn; wahl: Zeilen sind Knöpfe; markiert: die gewählte Zeile mit Ausgang */
+function Karte({ k, nr, wahl, markiert, gross = false }: {
+  k: QKarte; nr?: number; wahl?: (e: number) => void; markiert?: { e: number; aus: 'sieg' | 'niederlage' | 'gleich' }; gross?: boolean
+}) {
+  return (
+    <div className={`overflow-hidden rounded-xl border-2 border-sbb-red bg-white shadow-md dark:bg-sbb-charcoal ${gross ? 'w-full max-w-sm' : 'w-full'}`}>
+      <div className="flex items-start justify-between gap-2 bg-sbb-red px-3 py-2 text-white">
+        <span className={`min-w-0 font-bold leading-tight ${gross ? 'text-xl' : 'text-base'}`}>{k.name}</span>
+        <span className="flex-none rounded bg-white/20 px-1.5 text-xs font-bold leading-5">{k.kt}</span>
+      </div>
+      {nr !== undefined && <p className="px-3 pt-1 text-[11px] text-sbb-metal dark:text-sbb-storm">Karte {nr} von {KARTEN_JE_SPIEL}</p>}
+      <ul className={`grid ${gross ? 'gap-1.5 p-2.5' : 'gap-1 p-1.5'}`}>
+        {EIGENSCHAFTEN.map((x, e) => {
+          const m = markiert?.e === e ? markiert.aus : null
+          const farbe = m === 'sieg' ? 'bg-[#2e7d32] text-white' : m === 'niederlage' ? 'bg-sbb-cloud text-sbb-black dark:bg-sbb-iron dark:text-white'
+            : m === 'gleich' ? 'bg-[#e3ad2f] text-sbb-black' : 'bg-sbb-milk dark:bg-sbb-midnight'
+          const inhalt = (
+            <>
+              <Zeichen e={e} />
+              <span className="min-w-0 flex-1 text-left">
+                <span className={`block font-medium leading-tight ${gross ? 'text-[15px]' : 'text-[12px]'}`}>{x.name}</span>
+                {gross && x.zusatz && <span className="block text-[11px] leading-tight opacity-70">{x.zusatz}</span>}
+              </span>
+              <span className={`flex-none font-bold tabular-nums ${gross ? 'text-lg' : 'text-[13px]'}`}>{wert(k.w[e], e)}</span>
+            </>
+          )
+          return (
+            <li key={e}>
+              {wahl
+                ? <button type="button" onClick={() => wahl(e)} className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-2 ${farbe} hover:ring-2 hover:ring-sbb-red`}>{inhalt}</button>
+                : <div className={`flex items-center gap-1.5 rounded-lg ${gross ? 'px-2.5 py-2' : 'px-1.5 py-1.5'} ${farbe}`}>{inhalt}</div>}
+            </li>
+          )
+        })}
+      </ul>
+    </div>
+  )
+}
+
+/** die Rückseite: Karmin mit der Bildmarke */
+function Rueckseite({ n, wer }: { n: number; wer: string }) {
+  return (
+    <div className="flex aspect-[3/4] w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-sbb-red bg-sbb-red
+                    bg-[repeating-linear-gradient(45deg,rgba(255,255,255,.08)_0_6px,transparent_6px_12px)] text-white shadow-md">
+      <img src="./logo.svg" alt="" className="size-12 rounded-lg ring-2 ring-white/60" />
+      <span className="text-sm font-bold">{wer}</span>
+      <span className="text-xs opacity-80">{n} Karten</span>
+    </div>
+  )
+}
+
+export function Quartett() {
+  const [vorrat, setVorrat] = useState<QVorrat | null>(null)
+  const [fehler, setFehler] = useState<string | null>(null)
+  useEffect(() => { vorratLaden().then(setVorrat).catch((e: Error) => setFehler(e.message)) }, [])
+  const [art, setArt] = useState<Art>('allein')
+  const [namen, setNamen] = useState<[string, string]>(['', ''])
+  const [stand, setStand] = useState<QStand | null>(null)
+  const [phase, setPhase] = useState<Phase>('waehlen')
+  const [gewaehlt, setGewaehlt] = useState<number | null>(null)
+  const [aus, setAus] = useState<ReturnType<typeof stich> | null>(null)
+  const [gedreht, setGedreht] = useState(false)
+  const [bilanz, setBilanz] = useState(bilanzLesen)
+
+  const name = (i: 0 | 1) => (art === 'allein' ? (i === 0 ? 'Du' : 'Taktland') : namen[i].trim() || `Spieler ${i + 1}`)
+  const computerDran = art === 'allein' && stand?.dran === 1 && phase === 'waehlen'
+
+  const waehlen = (e: number) => {
+    if (!stand || phase !== 'waehlen') return
+    knopfTon(true)
+    const r = stich(stand, e)
+    setGewaehlt(e); setAus(r); setPhase('ergebnis'); setGedreht(false)
+    window.setTimeout(() => {
+      setGedreht(true)
+      if (r.gewinner === null) knopfTon(false)
+      else if (art === 'allein') antwortTon(r.gewinner === 0 ? 'richtig' : 'falsch')
+      else antwortTon('richtig')
+    }, DREHEN_MS)
+  }
+
+  // Taktland wählt nach einer Pause
+  useEffect(() => {
+    if (!computerDran || !stand || !vorrat) return
+    const t = window.setTimeout(() => waehlen(computerWahl(vorrat, stand.stapel[1][0])), DENKEN_MS)
+    return () => window.clearTimeout(t)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [computerDran, stand, vorrat])
+
+  const starten = () => {
+    if (!vorrat) return
+    const s = neuesSpiel(vorrat)
+    setStand(s); setGewaehlt(null); setAus(null); setGedreht(false)
+    setPhase(art === 'zuzweit' ? 'uebergabe' : 'waehlen')
+    window.scrollTo({ top: 0 })
+  }
+  const weiter = () => {
+    if (!aus) return
+    const s = aus.danach
+    setStand(s); setGewaehlt(null); setAus(null); setGedreht(false)
+    const e = ende(s)
+    if (e !== undefined) {
+      setPhase('ende')
+      if (art === 'allein') { bilanzSchreiben(e === 0); setBilanz(bilanzLesen()) }
+      antwortTon(art === 'allein' && e !== 0 ? 'falsch' : 'bestwert')
+      return
+    }
+    setPhase(art === 'zuzweit' && s.dran !== stand?.dran ? 'uebergabe' : 'waehlen')
+  }
+
+  if (fehler) return <div className="px-4 py-6"><Ladefehler was="Die Karten konnten nicht geladen werden." fehler={fehler} /></div>
+
+  return (
+    <div className="px-4 py-6">
+      <Zurueck onClick={() => { window.location.hash = '#/spiele' }} text="Alle Spiele" />
+      <h1 className="mt-4 text-2xl font-bold tracking-tight">Quartett</h1>
+      {!stand && (
+        <>
+          <p className="mt-1 leading-relaxed">
+            {KARTEN_JE_SPIEL} Bahnhöfe, gemischt und verteilt. Wer dran ist, wählt auf seiner obersten Karte eine Zahl: Die höhere gewinnt beide
+            Karten. Liegen die Zahlen weniger als 5 % auseinander, ist es unentschieden, die Karten kommen in die Mitte. Wer alle Karten hat, gewinnt.
+          </p>
+          <p className={`mt-4 ${LEISE}`}>Wer spielt</p>
+          <div className="mt-1 grid max-w-md grid-cols-2 gap-1 rounded-lg bg-sbb-milk p-1 dark:bg-sbb-charcoal">
+            {([['allein', 'Gegen Taktland'], ['zuzweit', 'Zu zweit auf diesem Gerät']] as const).map(([a, t]) => (
+              <button key={a} type="button" aria-pressed={art === a} onClick={() => setArt(a)}
+                      className={`min-h-12 rounded-lg px-2 text-sm font-medium ${art === a ? 'bg-white shadow dark:bg-sbb-midnight' : 'text-sbb-metal dark:text-sbb-storm'}`}>{t}</button>
+            ))}
+          </div>
+          {art === 'zuzweit' && (
+            <div className="mt-3 grid max-w-md grid-cols-2 gap-2">
+              {([0, 1] as const).map((i) => (
+                <input key={i} value={namen[i]} maxLength={16} placeholder={`Spieler ${i + 1}`} aria-label={`Name Spieler ${i + 1}`}
+                       onChange={(e) => { const n: [string, string] = [...namen]; n[i] = e.target.value; setNamen(n) }}
+                       className="min-h-12 rounded-lg border border-sbb-cloud bg-white px-3 dark:border-sbb-iron dark:bg-sbb-midnight" />
+              ))}
+            </div>
+          )}
+          <button type="button" disabled={!vorrat} onClick={starten} className={`mt-4 ${ROT}`}>{vorrat ? 'Karten mischen' : 'Karten werden geladen …'}</button>
+          {bilanz.gespielt > 0 && <p className={`mt-3 ${LEISE}`}>Gegen Taktland: {bilanz.gewonnen} von {bilanz.gespielt} Spielen gewonnen</p>}
+        </>
+      )}
+
+      {stand && phase !== 'ende' && (
+        <>
+          {/* Stand: Karten je Seite und in der Mitte */}
+          <div className="mt-3 flex max-w-xl items-center justify-between gap-2 text-sm">
+            <span className={`rounded-lg px-2.5 py-1 font-bold ${stand.dran === 0 ? 'bg-sbb-anthracite text-white' : 'bg-sbb-milk dark:bg-sbb-charcoal'}`}>{name(0)}: {stand.stapel[0].length}</span>
+            <span className={LEISE}>{stand.mitte.length ? `Mitte: ${stand.mitte.length}` : `Stich ${stand.runde + 1}`}</span>
+            <span className={`rounded-lg px-2.5 py-1 font-bold ${stand.dran === 1 ? 'bg-sbb-anthracite text-white' : 'bg-sbb-milk dark:bg-sbb-charcoal'}`}>{name(1)}: {stand.stapel[1].length}</span>
+          </div>
+
+          {phase === 'uebergabe' && (
+            <div className="mt-4 max-w-sm rounded-xl bg-sbb-milk p-5 text-center dark:bg-sbb-charcoal">
+              <p className="text-xl font-bold">{name(stand.dran)} ist dran</p>
+              <p className={`mt-1 ${LEISE}`}>Gib das Gerät weiter. Nur wer dran ist, schaut auf die Karte.</p>
+              <button type="button" onClick={() => setPhase('waehlen')} className={`mt-4 ${ROT}`}>Meine Karte zeigen</button>
+            </div>
+          )}
+
+          {phase === 'waehlen' && (
+            <div className="mt-4">
+              {computerDran
+                ? <p className="font-medium">Taktland ist dran und wählt …</p>
+                : <p className="font-medium">{art === 'allein' ? 'Du bist dran: Tippe auf die Zahl, mit der du stechen willst.' : `${name(stand.dran)}: Tippe auf die Zahl, mit der du stechen willst.`}</p>}
+              <div className="mt-3 grid max-w-xl grid-cols-[minmax(0,1fr)_6.5rem] items-start gap-3 sm:grid-cols-[minmax(0,1fr)_9rem]">
+                {/* allein sieht man immer die eigene Karte; zu zweit die von dem, der dran ist */}
+                <Karte k={stand.stapel[art === 'allein' ? 0 : stand.dran][0]} gross wahl={computerDran ? undefined : waehlen} />
+                <Rueckseite n={stand.stapel[art === 'allein' ? 1 : 1 - stand.dran].length} wer={name(art === 'allein' ? 1 : (1 - stand.dran) as 0 | 1)} />
+              </div>
+            </div>
+          )}
+
+          {phase === 'ergebnis' && aus && gewaehlt !== null && (
+            <div className="mt-4">
+              <p className="font-medium">
+                {name(stand.dran)} wählt <b>{EIGENSCHAFTEN[gewaehlt].name}</b>.
+              </p>
+              <div className="mt-3 grid max-w-xl grid-cols-2 gap-2">
+                {([0, 1] as const).map((i) => {
+                  const k = stand.stapel[i][0], v = vergleich(k.w[gewaehlt], stand.stapel[1 - i][0].w[gewaehlt])
+                  const verdeckt = !gedreht && (art === 'allein' ? i === 1 : i !== stand.dran)
+                  return (
+                    <div key={i} className="min-w-0">
+                      <p className={`mb-1 text-sm font-bold ${LEISE}`}>{name(i)}</p>
+                      <div className="[perspective:900px]">
+                        <div className="relative transition-transform [transform-style:preserve-3d]"
+                             style={{ transform: verdeckt ? 'rotateY(180deg)' : 'none', transitionDuration: `${DREHEN_MS}ms` }}>
+                          <div className="[backface-visibility:hidden]">
+                            <Karte k={k} markiert={gedreht ? { e: gewaehlt, aus: v === 0 ? 'gleich' : v > 0 ? 'sieg' : 'niederlage' } : { e: gewaehlt, aus: 'gleich' }} />
+                          </div>
+                          <div className="absolute inset-0 [backface-visibility:hidden] [transform:rotateY(180deg)]"><Rueckseite n={stand.stapel[i].length} wer={name(i)} /></div>
+                        </div>
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+              {gedreht && (
+                <div className="mt-4 max-w-xl rounded-lg bg-sbb-milk p-4 dark:bg-sbb-charcoal" aria-live="polite">
+                  <p className="text-lg font-bold">
+                    {aus.gewinner === null ? 'Unentschieden' : art === 'allein' ? (aus.gewinner === 0 ? 'Du gewinnst den Stich' : 'Taktland gewinnt den Stich') : `${name(aus.gewinner)} gewinnt den Stich`}
+                  </p>
+                  <p className={`mt-1 ${LEISE}`}>
+                    {aus.gewinner === null
+                      ? `Weniger als 5 % Unterschied. Beide Karten kommen in die Mitte, ${name(stand.dran)} wählt nochmals.`
+                      : `${wert(stand.stapel[0][0].w[gewaehlt], gewaehlt)} gegen ${wert(stand.stapel[1][0].w[gewaehlt], gewaehlt)}${stand.mitte.length ? `, dazu ${stand.mitte.length} Karten aus der Mitte` : ''}.`}
+                  </p>
+                  <button type="button" onClick={weiter} className={`mt-3 ${ROT}`}>Weiter</button>
+                </div>
+              )}
+            </div>
+          )}
+        </>
+      )}
+
+      {stand && phase === 'ende' && (() => {
+        const e = ende(stand)
+        return (
+          <div className="mt-4 max-w-md rounded-xl bg-sbb-milk p-5 dark:bg-sbb-charcoal" aria-live="polite">
+            <p className="text-2xl font-bold">
+              {e === null || e === undefined ? 'Unentschieden' : art === 'allein' ? (e === 0 ? 'Gewonnen!' : 'Taktland gewinnt') : `${name(e)} gewinnt`}
+            </p>
+            <p className={`mt-1 ${LEISE}`}>
+              {stand.runde >= RUNDEN_HOECHSTENS ? `Nach ${RUNDEN_HOECHSTENS} Stichen zählen die Karten: ` : ''}{name(0)} {stand.stapel[0].length}, {name(1)} {stand.stapel[1].length} Karten.
+            </p>
+            {art === 'allein' && <p className={`mt-1 ${LEISE}`}>Gegen Taktland: {bilanz.gewonnen} von {bilanz.gespielt} Spielen gewonnen</p>}
+            <button type="button" onClick={starten} className={`mt-4 ${ROT}`}>Nochmals mischen</button>
+            <button type="button" onClick={() => setStand(null)} className="ml-3 mt-4 min-h-12 rounded-lg border border-sbb-cloud px-4 font-medium dark:border-sbb-iron">Andere Spieler</button>
+          </div>
+        )
+      })()}
+
+      <Klappe className="mt-8">
+        <p className={LEISE}>
+          Jede Zahl stammt aus den offenen Daten der SBB ({vorrat?.quelle ?? 'data.sbb.ch'}), auf ganze Zahlen gerundet. Ein- und Aussteigende an
+          einem Werktag{vorrat?.jahre.dwv ? ` (meist ${vorrat.jahre.dwv})` : ''}; Höhe laut Stammdaten; Züge am Tag auf dem stärksten Abschnitt beim
+          Bahnhof, beide Richtungen zusammen{vorrat?.jahre.zuege ? ` (${vorrat.jahre.zuege})` : ''}: das sind nicht die Züge, die dort halten;
+          längster Perron laut den Perronkanten. Im Spiel sind nur Bahnhöfe, für die alle vier Zahlen erfasst sind ({vorrat?.karten.length ?? '…'}).
+          Taktland wählt die Zahl, bei der seine Karte unter allen am weitesten oben steht. Nach {RUNDEN_HOECHSTENS} Stichen gewinnt, wer mehr Karten hat.
+        </p>
+      </Klappe>
+    </div>
+  )
+}
