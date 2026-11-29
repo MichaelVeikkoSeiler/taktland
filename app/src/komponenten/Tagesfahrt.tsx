@@ -7,7 +7,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { abfahrtsPfiff } from '../audio'
 import {
   type Aufgaben, aufgabenZiehen, bestwert, datumText, GESAMT, HALT_NAMEN, HALTE, heute, lesen, type Laufend, neuLaufend, probeLesen, probeNeu, schreiben, serie,
-  type Speicher, summe, tagesfahrtLaden, teilenText, type TfVorrat, zeichen,
+  type Speicher, summe, tagesfahrtLaden, teilenText, type TfVorrat, punktFarbe,
 } from '../tagesfahrt'
 import type { BahnhofIndex } from '../typen'
 import { LOKS } from '../gleisbauFahrzeuge'
@@ -53,7 +53,10 @@ function Fahrtband({ halt, punkte }: { halt: number; punkte: Array<number | null
                   className={punkte[i] !== null ? 'fill-sbb-charcoal stroke-sbb-charcoal dark:fill-sbb-white dark:stroke-sbb-white' : 'fill-white stroke-sbb-charcoal dark:fill-sbb-midnight dark:stroke-sbb-white'} />
           <text x={xHalt(i)} y="66" fontSize="11" textAnchor="middle" className={`${i === halt ? 'font-bold' : ''} fill-sbb-black dark:fill-sbb-white`}>{n}</text>
           {punkte[i] !== null && (
-            <text x={xHalt(i)} y="10" fontSize="11" textAnchor="middle" className="fill-sbb-metal dark:fill-sbb-storm">{zeichen(punkte[i]!)} {punkte[i]}</text>
+            <g>
+              <circle cx={xHalt(i) - 11} cy="6.2" r="4" fill={punktFarbe(punkte[i]!)} />
+              <text x={xHalt(i) - 4} y="10" fontSize="11" className="fill-sbb-metal dark:fill-sbb-storm">{punkte[i]}</text>
+            </g>
           )}
         </g>
       ))}
@@ -77,13 +80,18 @@ export function Adler() {
   )
 }
 
+/** der Punkt für das Ergebnis eines Halts */
+function Punkt({ p }: { p: number }) {
+  return <span aria-hidden="true" className="inline-block size-3.5 flex-none rounded-full" style={{ background: punktFarbe(p) }} />
+}
+
 /** «Weiter zum nächsten Halt» und das Ergebnis eines Halts */
 export function HaltErgebnis({ punkte, text, weiter, letzter, children }: {
   punkte: number; text: React.ReactNode; weiter: () => void; letzter: boolean; children?: React.ReactNode
 }) {
   return (
     <div className="mt-5 rounded-lg bg-sbb-milk p-4 dark:bg-sbb-charcoal" aria-live="polite">
-      <p className="text-lg font-bold">{zeichen(punkte)} {punkte} Punkte</p>
+      <p className="flex items-center gap-2 text-lg font-bold"><Punkt p={punkte} /> {punkte} Punkte</p>
       <p className="mt-1">{text}</p>
       {children}
       <button type="button" onClick={weiter} className={`mt-4 ${ROT}`}>{letzter ? 'Zum Ziel' : 'Weiter zum nächsten Halt'}</button>
@@ -228,7 +236,7 @@ function Ende({ auf, punkte, tage, tag }: { auf: Aufgaben; punkte: number[]; tag
       <ol className="mt-3 space-y-1">
         {HALT_NAMEN.map((n, i) => (
           <li key={n} className="flex items-center gap-2">
-            <span aria-hidden="true">{zeichen(punkte[i])}</span>
+            <Punkt p={punkte[i]} />
             <span className="w-24">{n}</span>
             <span className="tabular-nums font-medium">{punkte[i]} Punkte</span>
           </li>
