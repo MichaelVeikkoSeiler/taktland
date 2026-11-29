@@ -71,6 +71,11 @@ export function datumText(tag: string): string {
 }
 
 /** der Tag davor, als JJJJ-MM-TT */
+/** der Wochentag des Tages, «Sonntag» (seit 2026-11-29 statt des Datums, Michael: «Datum muss nicht stehen. Wochentag ist klarer») */
+export function wochentag(tag: string): string {
+  return new Date(`${tag}T12:00:00Z`).toLocaleDateString('de-CH', { weekday: 'long', timeZone: 'UTC' })
+}
+
 export function tagDavor(tag: string): string {
   const [j, m, d] = tag.split('-').map(Number)
   return new Date(Date.UTC(j, m - 1, d - 1)).toISOString().slice(0, 10)
@@ -254,7 +259,9 @@ export interface Laufend {
   /** Punkte je gelöstem Halt */
   punkte: Array<number | null>
   /** Wortzug: je Platz der Wagen (Nummer auf dem Abstellgleis) oder -1, die Hilfen, aufgegeben */
-  wort: { plaetze: number[]; hilfen: number; fest: number | null; aufgegeben: boolean }
+  /** hilfen zählt alle Hilfen; kanton gezeigt; fest, fest2 die eingerasteten Wagen für den ersten und zweiten Buchstaben (seit 2026-11-29
+   *  frei wählbar, Michael: «Beide Hilfen sollen gleichzeitig gewählt werden können … Optional dann noch ein zweiter Buchstaben») */
+  wort: { plaetze: number[]; hilfen: number; fest: number | null; aufgegeben: boolean; kanton?: boolean; fest2?: number | null }
   /** Höhe: der geprüfte Tipp */
   hoehe: { tipp: number | null }
   /** Zoom und Strecke: die falschen Tipps (uic bzw. Nummer der Linie), fertig wenn gelöst */

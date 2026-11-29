@@ -27,6 +27,10 @@ export function Wortzug({ auf, zustand, punkte, setZustand, loesen, weiter, letz
   const wort = buchstaben(auf.a.name)
   const n = wort.length
   const { plaetze, hilfen, fest, aufgegeben } = zustand
+  const fest2 = zustand.fest2 ?? null
+  // ältere Stände kannten nur «zuerst Kanton, dann erster Buchstabe»
+  const kanton = zustand.kanton ?? hilfen >= 1
+  const istFest = (k: number) => k === fest || k === fest2
   const geloest = punkte !== null
   const feld = useRef<HTMLDivElement | null>(null)
   const [masse, setMasse] = useState<{ abstell: Rechteck[]; platz: Rechteck[]; oben: Rechteck; breite: number } | null>(null)
@@ -71,7 +75,7 @@ export function Wortzug({ auf, zustand, punkte, setZustand, loesen, weiter, letz
 
   /** Wagen k nach Platz ziel (-1: zurück aufs Abstellgleis); ein belegter Platz tauscht oder schickt den Wagen dort zurück */
   const schieben = (k: number, ziel: number) => {
-    if (geloest || k === fest || (ziel >= 0 && ziel === platzVonFest())) return
+    if (geloest || istFest(k) || (ziel >= 0 && (ziel === platzVon(fest) || ziel === platzVon(fest2)))) return
     const neu = [...plaetze]
     const von = neu.indexOf(k)
     if (von >= 0) neu[von] = -1
@@ -82,11 +86,11 @@ export function Wortzug({ auf, zustand, punkte, setZustand, loesen, weiter, letz
     }
     setzen(neu, ziel >= 0)
   }
-  const platzVonFest = () => (fest === null ? -1 : plaetze.indexOf(fest))
+  const platzVon = (f: number | null) => (f === null ? -1 : plaetze.indexOf(f))
 
   const antippen = (k: number) => {
     if (gezogen.current) { gezogen.current = false; return }
-    if (geloest || k === fest) return
+    if (geloest || istFest(k)) return
     if (plaetze.includes(k)) schieben(k, -1)
     else { const frei = plaetze.indexOf(-1); if (frei >= 0) schieben(k, frei) }
   }
@@ -102,7 +106,7 @@ export function Wortzug({ auf, zustand, punkte, setZustand, loesen, weiter, letz
     return py >= o.y - 14 && py <= o.y + o.h + 14 ? -1 : null
   }
   const greifen = (k: number) => (e: Zeiger<HTMLButtonElement>) => {
-    if (geloest || k === fest || (e.pointerType === 'mouse' && e.button !== 0)) return
+    if (geloest || istFest(k) || (e.pointerType === 'mouse' && e.button !== 0)) return
     e.currentTarget.setPointerCapture(e.pointerId)
     const q = e.currentTarget.getBoundingClientRect()
     const f = feld.current?.getBoundingClientRect()
@@ -125,25 +129,34 @@ export function Wortzug({ auf, zustand, punkte, setZustand, loesen, weiter, letz
     setZug(null)
   }
 
-  const hilfe = () => {
-    if (geloest || hilfen >= 2) return
-    if (hilfen === 0) { setZustand({ ...zustand, hilfen: 1 }); return }
-    // zweite Hilfe: ein Wagen mit dem ersten Buchstaben rastet auf dem ersten Platz ein
+  const fertigOderWeiter = (w: Wort) => {
+    const neu = w.plaetze
+    if (neu.every((i) => i >= 0) && neu.map((i) => auf.wagen[i]).join('') === wort.join('')) {
+      setAbfahrt('wartet'); loesen(wortPunkte(w.hilfen, false), w)
+      window.setTimeout(() => { antwortTon('richtig'); abfahrtsPfiff(1); setAbfahrt('faehrt'); window.setTimeout(() => setAbfahrt('weg'), ruhig ? 0 : ABFAHRT_MS) }, ruhig ? 0 : ROLLEN_MS + 150)
+    } else setZustand(w)
+  }
+  const kantonZeigen = () => {
+    if (geloest || kanton) return
+    knopfTon(true)
+    setZustand({ ...zustand, kanton: true, hilfen: hilfen + 1 })
+  }
+  /** Hilfe Buchstabe: ein Wagen mit dem Buchstaben an Platz p rastet dort ein */
+  const buchstabeZeigen = (p: 0 | 1) => {
+    if (geloest || (p === 0 ? fest !== null : fest2 !== null) || p >= n) return
     const neu = [...plaetze]
-    let k = neu[0] >= 0 && auf.wagen[neu[0]] === wort[0] ? neu[0] : -1
+    const anderer = p === 0 ? fest2 : fest
+    let k = neu[p] >= 0 && neu[p] !== anderer && auf.wagen[neu[p]] === wort[p] ? neu[p] : -1
     if (k < 0) {
-      const kandidaten = auf.wagen.map((b, i) => (b === wort[0] ? i : -1)).filter((i) => i >= 0)
+      const kandidaten = auf.wagen.map((b, i) => (b === wort[p] && i !== anderer ? i : -1)).filter((i) => i >= 0)
       k = kandidaten.find((i) => !neu.includes(i)) ?? kandidaten[0]
       const von = neu.indexOf(k)
       if (von >= 0) neu[von] = -1
-      neu[0] = k
+      // was auf dem Platz stand, geht zurück aufs Abstellgleis
+      neu[p] = k
     }
     window.setTimeout(() => knopfTon(true), ruhig ? 0 : ROLLEN_MS - 40)
-    const w = { ...zustand, plaetze: neu, hilfen: 2, fest: k }
-    if (neu.every((i) => i >= 0) && neu.map((i) => auf.wagen[i]).join('') === wort.join('')) {
-      setAbfahrt('wartet'); loesen(wortPunkte(2, false), w)
-      window.setTimeout(() => { antwortTon('richtig'); abfahrtsPfiff(1); setAbfahrt('faehrt'); window.setTimeout(() => setAbfahrt('weg'), ruhig ? 0 : ABFAHRT_MS) }, ruhig ? 0 : ROLLEN_MS + 150)
-    } else setZustand(w)
+    fertigOderWeiter({ ...zustand, kanton, plaetze: neu, hilfen: hilfen + 1, ...(p === 0 ? { fest: k } : { fest2: k }) })
   }
 
   const aufgeben = () => {
@@ -165,7 +178,7 @@ export function Wortzug({ auf, zustand, punkte, setZustand, loesen, weiter, letz
     <div className="mt-2">
       <h2 className="text-xl font-bold">Halt 1: Wortzug</h2>
       <p className="mt-1">Welcher Bahnhof ist gesucht? Kupple die Wagen in der richtigen Reihenfolge an die Lok.</p>
-      {hilfen >= 1 && <p className="mt-2 font-medium">Kanton: {auf.a.kanton} ({auf.a.kt})</p>}
+      {kanton && <p className="mt-2 font-medium">Kanton: {auf.a.kanton} ({auf.a.kt})</p>}
       <div ref={feld} className="relative mt-3 touch-none select-none overflow-hidden rounded-lg bg-sbb-milk px-3 pb-3 pt-2 dark:bg-sbb-charcoal">
         <p className="text-xs text-sbb-metal dark:text-sbb-storm">Abstellgleis</p>
         <div data-abstellgleis="" className="relative mt-1 flex gap-1 pb-2 pl-3">
@@ -194,14 +207,14 @@ export function Wortzug({ auf, zustand, punkte, setZustand, loesen, weiter, letz
             <button key={k} type="button" disabled={geloest && abfahrt === 'nein'}
                     onPointerDown={greifen(k)} onPointerMove={bewegen} onPointerUp={loslassen} onPointerCancel={() => setZug(null)}
                     onClick={() => antippen(k)}
-                    aria-label={imZug ? `Wagen ${b} auf Platz ${j + 1}${k === fest ? ', eingerastet' : ''}` : `Wagen ${b} auf dem Abstellgleis`}
-                    className={`absolute flex items-start justify-center ${k === fest || geloest ? '' : 'cursor-grab'} ${hier ? 'z-30 cursor-grabbing' : 'z-10'}`}
+                    aria-label={imZug ? `Wagen ${b} auf Platz ${j + 1}${istFest(k) ? ', eingerastet' : ''}` : `Wagen ${b} auf dem Abstellgleis`}
+                    className={`absolute flex items-start justify-center ${istFest(k) || geloest ? '' : 'cursor-grab'} ${hier ? 'z-30 cursor-grabbing' : 'z-10'}`}
                     style={{
                       left: x, top: y, width: ziel.w, height: ziel.h,
                       transition: hier || ruhig ? undefined : `left ${ROLLEN_MS}ms cubic-bezier(.3,.7,.4,1), top ${ROLLEN_MS}ms cubic-bezier(.3,.7,.4,1), transform ${ABFAHRT_MS}ms cubic-bezier(.55,0,.85,.4)`,
                       transform: imZug && !hier ? `translateX(${abfahrtPx}px)` : hier ? 'scale(1.08)' : undefined,
                     }}>
-              <Wagen buchstabe={b} fest={k === fest} gezogen={hier} />
+              <Wagen buchstabe={b} fest={istFest(k)} gezogen={hier} />
             </button>
           )
         })}
@@ -212,10 +225,10 @@ export function Wortzug({ auf, zustand, punkte, setZustand, loesen, weiter, letz
           <p className={`mt-2 ${LEISE}`}>Ziehe die Wagen auf die Plätze oder tippe sie an. Ein Tipp auf einen Wagen am Zug stellt ihn zurück.</p>
           {falsch && <p className="mt-2 font-medium text-sbb-red" aria-live="polite">Das ist noch nicht der Name. Tausche Wagen, bis er stimmt.</p>}
           <div className="mt-4 flex flex-wrap gap-2">
-            {hilfen < 2 && (
-              <button type="button" onClick={hilfe} className={WEISS}>
-                {hilfen === 0 ? 'Hilfe: Kanton' : 'Hilfe: erster Buchstabe'} (−{WORT_HILFE_ABZUG * 100} %)
-              </button>
+            {!kanton && <button type="button" onClick={kantonZeigen} className={WEISS}>Kanton (−{WORT_HILFE_ABZUG * 100} %)</button>}
+            {fest === null && <button type="button" onClick={() => buchstabeZeigen(0)} className={WEISS}>Erster Buchstabe (−{WORT_HILFE_ABZUG * 100} %)</button>}
+            {fest !== null && fest2 === null && n > 2 && (
+              <button type="button" onClick={() => buchstabeZeigen(1)} className={WEISS}>Zweiter Buchstabe (−{WORT_HILFE_ABZUG * 100} %)</button>
             )}
             {!frage
               ? <button type="button" onClick={() => setFrage(true)} className={WEISS}>Aufgeben</button>
@@ -226,7 +239,7 @@ export function Wortzug({ auf, zustand, punkte, setZustand, loesen, weiter, letz
       {geloest && abfahrt !== 'wartet' && abfahrt !== 'faehrt' && (
         <HaltErgebnis punkte={punkte} weiter={weiter} letzter={letzter}
                       text={<>{aufgegeben ? 'Gesucht war' : 'Richtig:'} <b>{auf.a.name}</b> im Kanton {auf.a.kanton}.
-                        {hilfen > 0 && !aufgegeben ? ` Mit ${hilfen === 1 ? 'einer Hilfe' : 'zwei Hilfen'}.` : ''} Am nächsten Halt geht es um seine Höhe.</>} />
+                        {hilfen > 0 && !aufgegeben ? ` Mit ${hilfen === 1 ? 'einer Hilfe' : hilfen === 2 ? 'zwei Hilfen' : 'drei Hilfen'}.` : ''} Am nächsten Halt geht es um seine Höhe.</>} />
       )}
     </div>
   )

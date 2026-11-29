@@ -133,9 +133,18 @@ export function HoehenHalt({ auf, vorrat, tipp, punkte, loesen, weiter, letzter 
     <div className="mt-2">
       <h2 className="text-xl font-bold">Halt 2: Höhe</h2>
       <p className="mt-1">Wie hoch liegt <b>{auf.a.name}</b>?</p>
-      <div className="relative mx-auto mt-3 aspect-[2/3] max-h-[36rem] w-full max-w-md select-none overflow-hidden rounded-lg
+      {/* ziehen im ganzen Bild, nicht nur an der Skala: der Daumen verdeckte sonst die Zahlen (seit 2026-11-29, Michael: «kann man fast nicht
+          erkennen wo man ihn hinschiebt da man mit dem Daumen die Zahlen verdeckt und er ist auch zu fest rechts am Handyrand») */}
+      <div ref={skalaRef} role="slider" tabIndex={geprueft ? -1 : 0} aria-label={`Höhe von ${auf.a.name} in Metern über Meer`}
+           aria-valuemin={HOEHE_VON} aria-valuemax={HOEHE_BIS} aria-valuenow={geprueft ? tipp : wert} aria-valuetext={`${m(geprueft ? tipp : wert)} über Meer`}
+           aria-disabled={geprueft || undefined} onKeyDown={taste}
+           onPointerDown={(e) => { if (geprueft) return; ziehtRef.current = true; e.currentTarget.setPointerCapture(e.pointerId); setzenBei(e.clientY) }}
+           onPointerMove={(e) => { if (ziehtRef.current) setzenBei(e.clientY) }}
+           onPointerUp={() => { ziehtRef.current = false }} onPointerCancel={() => { ziehtRef.current = false }}
+           className={`relative mx-auto mt-3 aspect-[2/3] max-h-[36rem] w-full max-w-md select-none overflow-hidden rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-sbb-red
+                      ${geprueft ? '' : 'cursor-ns-resize touch-none'}
                       bg-[linear-gradient(to_bottom,#8fbde8_0%,#d9e9f6_42%,#c9d3bf_62%,#8a9a7c_82%,#6c7b60_100%)]
-                      dark:bg-[linear-gradient(to_bottom,#0b1726_0%,#1d2c40_45%,#2b3428_70%,#1c2219_100%)]">
+                      dark:bg-[linear-gradient(to_bottom,#0b1726_0%,#1d2c40_45%,#2b3428_70%,#1c2219_100%)]`}>
         {BILD_HELL && (
           <picture>
             {BILD_DUNKEL && <source srcSet={BILD_DUNKEL} media="(prefers-color-scheme: dark)" />}
@@ -143,14 +152,14 @@ export function HoehenHalt({ auf, vorrat, tipp, punkte, loesen, weiter, letzter 
           </picture>
         )}
         <div className="pointer-events-none absolute left-[3%] top-1/2 w-[46%] -translate-y-1/2"><Hoehenmesser wert={geprueft ? tipp : wert} echt={geprueft ? echt : null} /></div>
-        {/* die Skala am rechten Rand */}
-        <div ref={skalaRef} role="slider" tabIndex={geprueft ? -1 : 0} aria-label={`Höhe von ${auf.a.name} in Metern über Meer`}
-             aria-valuemin={HOEHE_VON} aria-valuemax={HOEHE_BIS} aria-valuenow={geprueft ? tipp : wert} aria-valuetext={`${m(geprueft ? tipp : wert)} über Meer`}
-             aria-disabled={geprueft || undefined} onKeyDown={taste}
-             onPointerDown={(e) => { if (geprueft) return; ziehtRef.current = true; e.currentTarget.setPointerCapture(e.pointerId); setzenBei(e.clientY) }}
-             onPointerMove={(e) => { if (ziehtRef.current) setzenBei(e.clientY) }}
-             onPointerUp={() => { ziehtRef.current = false }} onPointerCancel={() => { ziehtRef.current = false }}
-             className={`absolute inset-y-0 right-0 w-[52%] outline-none focus-visible:ring-2 focus-visible:ring-sbb-red ${geprueft ? '' : 'cursor-ns-resize touch-none'}`}>
+        {/* der Tipp als rote Linie quer durchs Bild, mit der Zahl links: sichtbar, wo der Daumen auch liegt */}
+        <div className="pointer-events-none absolute inset-x-0 z-10 flex -translate-y-1/2 items-center" aria-hidden="true"
+             style={{ top: `${yPct(geprueft ? tipp : wert)}%`, transition: wenigBewegung() || ziehtRef.current ? undefined : 'top 250ms ease-out' }}>
+          <span className="ml-2 rounded bg-sbb-red px-1.5 py-0.5 text-xs font-bold text-white shadow">{m(geprueft ? tipp : wert)}</span>
+          <span className="h-0.5 flex-1 bg-sbb-red/80" />
+        </div>
+        {/* die Skala rechts, mit Abstand zum Rand */}
+        <div className="pointer-events-none absolute inset-y-0 right-6 w-[50%]">
           <div className="absolute inset-y-[6%] right-4 w-0.5 bg-sbb-charcoal/70 dark:bg-white/70" />
           {skala.map((h) => (
             /* Zahl und Strich weg, wo ein Fähnchen auf ihrer Höhe steht, sonst überdeckte es sie (gewählt: 3,5 % der Höhe);
@@ -173,11 +182,11 @@ export function HoehenHalt({ auf, vorrat, tipp, punkte, loesen, weiter, letzter 
           ))}
           {/* der eigene Tipp auf der Skala, zum Ziehen grösser */}
           <div className="pointer-events-none absolute right-1 size-0 -translate-y-1/2 border-y-[11px] border-r-[16px] border-y-transparent border-r-sbb-red drop-shadow"
-               style={{ top: `${yPct(geprueft ? tipp : wert)}%`, transition: wenigBewegung() ? undefined : 'top 250ms ease-out' }} aria-hidden="true" />
+               style={{ top: `${yPct(geprueft ? tipp : wert)}%`, transition: wenigBewegung() || ziehtRef.current ? undefined : 'top 250ms ease-out' }} aria-hidden="true" />
         </div>
       </div>
       <div className="mx-auto mt-4 max-w-md">
-        {!geprueft && <p className="font-medium">Zieh das rote Dreieck an der Skala auf deinen Tipp: {m(wert)} ü. M.</p>}
+        {!geprueft && <p className="font-medium">Zieh mit dem Finger irgendwo im Bild nach oben oder unten. Dein Tipp: {m(wert)} ü. M.</p>}
         {!geprueft && <button type="button" onClick={pruefen} className={`mt-4 ${ROT}`}>Prüfen</button>}
         {!geprueft && (
           <p className={`mt-2 ${LEISE}`}>

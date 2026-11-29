@@ -7,7 +7,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { abfahrtsPfiff } from '../audio'
 import {
   type Aufgaben, aufgabenZiehen, bestwert, datumText, GESAMT, HALT_NAMEN, HALTE, heute, lesen, type Laufend, neuLaufend, probeLesen, probeNeu, schreiben, serie,
-  type Speicher, summe, tagesfahrtLaden, teilenText, type TfVorrat, punktFarbe,
+  type Speicher, summe, tagesfahrtLaden, teilenText, type TfVorrat, punktFarbe, wochentag,
 } from '../tagesfahrt'
 import type { BahnhofIndex } from '../typen'
 import { LOKS } from '../gleisbauFahrzeuge'
@@ -212,10 +212,10 @@ function Kopf({ tag, kurz = false }: { tag: string; kurz?: boolean }) {
   return (
     <>
       <Zurueck onClick={() => { window.location.hash = '#/' }} text="Startseite" />
-      <h1 className="mt-4 text-2xl font-bold tracking-tight">Tagesfahrt</h1>
-      {kurz ? <p className={`mt-1 ${LEISE}`}>{datumText(tag)}</p> : (
+      <h1 className="mt-4 text-2xl font-bold tracking-tight">Tagesfahrt am {wochentag(tag)}</h1>
+      {!kurz && (
         <p className="mt-1 leading-relaxed">
-          {datumText(tag)}: Jeden Tag eine neue Fahrt über vier Halte, für alle dieselbe. An jedem Halt ein Rätsel, je bis 100 Punkte.
+          Jeden Tag eine neue Fahrt über vier Halte, für alle dieselbe. An jedem Halt ein Rätsel, je bis 100 Punkte.
         </p>
       )}
     </>
