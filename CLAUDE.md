@@ -1849,6 +1849,12 @@ Bahnhöfe gerade verbunden, 100/60/30/0. Am Ziel Teilen ohne Lösungen (🟩 ab 
 taktland.tagesfahrt.v1; Bild der Kachel auftakt-tagesfahrt-hell/-dunkel.webp optional (Prompt an Michael). Werte gewählt; im Browser hier mit Pixel 7, 1440×900 und Dunkelmodus
 gespielt; Ton, Finger und Teilen-Menü nicht geprüft; offen: Fähnchen können auf der Skala die Zahl 500 überdecken.
 
+Bilderpuzzle abbrechen seit 2026-11-29 (Michael: «angefangene Puzzle soll man bei dieser Ansicht oder auch im Puzzle selber abbrechen können. Hier durch 1.5sec drücken und
+             bestätigen»): in der Liste 1,5 s auf die Kachel mit «Weiterpuzzeln» drücken (ABBRECHEN_DRUCK_MS), dann «Puzzle abbrechen?» Ja / Nein auf der Kachel; im Puzzle oben ein ×,
+             dann «Abbrechen?» Ja / Nein, Ja verwirft den Stand und führt zur Liste; dazu behoben (Michael: «Es steht Weiterpuzzlen obwohl es fertig ist»): nach dem letzten Teil meldete
+             das Feld den Stand noch einmal und merkte ihn wieder, seither nicht mehr (geloest), und ein gemerkter Stand mit allen Teilen gelegt gilt nicht als angefangen;
+             im Browser hier geprüft (lang drücken, Ja, «Weiterpuzzeln» weg)
+
 ## Offen: Rückmeldung zur Oberfläche (2026-11-27)
 
 Michael: «Alles merken aber schlag mir nochmals die dringendsten Sachen vor». Noch nicht gebaut, angeschaut im Browser hier (Handy Pixel 7, iPad hoch und quer,

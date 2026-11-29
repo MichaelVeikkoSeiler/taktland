@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { antwortTon } from '../audio'
+import { antwortTon, knopfTon } from '../audio'
 import {
   BILDER, Bilderpuzzle as Spielfeld, bildLaden, eigeneLaden, eigenesHinzufuegen, eigenesLoeschen, type Form, type PuzzleBild, type PuzzleStand, TEILE,
 } from '../bilderpuzzle'
@@ -19,7 +19,8 @@ interface Laufend { bild: string; teile: number; form: Form; stand: PuzzleStand 
 function laufendLesen(): Laufend | null {
   try {
     const l = JSON.parse(localStorage.getItem(LAUFEND) ?? 'null') as Laufend | null
-    return l && typeof l.bild === 'string' && Array.isArray(l.stand?.lagen) ? l : null
+    // ein schon fertiges Puzzle (alle Teile gelegt) gilt nicht als angefangen; so verschwindet auch ein altes «Weiterpuzzeln»
+    return l && typeof l.bild === 'string' && Array.isArray(l.stand?.lagen) && !l.stand.lagen.every((x) => x[2] === 1) ? l : null
   } catch { return null }
 }
 function laufendMerken(l: Laufend | null) {
@@ -42,6 +43,9 @@ function wahlLesen(): Wahl {
  * Bilderpuzzle (Spiele, #/bilderpuzzle; Michael, 2026-11-21): Anzahl Teile und Form wählen, dann ein Bild antippen. Die Bilder sind die
  * Illustrationen von Taktland, dazu eigene Fotos, die nur auf dem Gerät bleiben. Gespielt wird im ganzen Fenster (src/bilderpuzzle.ts).
  */
+/** so lange auf eine angefangene Kachel drücken, bis die Frage zum Abbrechen kommt (Michael: «1.5sec») */
+const ABBRECHEN_DRUCK_MS = 1500
+
 export function Bilderpuzzle() {
   const [wahl, setWahl] = useState<Wahl>(wahlLesen)
   const [eigene, setEigene] = useState<PuzzleBild[]>([])
@@ -52,6 +56,13 @@ export function Bilderpuzzle() {
   const datei = useRef<HTMLInputElement>(null)
   // ein angefangenes Puzzle: beim Öffnen der Seite gleich weiter, sobald das Bild bekannt ist (eigene Bilder kommen erst aus dem Speicher)
   const [laufend, setLaufend] = useState<Laufend | null>(laufendLesen)
+  // ein angefangenes Puzzle abbrechen: 1,5 s auf die Kachel drücken, dann bestätigen (Michael, 2026-11-29: «angefangene Puzzle soll man bei dieser
+  // Ansicht oder auch im Puzzle selber abbrechen können. Hier durch 1.5sec drücken und bestätigen»)
+  const [abbrechenFrage, setAbbrechenFrage] = useState(false)
+  const druckUhr = useRef<number | null>(null)
+  const langGedrueckt = useRef(false)
+  const druckEnde = () => { if (druckUhr.current !== null) { window.clearTimeout(druckUhr.current); druckUhr.current = null } }
+  const abbrechen = () => { laufendMerken(null); setLaufend(null); setAbbrechenFrage(false) }
   const weiterGeprueft = useRef(false)
   const laufendesBild = laufend ? [...BILDER, ...eigene].find((b) => b.id === laufend.bild) ?? null : null
   useEffect(() => {
@@ -158,11 +169,33 @@ export function Bilderpuzzle() {
         {/* ohne Namen, die eigenen Bilder und «Eigenes Bild oder Foto» am Schluss (Michael, 2026-11-22: «Bildernamen entfernen. Eigenes Bild am Schluss») */}
         {[...BILDER, ...eigene].map((b) => (
           <li key={b.id} className="relative flex">
-            <button type="button" onClick={() => { if (laufend && (laufend.bild !== b.id || laufend.teile !== wahl.teile || laufend.form !== wahl.form)) { laufendMerken(null); setLaufend(null) } setSpiel(b) }} aria-label={`${b.titel} puzzeln`}
+            <button type="button" onClick={() => {
+                      if (langGedrueckt.current) { langGedrueckt.current = false; return }
+                      if (laufend && (laufend.bild !== b.id || laufend.teile !== wahl.teile || laufend.form !== wahl.form)) { laufendMerken(null); setLaufend(null) } setSpiel(b) }}
+                    onPointerDown={() => {
+                      langGedrueckt.current = false
+                      if (laufend?.bild !== b.id) return
+                      druckEnde()
+                      druckUhr.current = window.setTimeout(() => { druckUhr.current = null; langGedrueckt.current = true; setAbbrechenFrage(true); knopfTon(false) }, ABBRECHEN_DRUCK_MS)
+                    }}
+                    onPointerUp={druckEnde} onPointerLeave={druckEnde} onPointerCancel={druckEnde}
+                    onContextMenu={(e) => { if (laufend?.bild === b.id) e.preventDefault() }}
+                    aria-label={`${b.titel} puzzeln`}
                     className="kachel kachel-link flex w-full flex-col overflow-hidden text-left">
               <img src={b.url} alt="" loading="lazy" className="aspect-[2/1] w-full object-cover" />
               {laufend?.bild === b.id && <span className="absolute left-1.5 top-1.5 rounded-lg bg-sbb-red px-2.5 py-1 text-sm font-bold text-white">Weiterpuzzeln</span>}
+              {laufend?.bild === b.id && <span className="sr-only">Lange drücken, um das angefangene Puzzle abzubrechen</span>}
             </button>
+            {laufend?.bild === b.id && abbrechenFrage && (
+              <div role="alertdialog" aria-label="Angefangenes Puzzle abbrechen?"
+                   className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-1.5 rounded-lg bg-black/85 p-1.5 text-center text-white">
+                <p className="text-sm font-bold leading-tight">Puzzle abbrechen?</p>
+                <div className="flex justify-center gap-1.5">
+                  <button type="button" autoFocus onClick={abbrechen} className="rounded-lg bg-sbb-red px-2.5 py-1 text-sm font-bold">Ja</button>
+                  <button type="button" onClick={() => setAbbrechenFrage(false)} className="rounded-lg bg-white px-2.5 py-1 text-sm font-bold text-sbb-black">Nein</button>
+                </div>
+              </div>
+            )}
             {b.eigenes && (
               <button type="button" onClick={() => loeschen(b)} aria-label="Bild löschen"
                       className={`absolute right-1.5 top-1.5 rounded-lg px-2.5 py-1 text-sm font-bold ${scharf === b.id
@@ -190,6 +223,7 @@ export function Bilderpuzzle() {
                        wahl={laufend?.bild === spiel.id ? { ...wahl, teile: laufend.teile, form: laufend.form } : wahl}
                        gemerkt={laufend?.bild === spiel.id ? laufend.stand : null}
                        merken={(l) => { laufendMerken(l); setLaufend(l) }}
+                       abbrechen={() => { laufendMerken(null); setLaufend(null); setSpiel(null) }}
                        vorlageAendern={(v) => setWahl((w) => ({ ...w, vorlage: v }))}
                        schliessen={() => setSpiel(null)} />}
     </div>
@@ -197,9 +231,12 @@ export function Bilderpuzzle() {
 }
 
 /** Das Spiel im ganzen Fenster, über allem */
-function Spiel({ bild, wahl, gemerkt, merken, vorlageAendern, schliessen }: {
+function Spiel({ bild, wahl, gemerkt, merken, vorlageAendern, schliessen, abbrechen }: {
   bild: PuzzleBild; wahl: Wahl; gemerkt: PuzzleStand | null; merken: (l: Laufend | null) => void; vorlageAendern: (v: boolean) => void; schliessen: () => void
+  abbrechen: () => void
 }) {
+  const [frage, setFrage] = useState(false)
+  const geloest = useRef(false)
   // der gemerkte Stand gilt nur beim ersten Aufbau, «Nochmal» beginnt neu
   const standJetzt = useRef(gemerkt)
   const flaeche = useRef<HTMLDivElement>(null)
@@ -229,8 +266,10 @@ function Spiel({ bild, wahl, gemerkt, merken, vorlageAendern, schliessen }: {
         beiStand: (g, a) => setStand([g, a]),
         beiEinrasten: () => antwortTon('richtig'),
         stand: standJetzt.current,
-        beiAenderung: (s) => { merken({ bild: bild.id, teile: wahl.teile, form: wahl.form, stand: s }) },
+        // nach dem letzten Teil nichts mehr merken: sonst stand danach wieder «Weiterpuzzeln» (Michael, 2026-11-29: «Es steht Weiterpuzzlen obwohl es fertig ist»)
+        beiAenderung: (s) => { if (!geloest.current) merken({ bild: bild.id, teile: wahl.teile, form: wahl.form, stand: s }) },
         beiFertig: () => {
+          geloest.current = true
           merken(null)
           window.setTimeout(() => { antwortTon('bestwert'); if (konfetti.current) konfettiWerfen(konfetti.current) }, 250)
           window.setTimeout(() => setFertig(true), 1100)
@@ -259,6 +298,17 @@ function Spiel({ bild, wahl, gemerkt, merken, vorlageAendern, schliessen }: {
           <span className="pfeil pfeil-links" aria-hidden="true">←</span> Bilder
         </button>
         <div className="flex items-center gap-2">
+          {!fertig && (frage ? (
+            <span className={`pointer-events-auto flex items-center gap-1.5 px-2 py-1.5 ${rund}`} role="alertdialog" aria-label="Puzzle abbrechen?">
+              <span className="px-1 text-sm">Abbrechen?</span>
+              <button type="button" autoFocus onClick={abbrechen} className="rounded-lg bg-sbb-red px-3 py-1 text-sm font-bold text-white">Ja</button>
+              <button type="button" onClick={() => setFrage(false)} className="rounded-lg border border-sbb-cloud px-3 py-1 text-sm dark:border-sbb-iron">Nein</button>
+            </span>
+          ) : (
+            <button type="button" onClick={() => setFrage(true)} aria-label="Puzzle abbrechen" title="Puzzle abbrechen" className={`pointer-events-auto px-3 py-2.5 ${rund}`}>
+              <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+            </button>
+          ))}
           <button type="button" onClick={vorlageUm} aria-pressed={vorlage} title="Bild blass im Rahmen"
                   aria-label="Bild blass im Rahmen zeigen" className={`pointer-events-auto px-3 py-2.5 ${rund} ${vorlage ? '' : 'opacity-60'}`}>
             <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
@@ -284,7 +334,7 @@ function Spiel({ bild, wahl, gemerkt, merken, vorlageAendern, schliessen }: {
           <div className="flex flex-wrap items-center justify-center gap-2">
             <button type="button" autoFocus onClick={schliessen}
                     className="rounded-lg bg-sbb-red px-5 py-3 font-bold text-white hover:bg-sbb-red125">Neues Bild</button>
-            <button type="button" onClick={() => { standJetzt.current = null; setFertig(false); setRunde((r) => r + 1) }}
+            <button type="button" onClick={() => { standJetzt.current = null; geloest.current = false; setFertig(false); setRunde((r) => r + 1) }}
                     className="rounded-lg border border-sbb-cloud bg-white px-5 py-3 font-bold hover:border-sbb-black dark:border-sbb-iron dark:bg-sbb-charcoal dark:hover:border-sbb-white">
               Nochmal
             </button>
