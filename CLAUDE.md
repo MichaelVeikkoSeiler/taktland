@@ -1348,6 +1348,7 @@ python3 pipeline/fetch_tlm3d.py                  # Ebene Eisenbahn aus swissTLM3
 .venv/bin/python pipeline/build_bruecken_bereich.py  # Brückenlängen laut swissTLM3D, vor build_strecken
 .venv/bin/python pipeline/build_schweiz11.py   # Pool für «Geo», nach export_app
 .venv/bin/python pipeline/build_erraten.py      # Pool für «Bahnhofsuche» aus data/facts
+.venv/bin/python pipeline/build_tagesfahrt.py   # Vorrat für «Tagesfahrt» (data/facts, data/linien, karte.json), vor export_app
 .venv/bin/python pipeline/build_kartenlinien.py   # Kantonsgrenzen und Bahnlinien für die Karte von «Geo»
 python3 pipeline/build_wetterstationen.py          # Wetterstationen von MeteoSchweiz für das echte Wetter in der Modellbahn
 .venv/bin/python pipeline/build_seegrund.py          # Seegrund von 22 Seen (swissBATHY3D) für «3D Schweiz», etwa 3 GB laden, vor export_app
@@ -1829,6 +1830,24 @@ Bilderpuzzle mit 20 weiteren Illustrationen seit 2026-11-29 (Michael: «Hier neu
              (aus PNG 1536 × 1024 und 1254 × 1254, Qualität 80, zusammen 2,2 MB), nur fürs Puzzle, nach den Auftaktbildern, Titel nur für Bildschirmleser (PUZZLE_NAMEN in
              bilderpuzzle.ts: Weichen im Schnee, Reinigung am Perron, Betriebszentrale, Werkstatt, Führerstand, Fahrleitung, Viadukt, Güterzug …); ein neues Bild in diesem Ordner
              kommt von selbst dazu
+
+**Tagesfahrt** (#/tagesfahrt; seit 2026-11-29 nur auf den eigenen Geräten zu sehen wie der Gleisbau, Kachel auf der Startseite nur mit nichtGezaehlt(), nicht in Anleitung und Spielen;
+Michael: «Tagesfahrt gleich wie Gleisbau handhaben. Nur ich soll es sehen»; Michael, 2026-11-29: «Es muss noch etwas kreativer sein. Wortspiele, Grafiken, was animiertes oder mit
+Regler», dann «Tagesfahrt bitte so bauen aber wir müssen das Spieldesign für alle Bereiche noch besprechen»; seine Antworten: Streckenband, Bahnhofsnamen, Rangieren light, Kanton
+dann 1. Buchstabe, Höhe des Bahnhofs aus Halt 1, «2 und 3 wenns geht? Bei den Höhen soll es Biespiele geben. Basel Zürich Bern Sion Zermatt etc», locker, neuer Bahnhof, vier zur
+Wahl, «Kombi aus allen drei wenns geht», Linien mit genug Merkmalen, Name Tagesfahrt, Startseite, 100 je Halt mit Emojis, nur heute): jeden Tag für alle dieselbe Fahrt über vier
+Halte, je bis 100 Punkte, ohne Server: die Aufgaben folgen aus dem Datum nach Schweizer Zeit (fester Zufall, Vorräte nach Nummer geordnet; src/tagesfahrt.ts), Vorrat
+data/tagesfahrt.json (Kopie in app/public/data) aus pipeline/build_tagesfahrt.py (Bahnhöfe aus data/facts mit Kanton, Höhe und Stufe nach Rang bei dwv; Linien aus data/linien
+mit Linienseite, Verlauf in karte.json und mindestens drei Tunneln und Brücken, ohne Namen mit «Abzw», «Spw» oder Klammer, 68 Linien; Tunnel von/bis aus karte.json), Lage
+aus dem Index; oben ein Band mit vier Halten, der rote Zug fährt nach jedem gelösten Halt mit Pfiff weiter. 1 «Wortzug»: Name aus einem Wort von 4 bis 10 Buchstaben, obere
+Hälfte, Höhe 200 bis 2'200 m, ohne Bahnhöfe, deren Kanton den Namen verrät; Wagen vom Abstellgleis an die Lok ziehen oder tippen, Klack (knopfTon), richtig: Pfiff und Abfahrt;
+Hilfen Kanton, dann erster Wagen eingerastet, je −25 %, Aufgeben 0. 2 «Höhe»: Regler 200 bis 2'200 m, Höhenmesser, Skala mit Fähnchen Basel SBB, Zürich HB, Bern, Sion, Zermatt
+laut Daten (ohne A), Höhen auf den Meter gerundet angezeigt, volle Punkte bis 100 m, keine ab 600 m, Bild tagesfahrt-hoehe-hell/-dunkel.webp optional (Prompt an Michael).
+3 «Karte»: Netzkarte starr und ohneNamen (neue Props in Netzkarte.tsx) um B, vier zur Wahl (gleiche Stufe, mindestens 25 km von B), jeder falsche Tipp zoomt hinaus,
+100/60/30/0. 4 «Strecke»: vier Linien nach Namen (wie in den Daten, ohne Umlaute), Hinweise nacheinander Form, Band nach km (Tunnel, Brücken, Bahnhöfe ohne Namen), Höhen der
+Bahnhöfe gerade verbunden, 100/60/30/0. Am Ziel Teilen ohne Lösungen (🟩 ab 80, 🟨 ab 30, 🟥), Serie, Bestwert, Lösungen mit Links; Stand auch mitten im Halt in localStorage
+taktland.tagesfahrt.v1; Bild der Kachel auftakt-tagesfahrt-hell/-dunkel.webp optional (Prompt an Michael). Werte gewählt; im Browser hier mit Pixel 7, 1440×900 und Dunkelmodus
+gespielt; Ton, Finger und Teilen-Menü nicht geprüft; offen: Fähnchen können auf der Skala die Zahl 500 überdecken.
 
 ## Offen: Rückmeldung zur Oberfläche (2026-11-27)
 

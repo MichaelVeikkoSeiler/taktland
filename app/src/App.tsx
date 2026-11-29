@@ -12,6 +12,7 @@ import { WoBinIch } from './komponenten/WoBinIch'
 import { FahrplanPuzzle, FahrplanPuzzleOnline, Fahrzeit } from './komponenten/Fahrplanspiele'
 import { ErratenOnline } from './komponenten/ErratenOnline'
 import { Bilderpuzzle } from './komponenten/Bilderpuzzle'
+import { Tagesfahrt } from './komponenten/Tagesfahrt'
 import { Gleisbau } from './komponenten/Gleisbau'
 // three.js nur für das 3D-Relief, erst dort geladen
 const ReliefSeite = lazy(() => ladenVerfolgen(import('./komponenten/Relief')))
@@ -49,7 +50,7 @@ import Teilen, { SYMBOL } from './komponenten/Teilen'
 /** Die Seite steht in der Adresse (#/bahnhof/8503000, #/linie/600), damit
  *  Seiten teilbar und mit «Zurück» erreichbar sind. */
 type Seite =
-  | { art: 'start' } | { art: 'liste' } | { art: 'duell' } | { art: 'spiele' } | { art: 'schweiz11' } | { art: 'schweiz11mit'; raum: string } | { art: 'erraten' } | { art: 'wobinich' } | { art: 'puzzle' } | { art: 'puzzlemit'; raum: string } | { art: 'fahrzeit' } | { art: 'bilderpuzzle' } | { art: 'gleisbau' } | { art: 'schweiz3d' } | { art: 'erratenmit'; raum: string } | { art: 'relief'; name: string; vonLinie: boolean } | { art: 'modellbahn' } | { art: 'anleitung' } | { art: 'linien' }
+  | { art: 'start' } | { art: 'liste' } | { art: 'duell' } | { art: 'spiele' } | { art: 'schweiz11' } | { art: 'schweiz11mit'; raum: string } | { art: 'erraten' } | { art: 'wobinich' } | { art: 'puzzle' } | { art: 'puzzlemit'; raum: string } | { art: 'fahrzeit' } | { art: 'tagesfahrt' } | { art: 'bilderpuzzle' } | { art: 'gleisbau' } | { art: 'schweiz3d' } | { art: 'erratenmit'; raum: string } | { art: 'relief'; name: string; vonLinie: boolean } | { art: 'modellbahn' } | { art: 'anleitung' } | { art: 'linien' }
   | { art: 'standort' } | { art: 'fahrt'; teil: FahrtTeil } | { art: 'sammelheft' } | { art: 'logbuch' } | { art: 'favoriten' } | { art: 'einstellungen' } | { art: 'ohneziel' }
   | { art: 'fahrtblatt'; wahl: StreckenWahl } | { art: 'fahrtblattwahl' }
   | { art: 'uebersicht'; liste: UebersichtArt }
@@ -80,6 +81,8 @@ function seiteAusAdresse(): Seite {
   if (h === '#/wobinich') return { art: 'wobinich' }
   if (h === '#/puzzle') return { art: 'puzzle' }
   if (h === '#/fahrzeit') return { art: 'fahrzeit' }
+  // das Tagesspiel (Michael, 2026-11-29), nur über die Startseite, nicht in der Übersicht der Spiele
+  if (h === '#/tagesfahrt') return { art: 'tagesfahrt' }
   if (h === '#/bilderpuzzle') return { art: 'bilderpuzzle' }
   if (h === '#/gleisbau' || h.startsWith('#/gleisbau?')) return { art: 'gleisbau' }
   // #/3dland für Links von aussen (Michael, 2026-11-06: «bei LinkedIn nur auf Taktland.ch hinweisen»)
@@ -149,6 +152,7 @@ function bereichVon(seite: Seite, herkunft: Herkunft): Bereich | null {
     case 'wobinich': return 'wobinich'
     case 'puzzle': case 'puzzlemit': return 'puzzle'
     case 'fahrzeit': return 'fahrzeit'
+    case 'tagesfahrt': return 'spiele'
     case 'bilderpuzzle': return 'bilderpuzzle'
     case 'gleisbau': return 'gleisbau'
     case 'schweiz3d': return 'schweiz3d'
@@ -231,6 +235,7 @@ export default function App() {
         {seite.art === 'puzzle' && <FahrplanPuzzle index={index} />}
         {seite.art === 'puzzlemit' && <FahrplanPuzzleOnline key={seite.raum} raum={seite.raum} index={index} />}
         {seite.art === 'fahrzeit' && <Fahrzeit index={index} />}
+        {seite.art === 'tagesfahrt' && <Tagesfahrt index={index} />}
         {seite.art === 'bilderpuzzle' && <Bilderpuzzle />}
         {seite.art === 'gleisbau' && <Gleisbau />}
         {seite.art === 'schweiz3d' && <Suspense fallback={<p className="px-4 py-8 text-sbb-metal">Wird geladen …</p>}><Schweiz3D /></Suspense>}

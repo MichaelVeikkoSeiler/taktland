@@ -158,6 +158,11 @@ body {
   25% { transform: translate(2px, -2px); }
 }
 
+/* Tagesfahrt, Halt «Strecke»: die Form der Linie zeichnet sich wie mit einem Stift (gewählt) */
+.tf-zeichnen { stroke-dasharray: 1; stroke-dashoffset: 1; animation: tf-zeichnen 2.4s ease-in-out 0.2s forwards; }
+@keyframes tf-zeichnen { to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .tf-zeichnen { animation: none; stroke-dashoffset: 0; } }
+
 /* aufklappbare Textzeilen (details.klapp): statt des Dreiecks des Browsers derselbe rote
    Pfeil wie bei den Kacheln, wippt senkrecht, aufgeklappt gedreht (Michael, 2026-10-06) */
 details.klapp > summary { list-style: none; }

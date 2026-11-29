@@ -114,7 +114,9 @@ def main():
                  # der Pool für das Spiel «Geo» (pipeline/build_schweiz11.py)
                  "schweiz11.json",
                  # der Pool für «Bahnhofsuche» (pipeline/build_erraten.py)
-                 "erraten.json"):
+                 "erraten.json",
+                 # der Vorrat für «Tagesfahrt» (pipeline/build_tagesfahrt.py)
+                 "tagesfahrt.json"):
         quelle = ROOT / "data" / name
         if quelle.exists():
             shutil.copy(quelle, ZIEL / name)

@@ -279,7 +279,7 @@ interface Beschriftung { x: number; y: number; name: string; uic?: number }
  */
 export function Netzkarte({
   daten, linien, start, presets = [], hervor, punkte = [], zeichnen,
-  linieOeffnen, seiten, bahnhofOeffnen, beschriftung, titel, ohneOrte,
+  linieOeffnen, seiten, bahnhofOeffnen, beschriftung, titel, ohneOrte, ohneNamen, starr,
 }: {
   daten: KartenDaten
   linien: Map<number, Stueck[]>
@@ -297,6 +297,10 @@ export function Netzkarte({
   titel: string
   /** ohne die Namen der Orte der Karte (Hinweis im Fahrplan-Puzzle: sie verrieten die Halte) */
   ohneOrte?: boolean
+  /** auch ohne die Namen von Seen, Flüssen, Gipfeln und Gebieten, ohne Legende (Tagesfahrt, Halt «Zoom»: sie verrieten den Bahnhof) */
+  ohneNamen?: boolean
+  /** ohne Zoomen und Verschieben: der Ausschnitt folgt nur «start» (Tagesfahrt, Halt «Zoom») */
+  starr?: boolean
 }) {
   const [box, setBox] = useState<Box>(start)
   const seen = useSeen()
@@ -412,7 +416,7 @@ export function Netzkarte({
   // Mausrad nur mit Strg oder Befehlstaste: sonst soll die Seite rollen
   useEffect(() => {
     const el = rahmen.current
-    if (!el) return
+    if (!el || starr) return
     const rad = (e: WheelEvent) => {
       if (!e.ctrlKey && !e.metaKey) return
       e.preventDefault()
@@ -421,7 +425,7 @@ export function Netzkarte({
     }
     el.addEventListener('wheel', rad, { passive: false })
     return () => el.removeEventListener('wheel', rad)
-  }, [zoomen, zuKarte])
+  }, [zoomen, zuKarte, starr])
 
   function runter(e: React.PointerEvent<HTMLDivElement>) {
     zeiger.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
@@ -518,7 +522,7 @@ export function Netzkarte({
 
   return (
     <figure className={klassen.figur}>
-      <div className="flex flex-wrap items-center justify-end gap-3 text-xs">
+      {!starr && <div className="flex flex-wrap items-center justify-end gap-3 text-xs">
         {eigen && (
           <button type="button" onClick={() => { setBox(start); setEigen(false) }}
                   className="text-sbb-metal underline underline-offset-2 hover:text-sbb-black
@@ -546,15 +550,17 @@ export function Netzkarte({
           ))}
           <VollbildKnopf voll={voll} umschalten={() => setVoll(!voll)} />
         </span>
-      </div>
+      </div>}
       {/* der Rahmen nimmt die Finger und schneidet ab; darin wird die Karte während einer
           Geste nur als Bild verschoben und skaliert, über den Rand hinaus gezeichnet */}
-      <div ref={rahmen} onPointerDown={runter} onPointerMove={bewegt} onPointerUp={hoch}
-           onPointerCancel={hoch} onDoubleClick={(e) => {
-             const p = zuKarte(e.clientX, e.clientY)
-             zoomen(1.8, p?.x, p?.y, true)
-           }}
-           className={`${klassen.svg} relative touch-none overflow-hidden border border-sbb-cloud bg-karte
+      <div ref={rahmen} {...(starr ? {} : {
+             onPointerDown: runter, onPointerMove: bewegt, onPointerUp: hoch, onPointerCancel: hoch,
+             onDoubleClick: (e: React.MouseEvent<HTMLDivElement>) => {
+               const p = zuKarte(e.clientX, e.clientY)
+               zoomen(1.8, p?.x, p?.y, true)
+             },
+           })}
+           className={`${klassen.svg} relative ${starr ? '' : 'touch-none'} overflow-hidden border border-sbb-cloud bg-karte
                       dark:border-sbb-iron dark:bg-sbb-midnight`}>
       {/* die Hülle trägt während einer Geste die eigene Grafikebene (will-change nur dann, dauerhaft
           malte Safari geänderte Teile nicht nach); auf dem svg selbst rastert Chrome falsch */}
@@ -564,7 +570,7 @@ export function Netzkarte({
            style={{ left: `${-RAND_BILD * 100}%`, top: `${-RAND_BILD * 100}%`,
                     width: `${(1 + 2 * RAND_BILD) * 100}%`, height: `${(1 + 2 * RAND_BILD) * 100}%` }}>
         <KartengrundEbene grund={kartengrund} box={box} verh={verh} />
-        <FlaechenEbene flaechen={sehenswert.f} box={box} verh={verh} waehlen={setAuswahl} />
+        <FlaechenEbene flaechen={sehenswert.f} box={box} verh={verh} waehlen={ohneNamen ? undefined : setAuswahl} />
         <SeenFlaechen seen={seen} box={box} verh={verh} />
         {sichtbar.map(({ nr, s, i }) => (
           <path key={`${nr}-${i}`} d={pfad(s.x.map((x, j) => [x, s.y[j]]))} fill="none"
@@ -587,9 +593,11 @@ export function Netzkarte({
                   textAnchor={o.x > box.cx ? 'end' : 'start'}>{o.name}</text>
           </g>
         ))}
+        {!ohneNamen && <>
         <SeenNamen seen={seen} box={box} px={px} belegt={belegt} verh={verh} />
         <FlussNamen grund={kartengrund} box={box} px={px} belegt={belegt} verh={verh} />
         <SehenswertEbene daten={sehenswert.s} box={box} px={px} verh={verh} belegt={belegt} waehlen={setAuswahl} />
+        </>}
         {zeichnen?.(px, box, h)}
         {/* Bahnhöfe so gross wie der rote Standortpunkt (Michael, 2026-09-26) */}
         {punkte.filter((p) => drin(p.x, p.y)).map((p) => (
@@ -612,8 +620,10 @@ export function Netzkarte({
       </svg>
       </div>
       </div>
+      {!ohneNamen && <>
       <AuswahlZeile auswahl={auswahl} schliessen={() => setAuswahl(null)} />
       <SehenswertLegende orte />
+      </>}
       {/* im Vollbild nur die Karte; die Hinweise bleiben auf der Seite */}
       {!voll && (
         <figcaption className="mt-1 text-xs text-sbb-metal dark:text-sbb-storm">
@@ -621,9 +631,9 @@ export function Netzkarte({
           {beschriftung}{' '}
           {seen && 'Seen und Flüsse: swissTLMRegio, swisstopo; Seen unter 0,1 km² fehlen. '}
           {kartengrund && 'Höhenstufen ab 1000, 2000 und 3000 m: swissALTIRegio, swisstopo, vereinfacht; Wald und Siedlung: swissTLMRegio, swisstopo, vereinfacht, kleine Flächen fehlen; Landes- und Kantonsgrenzen: BFS. '}
-          {sehenswert.s && 'Gipfel: swisstopo; Kulturgüter von nationaler Bedeutung: BABS; Seilbahnen: BAV; Gebiete von nationaler Bedeutung (BLN, Pärke, Moorlandschaften): BAFU. Kulturgüter erscheinen erst näher. Ein Tipp auf ein Zeichen zeigt, was es ist; ein Tipp in der Legende blendet eine Kategorie aus oder ein. '}
-          Zoomen mit zwei Fingern, mit «+» und «−» oder mit Strg und dem Mausrad; Ziehen verschiebt
-          die Karte, sobald sie näher steht.
+          {sehenswert.s && !ohneNamen && 'Gipfel: swisstopo; Kulturgüter von nationaler Bedeutung: BABS; Seilbahnen: BAV; Gebiete von nationaler Bedeutung (BLN, Pärke, Moorlandschaften): BAFU. Kulturgüter erscheinen erst näher. Ein Tipp auf ein Zeichen zeigt, was es ist; ein Tipp in der Legende blendet eine Kategorie aus oder ein. '}
+          {!starr && <>Zoomen mit zwei Fingern, mit «+» und «−» oder mit Strg und dem Mausrad; Ziehen verschiebt
+          die Karte, sobald sie näher steht.</>}
           </p></Klappe>
         </figcaption>
       )}

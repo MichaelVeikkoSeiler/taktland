@@ -1,0 +1,304 @@
+/**
+ * «Tagesfahrt» (Michael, 2026-11-29): das Tagesspiel, Logik ohne Darstellung (komponenten/Tagesfahrt.tsx).
+ *
+ * Jeden Tag spielen alle dieselbe Fahrt über vier Halte, je ein Minispiel, je bis 100 Punkte:
+ * 1 «Wortzug» (Bahnhof A aus Wagen mit Buchstaben), 2 «Höhe» (wie hoch liegt A?), 3 «Zoom» (welcher Bahnhof B liegt
+ * unter dem roten Punkt?), 4 «Strecke» (welche Linie ist das?). Ohne Server: was gefragt wird, folgt allein aus dem
+ * Datum nach Schweizer Zeit (Europe/Zurich), mit einem festen Zufall und den Vorräten in fester Reihenfolge (Bahnhöfe
+ * nach Nummer, Linien nach Nummer). Nur der heutige Tag, einmal, kein Archiv.
+ *
+ * Daten: data/tagesfahrt.json aus pipeline/build_tagesfahrt.py (Bahnhöfe mit Kanton, Höhe und Stufe nach Rang bei den
+ * Ein- und Aussteigenden, Linien mit Tunneln, Brücken und Bahnhöfen am Kilometer), die Lage aus dem Index der App.
+ *
+ * Gemerkt auf dem Gerät (localStorage SCHLUESSEL): der Stand von heute, auch mitten in einem Halt, damit Neuladen
+ * weder neu würfelt noch einen zweiten Versuch gibt, und die Punkte je Tag; Serie und Bestwert folgen daraus.
+ */
+
+import { holen } from './daten'
+
+export interface TfBahnhof {
+  id: number
+  name: string
+  /** Kantonskürzel und Name laut Quelle */
+  kt: string
+  kanton: string
+  /** m ü. M. laut Stammdaten */
+  hoehe: number
+  /** Stufe nach Rang bei den Ein- und Aussteigenden: 1 die obersten 20 %, 2 bis 50 %, 3 der Rest; fehlt ohne Fahrgastzahl */
+  s?: 1 | 2 | 3
+}
+
+export interface TfLinie {
+  nr: number
+  name: string
+  /** Kilometer am Anfang und am Ende der Kilometrierung */
+  km: [number, number]
+  /** Tunnel je [km von, km bis] */
+  t: Array<[number, number]>
+  /** Brücken je km */
+  b: number[]
+  /** Bahnhöfe je [uic, km] */
+  h: Array<[number, number]>
+}
+
+export interface TfVorrat { gebaut: string; bahnhoefe: TfBahnhof[]; linien: TfLinie[] }
+
+let vorrat: Promise<TfVorrat> | null = null
+export function tagesfahrtLaden(): Promise<TfVorrat> {
+  vorrat ??= holen<TfVorrat>('data/tagesfahrt.json').then((d) => ({
+    gebaut: d.gebaut,
+    bahnhoefe: d.bahnhoefe.filter((b) => Number.isInteger(b.id) && b.name && b.kt && b.kanton && Number.isFinite(b.hoehe)).sort((a, b) => a.id - b.id),
+    linien: d.linien.filter((l) => Number.isInteger(l.nr) && l.name).sort((a, b) => a.nr - b.nr),
+  }))
+  return vorrat
+}
+
+/* ---------- Datum und Zufall ---------- */
+
+const TAG_FMT = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Zurich', year: 'numeric', month: '2-digit', day: '2-digit' })
+
+/** der heutige Tag nach Schweizer Zeit als JJJJ-MM-TT; Wechsel um Mitternacht */
+export function heute(jetzt = new Date()): string {
+  return TAG_FMT.format(jetzt)
+}
+
+/** 29.11.2026 */
+export function datumText(tag: string): string {
+  const [j, m, d] = tag.split('-')
+  return `${d}.${m}.${j}`
+}
+
+/** der Tag davor, als JJJJ-MM-TT */
+export function tagDavor(tag: string): string {
+  const [j, m, d] = tag.split('-').map(Number)
+  return new Date(Date.UTC(j, m - 1, d - 1)).toISOString().slice(0, 10)
+}
+
+/** fester Zufall aus einem Text: xmur3 als Keim, mulberry32 als Folge */
+export function zufallAus(text: string): () => number {
+  let h = 1779033703 ^ text.length
+  for (let i = 0; i < text.length; i++) {
+    h = Math.imul(h ^ text.charCodeAt(i), 3432918353)
+    h = (h << 13) | (h >>> 19)
+  }
+  h = Math.imul(h ^ (h >>> 16), 2246822507)
+  h = Math.imul(h ^ (h >>> 13), 3266489909)
+  let a = (h ^= h >>> 16) >>> 0
+  return () => {
+    a = (a + 0x6d2b79f5) | 0
+    let t = Math.imul(a ^ (a >>> 15), 1 | a)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+function mischen<T>(liste: T[], z: () => number): T[] {
+  const a = [...liste]
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(z() * (i + 1))
+    ;[a[i], a[j]] = [a[j], a[i]]
+  }
+  return a
+}
+
+const nimm = <T>(liste: T[], z: () => number): T => liste[Math.floor(z() * liste.length)]
+
+/* ---------- die Aufgaben des Tages ---------- */
+
+/** Halt 1: ein Wort aus 4 bis 10 Buchstaben, ohne Leerzeichen, Bindestrich, Schrägstrich und Punkt; Umlaute und Akzente erlaubt */
+export const WORT = /^\p{L}{4,10}$/u
+/** Halt 2: der Regler, in m ü. M. (gewählt; Bahnhöfe ausserhalb kommen nicht dran) */
+export const HOEHE_VON = 200, HOEHE_BIS = 2200, HOEHE_SCHRITT = 10
+/** Halt 2: die Beispiele auf der Skala, Namen wie in den Daten (gewählt, Michael: «Basel Zürich Bern Sion Zermatt etc») */
+export const HOEHE_BEISPIELE = ['Basel SBB', 'Zürich HB', 'Bern', 'Sion', 'Zermatt']
+/** Halt 3: die drei anderen Bahnhöfe zur Wahl liegen mindestens so weit von B (gewählt), damit sie nicht im Bild sind */
+export const ZOOM_ABLENKER_AB_KM = 25
+/** Halt 4: so viele Tunnel und Brücken zusammen hat eine Linie mindestens (wie in pipeline/build_tagesfahrt.py) */
+export const MERKMALE_AB = 3
+
+/** Wörter ab drei Buchstaben, klein, wie in pipeline/build_erraten.py */
+const woerter = (s: string) => new Set((s.toLowerCase().match(/\p{L}{3,}/gu) ?? []))
+/** verrät der Kanton den Namen? (Kanton Zug bei Zug, Bern bei Bern; CLAUDE.md Regel 9: die Hilfe darf die Antwort nicht nennen) */
+const kantonVerraet = (b: TfBahnhof) => [...woerter(b.kanton)].some((w) => woerter(b.name).has(w))
+
+/** die Buchstaben eines Namens als Wagen, gross geschrieben */
+export const buchstaben = (name: string) => [...name.toLocaleUpperCase('de-CH')]
+
+export interface Aufgaben {
+  tag: string
+  /** Bahnhof A: Wortzug und Höhe */
+  a: TfBahnhof
+  /** die Wagen von A auf dem Abstellgleis, gemischt (je Wagen ein Buchstabe) */
+  wagen: string[]
+  /** Bahnhof B: Zoom */
+  b: TfBahnhof
+  /** die vier Bahnhöfe zur Wahl, gemischt, B darunter */
+  wahlB: TfBahnhof[]
+  /** die gesuchte Linie */
+  linie: TfLinie
+  /** die vier Linien zur Wahl, gemischt */
+  wahlL: TfLinie[]
+}
+
+/** Abstand in km zweier Lagen (Breite, Länge in Grad), als Kugel */
+function km(a: [number, number], b: [number, number]) {
+  const r = Math.PI / 180
+  const s = Math.sin((b[0] - a[0]) * r / 2) ** 2 + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin((b[1] - a[1]) * r / 2) ** 2
+  return 2 * 6371 * Math.asin(Math.sqrt(s))
+}
+
+/**
+ * Die Aufgaben eines Tages. Gleicher Tag und gleicher Vorrat, gleiche Aufgaben; lage gibt die Lage eines Bahnhofs aus dem
+ * Index der App (Breite, Länge) oder null.
+ */
+export function aufgabenZiehen(v: TfVorrat, tag: string, lage: (uic: number) => [number, number] | null): Aufgaben | null {
+  const z = zufallAus(`taktland-tagesfahrt-${tag}`)
+  const oben = v.bahnhoefe.filter((b) => b.s === 1 || b.s === 2)
+  const poolA = oben.filter((b) => WORT.test(b.name) && !kantonVerraet(b) && b.hoehe >= HOEHE_VON && b.hoehe <= HOEHE_BIS)
+  if (!poolA.length) return null
+  const a = nimm(poolA, z)
+  const wort = buchstaben(a.name)
+  let wagen = mischen(wort, z)
+  // nie schon in der richtigen Reihenfolge (bei lauter gleichen Buchstaben ginge es nicht anders)
+  for (let i = 0; i < 20 && wagen.join('') === wort.join(''); i++) wagen = mischen(wort, z)
+
+  const poolB = oben.filter((b) => b.id !== a.id && b.name !== a.name && lage(b.id))
+  if (!poolB.length) return null
+  const b = nimm(poolB, z)
+  const lb = lage(b.id)!
+  const namen = new Set([b.name])
+  const ablenker: TfBahnhof[] = []
+  // andere Bahnhöfe derselben Stufe, weit genug weg, mit anderem Namen; reicht es nicht, aus der ganzen oberen Hälfte
+  for (const kandidaten of [poolB.filter((x) => x.s === b.s), poolB]) {
+    for (const x of mischen(kandidaten, z)) {
+      if (ablenker.length >= 3) break
+      const lx = lage(x.id)
+      if (!lx || namen.has(x.name) || x.id === b.id || km(lb, lx) < ZOOM_ABLENKER_AB_KM) continue
+      namen.add(x.name)
+      ablenker.push(x)
+    }
+  }
+  if (ablenker.length < 3) return null
+  const wahlB = mischen([b, ...ablenker], z)
+
+  const poolL = v.linien.filter((l) => l.t.length + l.b.length >= MERKMALE_AB && l.h.length >= 2)
+  if (poolL.length < 4) return null
+  const linie = nimm(poolL, z)
+  const lNamen = new Set([linie.name])
+  const andere: TfLinie[] = []
+  for (const l of mischen(poolL, z)) {
+    if (andere.length >= 3) break
+    if (l.nr === linie.nr || lNamen.has(l.name)) continue
+    lNamen.add(l.name)
+    andere.push(l)
+  }
+  if (andere.length < 3) return null
+  const wahlL = mischen([linie, ...andere], z)
+  return { tag, a, wagen, b, wahlB, linie, wahlL }
+}
+
+/* ---------- Wertung ---------- */
+
+export const HALTE = 4
+export const HOECHST = 100
+export const GESAMT = HALTE * HOECHST
+export const HALT_NAMEN = ['Wortzug', 'Höhe', 'Karte', 'Strecke']
+
+/** Halt 1: jede Hilfe kostet 25 % der Punkte des Halts (gewählt), Aufgeben 0 */
+export const WORT_HILFE_ABZUG = 0.25
+export const wortPunkte = (hilfen: number, aufgegeben: boolean) => aufgegeben ? 0 : Math.round(HOECHST * (1 - WORT_HILFE_ABZUG * hilfen))
+
+/** Halt 2 «locker» (Michael): volle Punkte bis HOEHE_VOLL_M daneben, dann gleichmässig weniger, keine ab HOEHE_NULL_M */
+export const HOEHE_VOLL_M = 100, HOEHE_NULL_M = 600
+export function hoehePunkte(tipp: number, echt: number): number {
+  const d = Math.abs(tipp - echt)
+  if (d <= HOEHE_VOLL_M) return HOECHST
+  if (d >= HOEHE_NULL_M) return 0
+  return Math.round(HOECHST * (HOEHE_NULL_M - d) / (HOEHE_NULL_M - HOEHE_VOLL_M))
+}
+
+/** Halt 3 und 4: Punkte nach der Zahl falscher Tipps davor (gewählt) */
+export const TIPP_PUNKTE = [100, 60, 30, 0]
+export const tippPunkte = (falsch: number) => TIPP_PUNKTE[Math.min(falsch, TIPP_PUNKTE.length - 1)]
+
+/** Zeichen fürs Teilen (gewählt): 🟩 ab 80 Punkten, 🟨 ab 30, sonst 🟥 */
+export const zeichen = (p: number) => (p >= 80 ? '🟩' : p >= 30 ? '🟨' : '🟥')
+
+export function teilenText(tag: string, punkte: number[]): string {
+  const summe = punkte.reduce((a, b) => a + b, 0)
+  return `Taktland · Tagesfahrt ${datumText(tag)}\n🚆 ${punkte.map(zeichen).join('')} ${summe}/${GESAMT}\nhttps://taktland.ch`
+}
+
+/* ---------- Speicher ---------- */
+
+export const SCHLUESSEL = 'taktland.tagesfahrt.v1'
+
+/** der Stand eines Tages, mitten im Spiel */
+export interface Laufend {
+  tag: string
+  /** der Halt, an dem der Zug steht (0 bis 3), 4: am Ziel */
+  halt: number
+  /** Punkte je gelöstem Halt */
+  punkte: Array<number | null>
+  /** Wortzug: je Platz der Wagen (Nummer auf dem Abstellgleis) oder -1, die Hilfen, aufgegeben */
+  wort: { plaetze: number[]; hilfen: number; fest: number | null; aufgegeben: boolean }
+  /** Höhe: der geprüfte Tipp */
+  hoehe: { tipp: number | null }
+  /** Zoom und Strecke: die falschen Tipps (uic bzw. Nummer der Linie), fertig wenn gelöst */
+  zoom: { falsch: number[]; fertig: boolean }
+  strecke: { falsch: number[]; fertig: boolean }
+}
+
+export interface Speicher {
+  laufend: Laufend | null
+  /** Punkte je Tag, wenn alle vier Halte gespielt sind */
+  tage: Record<string, number[]>
+}
+
+export function neuLaufend(tag: string, n: number): Laufend {
+  return {
+    tag, halt: 0, punkte: [null, null, null, null],
+    wort: { plaetze: Array(n).fill(-1), hilfen: 0, fest: null, aufgegeben: false },
+    hoehe: { tipp: null }, zoom: { falsch: [], fertig: false }, strecke: { falsch: [], fertig: false },
+  }
+}
+
+export function lesen(): Speicher {
+  try {
+    const x = JSON.parse(localStorage.getItem(SCHLUESSEL) ?? 'null') as Partial<Speicher> | null
+    const tage: Record<string, number[]> = {}
+    for (const [k, v] of Object.entries(x?.tage ?? {})) {
+      if (/^\d{4}-\d{2}-\d{2}$/.test(k) && Array.isArray(v) && v.length === HALTE && v.every((p) => Number.isFinite(p))) tage[k] = v
+    }
+    const l = x?.laufend
+    const laufend = l && typeof l.tag === 'string' && Array.isArray(l.punkte) && l.wort && Array.isArray(l.wort.plaetze) ? l : null
+    return { laufend, tage }
+  } catch {
+    return { laufend: null, tage: {} }
+  }
+}
+
+export function schreiben(s: Speicher) {
+  try { localStorage.setItem(SCHLUESSEL, JSON.stringify(s)) } catch { /* ohne Speicher nur für jetzt */ }
+}
+
+export const summe = (p: number[]) => p.reduce((a, b) => a + b, 0)
+
+/** Tage in Folge mit gespielter Fahrt, bis heute (oder bis gestern, wenn heute noch nicht gespielt ist) */
+export function serie(tage: Record<string, number[]>, tag: string): number {
+  let t = tage[tag] ? tag : tagDavor(tag)
+  let n = 0
+  while (tage[t]) { n++; t = tagDavor(t) }
+  return n
+}
+
+export function bestwert(tage: Record<string, number[]>): number | null {
+  const s = Object.values(tage).map(summe)
+  return s.length ? Math.max(...s) : null
+}
+
+/** für die Startseite: die Punkte von heute, wenn schon gespielt */
+export function heuteGespielt(): number | null {
+  const t = lesen().tage[heute()]
+  return t ? summe(t) : null
+}
