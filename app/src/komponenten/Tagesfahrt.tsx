@@ -153,6 +153,7 @@ export function Tagesfahrt({ index }: { index: BahnhofIndex | null }) {
     window.scrollTo({ top: 0, behavior: wenigBewegung() ? 'auto' : 'smooth' })
   }
   const letzter = lauf.halt === HALTE - 1
+  const neuWuerfeln = () => { setProbe(probeNeu(tag)); setSpeicher(lesen()); window.scrollTo({ top: 0 }) }
   return (
     <div className="px-4 py-6">
       <Kopf tag={tag} />
@@ -177,11 +178,10 @@ export function Tagesfahrt({ index }: { index: BahnhofIndex | null }) {
                         falschTippen={(nr) => aendern((l) => ({ ...l, strecke: { ...l.strecke, falsch: [...l.strecke.falsch, nr] } }))}
                         loesen={(p) => loesen(3)(p, (l) => ({ ...l, strecke: { ...l.strecke, fertig: true } }))} />
         )}
-        {lauf.halt >= HALTE && <Ende auf={auf} punkte={lauf.punkte.map((p) => p ?? 0)} tage={speicher.tage} tag={tag} />}
+        {lauf.halt >= HALTE && <Ende auf={auf} punkte={lauf.punkte.map((p) => p ?? 0)} tage={speicher.tage} tag={tag} neu={nichtGezaehlt() ? neuWuerfeln : undefined} />}
       </div>
-      {nichtGezaehlt() && (
-        <button type="button" className={`mt-8 ${WEISS}`}
-                onClick={() => { setProbe(probeNeu(tag)); setSpeicher(lesen()); window.scrollTo({ top: 0 }) }}>
+      {nichtGezaehlt() && lauf.halt < HALTE && (
+        <button type="button" className={`mt-8 ${WEISS}`} onClick={neuWuerfeln}>
           Neue Probefahrt mit anderen Bahnhöfen (nur auf deinen Geräten)
         </button>
       )}
@@ -224,7 +224,7 @@ function TeilenKnopf({ text }: { text: string }) {
   return <button type="button" onClick={() => void teilen()} className={ROT}>{kopiert ? 'Kopiert' : 'Teilen'}</button>
 }
 
-function Ende({ auf, punkte, tage, tag }: { auf: Aufgaben; punkte: number[]; tage: Record<string, number[]>; tag: string }) {
+function Ende({ auf, punkte, tage, tag, neu }: { auf: Aufgaben; punkte: number[]; tage: Record<string, number[]>; tag: string; neu?: () => void }) {
   const gesamt = summe(punkte)
   const best = bestwert(tage)
   const tageInFolge = serie(tage, tag)
@@ -249,6 +249,8 @@ function Ende({ auf, punkte, tage, tag }: { auf: Aufgaben; punkte: number[]; tag
       <pre className="mt-4 max-w-md whitespace-pre-wrap rounded-lg bg-sbb-milk p-3 font-sans text-sm dark:bg-sbb-charcoal">{text}</pre>
       <div className="mt-3"><TeilenKnopf text={text} /></div>
       <p className="mt-6 font-bold">Morgen gibt es eine neue Fahrt.</p>
+      {/* nur auf den eigenen Geräten, zum Testen (Michael, 2026-11-29: «einen Button am Ende der Fahrt … wo ich die Aufgaben zurücksetzen kann») */}
+      {neu && <button type="button" onClick={neu} className={`mt-3 ${ROT}`}>Aufgaben zurücksetzen, neue Bahnhöfe</button>}
       <h3 className="mt-6 font-bold">Die Lösungen von heute</h3>
       <ul className="mt-2 space-y-1">
         <li>Wortzug und Höhe: <a className={link} href={`#/bahnhof/${auf.a.id}`}>{auf.a.name}</a>, {Math.round(auf.a.hoehe).toLocaleString('de-CH')} m ü. M.</li>
