@@ -11,8 +11,8 @@ bahnhoefe  je Bahnhof aus data/facts/{uic}.json
   kt       kanton (Kürzel)
   kanton   stammdaten.kanton (Name laut Quelle)
   hoehe    stammdaten.hoehe_m_ue_m
-  r        Rang bei steckbrief.dwv, nur die ersten OBEN_RANG (50): für den Halt «Karte» (Michael, 2026-11-29:
-           «Zur Auswahl stehen sollten allgemein Bahnhöfe, die zu den Top 50 gehören»)
+  r        Rang bei steckbrief.dwv, nur die ersten OBEN_RANG (100): Wortzug und Höhe aus den ersten 100 (Michael,
+           2026-11-29: «Die 100 grössten nehmen»), der Halt «Karte» aus den ersten 50 («… die zu den Top 50 gehören»)
   s        Stufe nach Rang bei steckbrief.dwv wie in build_erraten.py: die obersten 20 %
            1, bis 50 % 2, der Rest 3; «weniger als 50» (dwv_unter) zählt als kleinster
            Wert; ohne Fahrgastzahl fehlt s
@@ -44,7 +44,7 @@ KARTE = ROOT / "data" / "karte.json"
 ZIEL = ROOT / "data" / "tagesfahrt.json"
 APP = ROOT / "app" / "public" / "data" / "tagesfahrt.json"
 LEICHT, MITTEL = 0.20, 0.50
-OBEN_RANG = 50
+OBEN_RANG = 100
 MERKMALE_AB = 3
 BAHNHOEFE_AB = 3
 

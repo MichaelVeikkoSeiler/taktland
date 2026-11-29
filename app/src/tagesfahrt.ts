@@ -26,7 +26,7 @@ export interface TfBahnhof {
   hoehe: number
   /** Stufe nach Rang bei den Ein- und Aussteigenden: 1 die obersten 20 %, 2 bis 50 %, 3 der Rest; fehlt ohne Fahrgastzahl */
   s?: 1 | 2 | 3
-  /** Rang bei den Ein- und Aussteigenden, nur die ersten 50 (Halt «Karte») */
+  /** Rang bei den Ein- und Aussteigenden, nur die ersten 100 (Wortzug und Höhe; Halt «Karte» die ersten 50) */
   r?: number
 }
 
@@ -156,7 +156,8 @@ function km(a: [number, number], b: [number, number]) {
 export function aufgabenZiehen(v: TfVorrat, tag: string, lage: (uic: number) => [number, number] | null, probe = 0): Aufgaben | null {
   const z = zufallAus(`taktland-tagesfahrt-${tag}${probe ? `-probe${probe}` : ''}`)
   const oben = v.bahnhoefe.filter((b) => b.s === 1 || b.s === 2)
-  const poolA = oben.filter((b) => WORT.test(b.name) && !kantonVerraet(b) && b.hoehe >= HOEHE_VON && b.hoehe <= HOEHE_BIS)
+  // Wortzug und Höhe aus den 100 mit den meisten Ein- und Aussteigenden (Michael, 2026-11-29: «Die 100 grössten nehmen»)
+  const poolA = oben.filter((b) => b.r !== undefined && b.r <= 100 && WORT.test(b.name) && !kantonVerraet(b) && b.hoehe >= HOEHE_VON && b.hoehe <= HOEHE_BIS)
   if (!poolA.length) return null
   const a = nimm(poolA, z)
   const wort = buchstaben(a.name)
@@ -166,7 +167,7 @@ export function aufgabenZiehen(v: TfVorrat, tag: string, lage: (uic: number) => 
 
   // Halt «Karte» nur mit den 50 Bahnhöfen mit den meisten Ein- und Aussteigenden (Michael, 2026-11-29: «Zur Auswahl stehen sollten
   // allgemein Bahnhöfe, die zu den Top 50 gehören»; Aarau, Baar, St-Maurice, Koblenz war zu schwierig)
-  const poolB = v.bahnhoefe.filter((b) => b.r !== undefined && b.id !== a.id && b.name !== a.name && lage(b.id))
+  const poolB = v.bahnhoefe.filter((b) => b.r !== undefined && b.r <= 50 && b.id !== a.id && b.name !== a.name && lage(b.id))
   if (!poolB.length) return null
   const b = nimm(poolB, z)
   const lb = lage(b.id)!
