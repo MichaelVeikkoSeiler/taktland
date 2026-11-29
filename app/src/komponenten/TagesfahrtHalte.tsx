@@ -311,9 +311,11 @@ function LinienName({ name }: { name: string }) {
   const teile = name.split(/\s+-\s+/)
   if (teile.length < 2) return <>{name}</>
   return (
-    // B immer unter A (seit 2026-11-29, Michael: «B immer unter A. Sieht aufgeräumter aus»); Teile dazwischen in der Zeile von A
+    // B immer unter A (seit 2026-11-29, Michael: «B immer unter A. Sieht aufgeräumter aus»); Teile dazwischen klein als «über …»
     <span className="grid gap-1">
-      <span className="flex items-center gap-2"><Marke t="A" /><span>{[teile[0], ...teile.slice(1, -1)].join(' – ')}</span></span>
+      <span className="flex items-center gap-2"><Marke t="A" /><span>{teile[0]}</span></span>
+      {/* ein Ort unterwegs klein dazwischen, sonst sah er wie ein Doppelname aus (Michael, 2026-11-29: «Wiso bei A immer zwei Namen?») */}
+      {teile.length > 2 && <span className="pl-[30px] text-sm font-normal opacity-75">über {teile.slice(1, -1).join(', ')}</span>}
       <span className="flex items-center gap-2"><Marke t="B" /><span>{teile[teile.length - 1]}</span></span>
     </span>
   )
