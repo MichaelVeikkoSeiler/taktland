@@ -15,6 +15,8 @@ const FENSTER_S = 12
 const VOR_M = 80
 /** so lange ist ein Feld nach einem Tipp daneben gesperrt (gewählt) */
 const SPERRE_S = 10
+/** Rest des Wegs für eine Karte 2 × 2 und 3 × 3, darüber 4 × 4 (gewählt) */
+const KURZ_KM = 20, LANG_KM = 70
 /** Endungen von Bahnhofsnamen, die zu einem Feld werden können (gewählt) */
 const ENDUNGEN = ['wil', 'dorf', 'bach', 'berg', 'ingen', 'hausen', 'au', 'egg', 'stein', 'see']
 
@@ -98,16 +100,23 @@ export function FahrtBingo({ fahrweg, sJetzt, name }: { fahrweg: Fahrweg; sJetzt
     for (const e of ereignisse) if (sJetzt > e.s1 && !vorbei.current.has(e.id)) vorbei.current.set(e.id, Date.now())
   }, [sJetzt, ereignisse])
 
+  /**
+   * Die Grösse der Karte nach dem Rest des Wegs (Michael, 2026-11-29: «Je nach Länge, Dauer und oder Komplexität kann es mehr oder weniger
+   * Kontaktpunkte haben»): unter KURZ_KM 2 × 2, unter LANG_KM 3 × 3, sonst 4 × 4, und nur so gross, wie es Felder gibt; je Art höchstens
+   * so oft, wie sie vorne vorkommt, und höchstens dreimal (gewählt)
+   */
   const neueKarte = () => {
     const ab = (sJetzt ?? 0) + 200
     const zahl = new Map<string, number>()
     for (const e of ereignisse) if (e.s0 > ab) for (const a of e.arten) zahl.set(a, (zahl.get(a) ?? 0) + 1)
+    const restKm = (Math.max(0, ...ereignisse.map((e) => e.s1)) - ab) / 1000
     const arten = mischen([...zahl.keys()])
-    const felder: string[] = arten.slice(0, 9)
-    // reicht es nicht für neun, doppelt, wo es mehrere gibt
-    for (const a of mischen(arten)) if (felder.length < 9 && (zahl.get(a) ?? 0) >= 2) felder.push(a)
-    const n = felder.length >= 9 ? 3 : felder.length >= 4 ? 2 : 0
-    if (!n) { setKarte({ felder: [], n: 0 }); return }
+    const felder: string[] = []
+    for (let mal = 1; mal <= 3; mal++) for (const a of arten) if ((zahl.get(a) ?? 0) >= mal) felder.push(a)
+    const gewuenscht = restKm < KURZ_KM ? 2 : restKm < LANG_KM ? 3 : 4
+    let n = gewuenscht
+    while (n >= 2 && felder.length < n * n) n--
+    if (n < 2) { setKarte({ felder: [], n: 0 }); return }
     const f = mischen(felder.slice(0, n * n)).map((a) => ({ art: a, text: texte.get(a) ?? a }))
     setKarte({ felder: f, n }); setErledigt(f.map(() => false)); setGesperrt(f.map(() => 0)); setVerbraucht(new Set()); setFehler(0); setBingos(0)
   }
@@ -162,12 +171,12 @@ export function FahrtBingo({ fahrweg, sJetzt, name }: { fahrweg: Fahrweg; sJetzt
       {karte && karte.n === 0 && <p className="mt-2 text-sm">Auf dem Rest dieses Wegs liegt zu wenig für eine Karte.</p>}
       {karte && karte.n > 0 && (
         <>
-          <div className={`mt-2 grid gap-1.5 ${karte.n === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}>
+          <div className={`mt-2 grid gap-1.5 ${karte.n === 4 ? 'grid-cols-4' : karte.n === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}>
             {karte.felder.map((f, i) => {
               const zu = gesperrt[i] > jetzt, weg = verpasst(i)
               return (
                 <button key={i} type="button" onClick={() => tippen(i)} disabled={erledigt[i] || weg}
-                        className={`relative flex min-h-16 items-center justify-center whitespace-pre-line rounded-lg px-1.5 text-center text-[13px] font-bold leading-tight transition-colors
+                        className={`relative flex min-h-16 items-center justify-center whitespace-pre-line rounded-lg px-1 text-center ${karte.n === 4 ? 'text-[11px]' : 'text-[13px]'} font-bold leading-tight transition-colors
                           ${erledigt[i] ? 'bg-[#2e7d32] text-white' : weg ? 'bg-sbb-cloud text-sbb-metal line-through dark:bg-sbb-iron' : zu ? 'bg-sbb-cloud text-sbb-metal dark:bg-sbb-iron' : 'bg-white dark:bg-sbb-midnight'}
                           ${blitz?.i === i ? (blitz.gut ? 'scale-105' : 'animate-pulse ring-2 ring-sbb-red') : ''}`}>
                   {erledigt[i] && <span aria-hidden="true" className="absolute right-1 top-0.5 text-xs">✓</span>}
