@@ -8,6 +8,7 @@ import puzzleDunkel from '../assets/auftakt-puzzle-dunkel.webp'
 import puzzleHell from '../assets/auftakt-puzzle-hell.webp'
 import tagesfahrtHell from '../assets/auftakt-tagesfahrt-hell.webp'
 import tagesfahrtDunkel from '../assets/auftakt-tagesfahrt-dunkel.webp'
+import quartettHell from '../assets/auftakt-quartett-hell.webp'
 import reisedauerDunkel from '../assets/auftakt-reisedauer-dunkel.webp'
 import reisedauerHell from '../assets/auftakt-reisedauer-hell.webp'
 import duellDunkel from '../assets/auftakt-duell-dunkel.webp'
@@ -100,7 +101,7 @@ let letzteObjekte = OBJEKTE[0]
 
 /** Auftaktbilder je Bereich, dazu eines für die Anleitung. Ein Bereich ohne
  *  Eintrag erscheint ohne Bild. */
-const BILDER: Partial<Record<Bereich | 'anleitung' | 'start' | 'fahrt' | 'probefahren' | 'tagesfahrt', AuftaktBild>> = {
+const BILDER: Partial<Record<Bereich | 'anleitung' | 'start' | 'fahrt' | 'probefahren' | 'tagesfahrt' | 'quartett', AuftaktBild>> = {
   start: {
     hell: startHell, dunkel: startDunkel, breite: 1344, hoehe: 664,
     alt: 'Illustration: Ein Mann wartet am Perron, davor ein Bahnübergang und ein Tunnel, dahinter ein Zug auf einem Viadukt über einem See.',
@@ -162,6 +163,11 @@ const BILDER: Partial<Record<Bereich | 'anleitung' | 'start' | 'fahrt' | 'probef
   },
   // Michael, 2026-11-15: «Bilder auch oben auf den Spielseiten zeigen», dieselben wie auf den Kacheln
   // seit 2026-11-29 Michaels Bilder der Tagesfahrt (Morgen am Bahndamm mit Rätselheft; Nacht mit Laterne)
+  // Michael, 2026-11-29 (Bild aus ChatGPT); die Nacht fehlt noch, bis dahin dasselbe Bild
+  quartett: {
+    hell: quartettHell, dunkel: quartettHell, breite: 1344, hoehe: 756,
+    alt: 'Illustration: Zwei Personen spielen in einem Bahnhofscafé Quartett mit karminroten Karten, auf dem Tisch zwei aufgedeckte Karten mit Zahlen, draussen ein Zug am Perron.',
+  },
   tagesfahrt: {
     hell: tagesfahrtHell, dunkel: tagesfahrtDunkel, breite: 1536, hoehe: 1024,
     alt: 'Illustration: Auf einem Holztisch ein Rätselheft mit Bleistift, dahinter fährt ein rot-weisser Zug an vier kleinen Tafeln vorbei, ein See und Berge.',
@@ -229,6 +235,7 @@ export function Kopf({ aktiv, startseite, anleitung = false, fahrt = null }: {
     // die Übersicht seit 2026-11-27 mit dem Bild von Probefahren (Michael: «Ja das von Probefahren»; das der Modellbahn zeigt die VR-Brille wie die Virtuelle Schweiz)
     // die Tagesfahrt gehört zum Reiter Spiele, hat aber ihr eigenes Bild (2026-11-29)
     : aktiv === 'spiele' && window.location.hash.startsWith('#/tagesfahrt') ? BILDER.tagesfahrt
+    : aktiv === 'spiele' && window.location.hash.startsWith('#/quartett') ? BILDER.quartett
     : aktiv === 'spiele' ? BILDER.probefahren
     : aktiv === 'schweiz11' ? BILDER.spiele
     // das Bilderpuzzle vorerst mit dem Bild der Startseite, bis es ein eigenes gibt (2026-11-21)
