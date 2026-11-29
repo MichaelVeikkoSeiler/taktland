@@ -1,4 +1,4 @@
-import { type PointerEvent as Zeiger, type ReactNode, useCallback, useEffect, useMemo, useState } from 'react'
+import { type PointerEvent as Zeiger, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { antwortTon, knopfTon } from '../audio'
 import {
   bestwert, bestwertFesthalten, DAUER_HINWEIS_ABZUG, dauerPunkte, type DauerRunde, dauerZiehen, mitZwischenhalt, PUZZLE_HALTE, PUZZLE_KARTE_ABZUG, PUZZLE_PUNKTE_JE_HALT, puzzlePunkte,
@@ -742,7 +742,7 @@ export function Fahrzeit({ index }: { index: BahnhofIndex | null }) {
   return (
     <div className="px-4 pb-6">
       <Kopf titel="Reisedauer" best={bestwert('dauer')}
-            text="Wie viele Minuten braucht der Zug laut Fahrplan von der Abfahrt im einen Bahnhof bis zur Ankunft im anderen? Stell den Regler ein. Fünf Runden, je bis 100 Punkte." />
+            text="Wie viele Minuten braucht der Zug laut Fahrplan von der Abfahrt im einen Bahnhof bis zur Ankunft im anderen? Dreh den Zeiger auf dem Zifferblatt. Fünf Runden, je bis 100 Punkte." />
       {fehler && <div className="mt-4"><Ladefehler was="Der Fahrplan für das Spiel konnte nicht geladen werden." fehler={fehler} /></div>}
       {!fehler && !vorrat && <p className={`mt-4 ${LEISE}`}>Wird geladen …</p>}
       {vorrat && nr < 0 && (
@@ -775,10 +775,7 @@ export function Fahrzeit({ index }: { index: BahnhofIndex | null }) {
             })}
           </div>
           {hinweise > 0 && <DauerKarte runde={runde} hinweise={hinweise} lageVon={lageVon} name={name} />}
-          <p className="mt-4 text-center text-4xl font-bold tabular-nums">{tipp} Min.</p>
-          <input type="range" min={0} max={REGLER_BIS_MIN} step={1} value={tipp} disabled={gewertet} aria-label="Minuten"
-                 onChange={(e) => setTipp(Number(e.target.value))} className="mt-2 w-full accent-sbb-red" />
-          <div className={`flex justify-between ${LEISE}`}><span>0</span><span>{REGLER_BIS_MIN} Min.</span></div>
+          <Zifferblatt wert={tipp} setWert={setTipp} gesperrt={gewertet} echt={gewertet ? runde.min : null} />
           {!gewertet && (
             <button type="button" className={`mt-4 w-full md:w-auto ${ROT}`} onClick={() => {
               const p = Math.round(dauerPunkte(runde.min, tipp) * (1 - DAUER_HINWEIS_ABZUG * hinweisZahl(hinweise)))
@@ -792,7 +789,7 @@ export function Fahrzeit({ index }: { index: BahnhofIndex | null }) {
                 {punkte[nr]} Punkte · laut Fahrplan {runde.min} Minuten: ab {name(runde.f.h[runde.von][0])} {uhr(runde.f.h[runde.von][2])},
                 an {name(runde.f.h[runde.bis][0])} {uhr(runde.f.h[runde.bis][1])}
               </p>
-              <p className={LEISE}>100 Punkte genau getroffen, je Minute daneben weniger, keine mehr ab {2 * toleranz(runde.min) + 1} Minuten daneben{hinweise
+              <p className={LEISE}>100 Punkte genau getroffen, nahe daran nur wenig weniger, keine mehr ab {2 * toleranz(runde.min) + 1} Minuten daneben{hinweise
                 ? `; ${hinweisZahl(hinweise)} ${hinweisZahl(hinweise) === 1 ? 'Hinweis' : 'Hinweise'}, −${Math.round(DAUER_HINWEIS_ABZUG * 100 * hinweisZahl(hinweise))} %` : ''}.</p>
               <p className={`mt-2 ${LEISE}`}>Alle Halte dieser Fahrt laut Fahrplan:</p>
               <HalteListe f={runde.f} namen={namen} hervor={new Set([runde.von, runde.bis])} />
@@ -808,6 +805,90 @@ export function Fahrzeit({ index }: { index: BahnhofIndex | null }) {
         <Ende summe={summe} hoechst={RUNDEN * 100} neu={neu} nochmals={() => { setNr(0); setPunkte([]); setNeu(false); ziehen(new Set()) }} />
       )}
       {vorrat && <Quelle v={vorrat} />}
+    </div>
+  )
+}
+
+/**
+ * Zifferblatt statt Regler (Michael, 2026-11-29: «wäre toll wenn man die Dauer mit einem Zifferblatt schätzen könnte. Bei über 60min wird das
+ * ästhetisch ansprechend dargestellt»): ein Zeiger über 60 Minuten, Drehen im Kreis zählt weiter, bis REGLER_BIS_MIN; jede volle Stunde ein
+ * Ring innen, der laufende Bogen aussen in Karmin; in der Mitte «1 h 13 Min.». Nach dem Prüfen der Fahrplan als grüner Zeiger. Gestalt gewählt.
+ */
+function Zifferblatt({ wert, setWert, gesperrt, echt }: { wert: number; setWert: (n: number) => void; gesperrt: boolean; echt: number | null }) {
+  const ref = useRef<SVGSVGElement | null>(null)
+  const zieht = useRef(false)
+  const C = 120, R = 100
+  const winkel = (m: number) => ((m % 60) / 60) * 2 * Math.PI
+  const punkt = (m: number, r: number): [number, number] => [C + r * Math.sin(winkel(m)), C - r * Math.cos(winkel(m))]
+  const setzen = (e: { clientX: number; clientY: number }, ziehen = false) => {
+    const b = ref.current?.getBoundingClientRect()
+    if (!b) return
+    const x = (e.clientX - b.left) / b.width * 240 - C, y = (e.clientY - b.top) / b.height * 240 - C
+    let a = Math.atan2(x, -y); if (a < 0) a += 2 * Math.PI
+    const imKreis = Math.round(a / (2 * Math.PI) * 60) % 60
+    // die Runde, die dem jetzigen Wert am nächsten liegt: so zählt Weiterdrehen über 60 hinaus
+    let best = wert, abst = Infinity
+    for (let h = 0; h <= REGLER_BIS_MIN / 60; h++) {
+      const m = h * 60 + imKreis
+      if (m > REGLER_BIS_MIN) continue
+      if (Math.abs(m - wert) < abst) { abst = Math.abs(m - wert); best = m }
+    }
+    // beim Ziehen kein Sprung über den halben Kreis (sonst sprang es von 0 rückwärts auf 59)
+    if (best !== wert && (!ziehen || abst <= 30)) setWert(best)
+  }
+  const taste = (e: React.KeyboardEvent) => {
+    const d = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, PageUp: 10, PageDown: -10 }[e.key]
+    if (d === undefined || gesperrt) return
+    e.preventDefault(); setWert(Math.max(0, Math.min(REGLER_BIS_MIN, wert + d)))
+  }
+  const stunden = Math.floor(wert / 60), rest = wert % 60
+  const bogen = (m: number, r: number) => {
+    if (m <= 0) return ''
+    if (m >= 60) return `M${C} ${C - r}A${r} ${r} 0 1 1 ${C - 0.01} ${C - r}`
+    const [x, y] = punkt(m, r)
+    return `M${C} ${C - r}A${r} ${r} 0 ${m > 30 ? 1 : 0} 1 ${x} ${y}`
+  }
+  const [zx, zy] = punkt(wert, R - 18)
+  const ex = echt !== null ? punkt(echt, R - 18) : null
+  return (
+    <div className="mx-auto mt-4 max-w-[19rem]">
+      <svg ref={ref} viewBox="0 0 240 240" role="slider" tabIndex={gesperrt ? -1 : 0} aria-label="Reisedauer in Minuten"
+           aria-valuemin={0} aria-valuemax={REGLER_BIS_MIN} aria-valuenow={wert} aria-valuetext={`${wert} Minuten`} onKeyDown={taste}
+           onPointerDown={(e) => { if (gesperrt) return; zieht.current = true; e.currentTarget.setPointerCapture(e.pointerId); setzen(e) }}
+           onPointerMove={(e) => { if (zieht.current) setzen(e, true) }} onPointerUp={() => { zieht.current = false }} onPointerCancel={() => { zieht.current = false }}
+           className={`w-full select-none outline-none focus-visible:ring-2 focus-visible:ring-sbb-red rounded-full ${gesperrt ? '' : 'cursor-pointer touch-none'}`}>
+        <circle cx={C} cy={C} r={R + 14} className="fill-sbb-milk dark:fill-sbb-charcoal" />
+        {/* volle Stunden als Ringe innen */}
+        {Array.from({ length: stunden }, (_, h) => (
+          <circle key={h} cx={C} cy={C} r={R - 30 - h * 8} fill="none" strokeWidth="5" className="stroke-sbb-red" opacity={0.35 + 0.25 * h} />
+        ))}
+        {/* die laufende Stunde aussen */}
+        <circle cx={C} cy={C} r={R} fill="none" strokeWidth="8" className="stroke-sbb-cloud dark:stroke-sbb-iron" />
+        <path d={bogen(rest, R)} fill="none" strokeWidth="8" strokeLinecap="round" className="stroke-sbb-red" />
+        {Array.from({ length: 60 }, (_, m) => {
+          const [x1, y1] = punkt(m, R - (m % 5 === 0 ? 12 : 8)), [x2, y2] = punkt(m, R - 4)
+          return <line key={m} x1={x1} y1={y1} x2={x2} y2={y2} strokeWidth={m % 5 === 0 ? 2 : 1} className="stroke-sbb-metal dark:stroke-sbb-storm" />
+        })}
+        {[0, 15, 30, 45].map((m) => { const [x, y] = punkt(m, R - 21); return <text key={m} x={x} y={y + 4} fontSize="11" textAnchor="middle" className="fill-sbb-metal dark:fill-sbb-storm">{m}</text> })}
+        {ex && <line x1={C} y1={C} x2={ex[0]} y2={ex[1]} strokeWidth="4" strokeLinecap="round" stroke="#2e7d32" />}
+        <line x1={C} y1={C} x2={zx} y2={zy} strokeWidth="4" strokeLinecap="round" className="stroke-sbb-charcoal dark:stroke-sbb-white" />
+        <circle cx={zx} cy={zy} r="9" className="fill-sbb-red" />
+        <circle cx={C} cy={C} r="5" className="fill-sbb-charcoal dark:fill-sbb-white" />
+        <text x={C} y={C + 26} fontSize="22" fontWeight="bold" textAnchor="middle" className="fill-sbb-black tabular-nums dark:fill-sbb-white">
+          {stunden ? `${stunden} h ${String(rest).padStart(2, '0')}` : `${rest} Min.`}
+        </text>
+        {stunden > 0 && <text x={C} y={C + 40} fontSize="11" textAnchor="middle" className="fill-sbb-metal dark:fill-sbb-storm">{wert} Minuten</text>}
+      </svg>
+      {!gesperrt && (
+        <div className="mt-2 flex items-center justify-center gap-3">
+          <button type="button" aria-label="Eine Minute weniger" onClick={() => setWert(Math.max(0, wert - 1))}
+                  className="size-11 rounded-full border border-sbb-cloud bg-white text-xl font-bold dark:border-sbb-iron dark:bg-sbb-midnight">−</button>
+          <span className="text-sm text-sbb-metal dark:text-sbb-storm">Zeiger drehen, auch mehrmals rundum</span>
+          <button type="button" aria-label="Eine Minute mehr" onClick={() => setWert(Math.min(REGLER_BIS_MIN, wert + 1))}
+                  className="size-11 rounded-full border border-sbb-cloud bg-white text-xl font-bold dark:border-sbb-iron dark:bg-sbb-midnight">+</button>
+        </div>
+      )}
+      {echt !== null && <p className="mt-1 text-center text-sm text-sbb-metal dark:text-sbb-storm">Grün der Fahrplan: {echt} Minuten</p>}
     </div>
   )
 }

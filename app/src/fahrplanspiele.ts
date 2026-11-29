@@ -26,7 +26,8 @@ export const REGLER_BIS_MIN = 180
  *  Michael: «Etwas mehr Toleranz beim Spiel Reisedauer»), so wertet
  *  der Regler höchstens 44 Minuten, weniger als ein Viertel seiner Spanne (CLAUDE.md, Regel 9; gewählt) */
 export function toleranz(min: number): number {
-  return Math.min(11, Math.max(3, Math.round(min * 0.12)))
+  // seit 2026-11-29 18 % und mindestens 4 (vorher 12 % und 3; Michael: «Die Reisedauer ist etwas zu streng»); höchstens 11 bleibt (Regel 9)
+  return Math.min(11, Math.max(4, Math.round(min * 0.18)))
 }
 
 export async function vorratLaden(): Promise<SpielVorrat> {
@@ -102,9 +103,11 @@ export function dauerZiehen(v: SpielVorrat, hatName: (uic: number) => boolean, s
 /** jeder Hinweis in «Reisedauer» (Karte, Zwischenhalte, seit 2026-11-22 Massstab und Strecke) nimmt 15 % der Punkte (Michael, 2026-11-18: «Hinweis 1: -15% Hinweis 2 -15%») */
 export const DAUER_HINWEIS_ABZUG = 0.15
 
+/** nahe am Ziel nimmt es langsamer ab, weiter weg schneller (Hoch 1,5, seit 2026-11-29, gewählt; Michael: «etwas zu streng») */
+export const DAUER_KURVE = 1.5
 export function dauerPunkte(min: number, tipp: number): number {
   const d = Math.abs(tipp - min), null_ab = 2 * toleranz(min) + 1
-  return Math.max(0, Math.round(100 * (1 - d / null_ab)))
+  return Math.max(0, Math.round(100 * (1 - Math.min(1, d / null_ab) ** DAUER_KURVE)))
 }
 
 const BEST = { puzzle: 'taktland.fahrplanpuzzle.best', dauer: 'taktland.fahrzeit.best' } as const

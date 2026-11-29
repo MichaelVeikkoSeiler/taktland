@@ -99,7 +99,7 @@ export function Anleitung({ index }: { index: BahnhofIndex | null }) {
         <Spiel titel="Reisedauer">
           <li>
             Fünf Runden: Wie viele Minuten braucht ein Zug laut Fahrplan von der Abfahrt im einen Bahnhof bis zur Ankunft im anderen? Der
-            Regler geht bis 180 Minuten. Genau getroffen gibt 100 Punkte, jede Minute daneben gleichmässig weniger, keine mehr ab gut 24 % der Fahrzeit daneben (mindestens 7, höchstens 23 Minuten).
+            Zeiger auf dem Zifferblatt geht bis 3 Stunden, jede volle Stunde wird ein Ring. Genau getroffen gibt 100 Punkte, knapp daneben nur wenig weniger, keine mehr ab gut einem Drittel der Fahrzeit daneben (mindestens 9, höchstens 23 Minuten).
           </li>
           <li>
             Zwei Hinweise helfen, jeder kostet 15 % der Punkte der Runde: zuerst eine Karte mit den beiden Bahnhöfen, dann dazu die Halte
