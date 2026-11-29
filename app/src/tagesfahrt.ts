@@ -224,7 +224,8 @@ export const tippPunkte = (falsch: number) => TIPP_PUNKTE[Math.min(falsch, TIPP_
 /** Zeichen fürs Teilen (gewählt): 🟢 ab 80 Punkten, 🟡 ab 30, sonst 🔴; seit 2026-11-29 Punkte statt Quadrate (Michael: «Statt quadrate lieber Punkte und nicht so leuchtend») */
 export const zeichen = (p: number) => (p >= 80 ? '🟢' : p >= 30 ? '🟡' : '🔴')
 /** in der App als gezeichneter Punkt, gedämpft statt der leuchtenden Zeichen (Farben gewählt) */
-export const punktFarbe = (p: number) => (p >= 80 ? '#5b8f66' : p >= 30 ? '#c4a24c' : '#b85a50')
+/** unter 30 Punkten grau statt rot (seit 2026-11-29: Rot ist die Akzentfarbe, nicht «falsch»; gewählt) */
+export const punktFarbe = (p: number) => (p >= 80 ? '#5b8f66' : p >= 30 ? '#c4a24c' : '#9a9a9a')
 
 export function teilenText(tag: string, punkte: number[]): string {
   const summe = punkte.reduce((a, b) => a + b, 0)

@@ -38,7 +38,8 @@ function Fahrtband({ halt, punkte }: { halt: number; punkte: Array<number | null
   const B = 350, x0 = 28, schritt = 84
   const xHalt = (i: number) => x0 + i * schritt
   const xZiel = B - 14
-  const zugX = halt < HALTE ? xHalt(halt) : xZiel
+  // am Ziel hält der Zug kurz vor dem Strich, sonst ragte er über den Rand (seit 2026-11-29)
+  const zugX = halt < HALTE ? xHalt(halt) : xZiel - 21
   const weich = wenigBewegung() ? undefined : `transform ${BAND_FAHRT_MS}ms cubic-bezier(.45,0,.3,1)`
   return (
     <svg viewBox={`0 -4 ${B} 78`} className="mt-4 w-full max-w-xl" role="img"
@@ -156,7 +157,7 @@ export function Tagesfahrt({ index }: { index: BahnhofIndex | null }) {
   const neuWuerfeln = () => { setProbe(probeNeu(tag)); setSpeicher(lesen()); window.scrollTo({ top: 0 }) }
   return (
     <div className="px-4 py-6">
-      <Kopf tag={tag} />
+      <Kopf tag={tag} kurz={lauf.halt > 0 || lauf.punkte[0] !== null || lauf.wort.plaetze.some((k) => k >= 0)} />
       <Fahrtband halt={lauf.halt} punkte={lauf.punkte} />
       <div className="mt-2" key={probe}>
         {lauf.halt === 0 && (
@@ -178,7 +179,7 @@ export function Tagesfahrt({ index }: { index: BahnhofIndex | null }) {
                         falschTippen={(nr) => aendern((l) => ({ ...l, strecke: { ...l.strecke, falsch: [...l.strecke.falsch, nr] } }))}
                         loesen={(p) => loesen(3)(p, (l) => ({ ...l, strecke: { ...l.strecke, fertig: true } }))} />
         )}
-        {lauf.halt >= HALTE && <Ende auf={auf} punkte={lauf.punkte.map((p) => p ?? 0)} tage={speicher.tage} tag={tag} neu={nichtGezaehlt() ? neuWuerfeln : undefined} />}
+        {lauf.halt >= HALTE && <Ende auf={auf} punkte={lauf.punkte.map((p) => p ?? 0)} tage={speicher.tage} tag={tag} aufgegeben={lauf.wort.aufgegeben} neu={nichtGezaehlt() ? neuWuerfeln : undefined} />}
       </div>
       {nichtGezaehlt() && lauf.halt < HALTE && (
         <button type="button" className={`mt-8 ${WEISS}`} onClick={neuWuerfeln}>
@@ -193,14 +194,17 @@ export function Tagesfahrt({ index }: { index: BahnhofIndex | null }) {
   )
 }
 
-function Kopf({ tag }: { tag: string }) {
+/** der Satz zum Spiel nur vor dem ersten Halt, danach nur das Datum (seit 2026-11-29: er schob die Rätsel nach unten) */
+function Kopf({ tag, kurz = false }: { tag: string; kurz?: boolean }) {
   return (
     <>
       <Zurueck onClick={() => { window.location.hash = '#/' }} text="Startseite" />
       <h1 className="mt-4 text-2xl font-bold tracking-tight">Tagesfahrt</h1>
-      <p className="mt-1 leading-relaxed">
-        {datumText(tag)}: Jeden Tag eine neue Fahrt über vier Halte, für alle dieselbe. An jedem Halt ein Rätsel, je bis 100 Punkte.
-      </p>
+      {kurz ? <p className={`mt-1 ${LEISE}`}>{datumText(tag)}</p> : (
+        <p className="mt-1 leading-relaxed">
+          {datumText(tag)}: Jeden Tag eine neue Fahrt über vier Halte, für alle dieselbe. An jedem Halt ein Rätsel, je bis 100 Punkte.
+        </p>
+      )}
     </>
   )
 }
@@ -224,7 +228,7 @@ function TeilenKnopf({ text }: { text: string }) {
   return <button type="button" onClick={() => void teilen()} className={ROT}>{kopiert ? 'Kopiert' : 'Teilen'}</button>
 }
 
-function Ende({ auf, punkte, tage, tag, neu }: { auf: Aufgaben; punkte: number[]; tage: Record<string, number[]>; tag: string; neu?: () => void }) {
+function Ende({ auf, punkte, tage, tag, aufgegeben, neu }: { auf: Aufgaben; punkte: number[]; tage: Record<string, number[]>; tag: string; aufgegeben: boolean; neu?: () => void }) {
   const gesamt = summe(punkte)
   const best = bestwert(tage)
   const tageInFolge = serie(tage, tag)
@@ -232,31 +236,34 @@ function Ende({ auf, punkte, tage, tag, neu }: { auf: Aufgaben; punkte: number[]
   const link = 'font-medium underline underline-offset-2'
   return (
     <div className="mt-4">
-      <h2 className="text-xl font-bold">Am Ziel</h2>
-      <ol className="mt-3 space-y-1">
+      {/* eine Liste statt Punkte, Summe und Lösungen getrennt (seit 2026-11-29): je Halt Lösung und Punkte */}
+      <h2 className="text-xl font-bold">Deine Fahrt</h2>
+      <ol className="mt-3 divide-y divide-sbb-cloud dark:divide-sbb-iron">
         {HALT_NAMEN.map((n, i) => (
-          <li key={n} className="flex items-center gap-2">
+          <li key={n} className="flex items-center gap-3 py-2.5">
             <Punkt p={punkte[i]} />
-            <span className="w-24">{n}</span>
-            <span className="tabular-nums font-medium">{punkte[i]} Punkte</span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-medium">{n}</span>
+              <span className="block text-sm text-sbb-metal dark:text-sbb-storm">
+                {i === 0 && <><a className={link} href={`#/bahnhof/${auf.a.id}`}>{auf.a.name}</a></>}
+                {i === 1 && <><a className={link} href={`#/bahnhof/${auf.a.id}`}>{auf.a.name}</a>, {Math.round(auf.a.hoehe).toLocaleString('de-CH')} m ü. M.</>}
+                {i === 2 && <a className={link} href={`#/bahnhof/${auf.b.id}`}>{auf.b.name}</a>}
+                {i === 3 && <a className={link} href={`#/linie/${auf.linie.nr}`}>Linie {auf.linie.nr}, {auf.linie.name}</a>}
+              </span>
+            </span>
+            <span className="flex-none text-right tabular-nums font-bold">{i === 0 && aufgegeben ? <span className="font-normal text-sbb-metal dark:text-sbb-storm">aufgegeben</span> : punkte[i]}</span>
           </li>
         ))}
       </ol>
-      <p className="mt-4 text-4xl font-bold">{gesamt} <span className="text-xl font-normal">von {GESAMT}</span></p>
+      <p className="mt-4 text-4xl font-bold">{gesamt} <span className="text-xl font-normal">von {GESAMT} Punkten</span></p>
       <p className={`mt-1 ${LEISE}`}>
         {tageInFolge === 1 ? '1 Tag' : `${tageInFolge} Tage`} in Folge gespielt{best !== null ? ` · Bestwert ${best} Punkte` : ''}
       </p>
       <pre className="mt-4 max-w-md whitespace-pre-wrap rounded-lg bg-sbb-milk p-3 font-sans text-sm dark:bg-sbb-charcoal">{text}</pre>
       <div className="mt-3"><TeilenKnopf text={text} /></div>
       <p className="mt-6 font-bold">Morgen gibt es eine neue Fahrt.</p>
-      {/* nur auf den eigenen Geräten, zum Testen (Michael, 2026-11-29: «einen Button am Ende der Fahrt … wo ich die Aufgaben zurücksetzen kann») */}
-      {neu && <button type="button" onClick={neu} className={`mt-3 ${ROT}`}>Aufgaben zurücksetzen, neue Bahnhöfe</button>}
-      <h3 className="mt-6 font-bold">Die Lösungen von heute</h3>
-      <ul className="mt-2 space-y-1">
-        <li>Wortzug und Höhe: <a className={link} href={`#/bahnhof/${auf.a.id}`}>{auf.a.name}</a>, {Math.round(auf.a.hoehe).toLocaleString('de-CH')} m ü. M.</li>
-        <li>Karte: <a className={link} href={`#/bahnhof/${auf.b.id}`}>{auf.b.name}</a></li>
-        <li>Strecke: <a className={link} href={`#/linie/${auf.linie.nr}`}>Linie {auf.linie.nr}, {auf.linie.name}</a></li>
-      </ul>
+      {/* nur auf den eigenen Geräten, zum Testen (Michael, 2026-11-29: «einen Button am Ende der Fahrt … wo ich die Aufgaben zurücksetzen kann»); weiss, nicht gleich wichtig wie Teilen */}
+      {neu && <button type="button" onClick={neu} className={`mt-8 ${WEISS}`}>Aufgaben zurücksetzen, neue Bahnhöfe</button>}
     </div>
   )
 }
