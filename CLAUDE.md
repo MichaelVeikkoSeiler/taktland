@@ -1825,6 +1825,11 @@ Mitfahren zum Hören seit 2026-11-29 (Michael: «Mitfahren zum Hören näher erk
              wach, wo der Browser es kann; nichts wird gesendet; in der Anleitung («Fahren»); im Browser hier mit einer Probefahrt Bern–Olten und einer
              nachgebildeten Sprachausgabe geprüft, nicht auf einem Handy gehört; eine App für den Store bewusst noch nicht (Kosten, Prüfung durch Apple und Google)
 
+Bilderpuzzle mit 20 weiteren Illustrationen seit 2026-11-29 (Michael: «Hier neue Bilder Puzzle Bilder», mit seinem ChatGPT-Abo wie die übrigen): app/src/assets/bilderpuzzle/*.webp
+             (aus PNG 1536 × 1024 und 1254 × 1254, Qualität 80, zusammen 2,2 MB), nur fürs Puzzle, nach den Auftaktbildern, Titel nur für Bildschirmleser (PUZZLE_NAMEN in
+             bilderpuzzle.ts: Weichen im Schnee, Reinigung am Perron, Betriebszentrale, Werkstatt, Führerstand, Fahrleitung, Viadukt, Güterzug …); ein neues Bild in diesem Ordner
+             kommt von selbst dazu
+
 ## Offen: Rückmeldung zur Oberfläche (2026-11-27)
 
 Michael: «Alles merken aber schlag mir nochmals die dringendsten Sachen vor». Noch nicht gebaut, angeschaut im Browser hier (Handy Pixel 7, iPad hoch und quer,

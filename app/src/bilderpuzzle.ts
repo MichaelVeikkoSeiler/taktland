@@ -34,6 +34,23 @@ export const BILDER: PuzzleBild[] = Object.entries(DATEIEN)
   .sort((a, b) => ((REIHE.indexOf(a.bereich) + 1 || 99) - (REIHE.indexOf(b.bereich) + 1 || 99)) || Number(a.nacht) - Number(b.nacht))
   .map(({ id, url, titel }) => ({ id, url, titel }))
 
+// weitere Illustrationen von Michael nur fürs Puzzle (2026-11-29: «Hier neue Bilder Puzzle Bilder», mit seinem ChatGPT-Abo), nach den Auftaktbildern
+const PUZZLE_DATEIEN = import.meta.glob<string>('./assets/bilderpuzzle/*.webp', { eager: true, import: 'default' })
+const PUZZLE_NAMEN: Record<string, string> = {
+  'weichen-im-schnee': 'Weichen im Schnee', 'reinigung-am-perron': 'Reinigung am Perron', reinigungswagen: 'Mit dem Reinigungswagen',
+  schaltkasten: 'Am Schaltkasten', buero: 'Im Büro', 'gleis-4-am-abend': 'Gleis 4 am Abend', 'arbeit-am-signal': 'Arbeit am Signal',
+  infoschalter: 'Am Infoschalter', 'reinigung-im-zug': 'Reinigung im Zug', betriebszentrale: 'In der Betriebszentrale',
+  'viadukt-im-winter': 'Viadukt im Winter', werkstatt: 'In der Werkstatt', 'fuehrerstand-im-schnee': 'Führerstand im Schnee',
+  fahrleitung: 'An der Fahrleitung', 'gueterzug-im-herbst': 'Güterzug im Herbst', 'signal-in-der-winternacht': 'Signal in der Winternacht',
+  'betriebszentrale-nacht': 'Betriebszentrale bei Nacht', 'fuehrerstand-am-see': 'Führerstand am See',
+  'kontrolle-in-der-werkstatt': 'Kontrolle in der Werkstatt', 'abfahrt-am-abend': 'Abfahrt am Abend',
+}
+const PUZZLE_REIHE = Object.keys(PUZZLE_NAMEN)
+BILDER.push(...Object.entries(PUZZLE_DATEIEN)
+  .map(([pfad, url]) => { const name = pfad.replace(/^.*\//, '').replace(/\.webp$/, ''); return { id: `bild-${name}`, url, titel: PUZZLE_NAMEN[name] ?? name, name } })
+  .sort((a, b) => (PUZZLE_REIHE.indexOf(a.name) + 1 || 99) - (PUZZLE_REIHE.indexOf(b.name) + 1 || 99))
+  .map(({ id, url, titel }) => ({ id, url, titel })))
+
 /* ---------------- Eigene Bilder: nur auf diesem Gerät ---------------- */
 
 const mitFrist = <T,>(p: Promise<T>, ms: number) =>
