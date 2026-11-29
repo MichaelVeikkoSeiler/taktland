@@ -775,7 +775,11 @@ export function Fahrzeit({ index }: { index: BahnhofIndex | null }) {
             })}
           </div>
           {hinweise > 0 && <DauerKarte runde={runde} hinweise={hinweise} lageVon={lageVon} name={name} />}
-          <Zifferblatt wert={tipp} setWert={setTipp} gesperrt={gewertet} echt={gewertet ? runde.min : null} />
+          <Zifferblatt wert={tipp} setWert={setTipp} gesperrt={gewertet} echt={gewertet ? runde.min : null}
+                       halte={gewertet ? runde.f.h.slice(runde.von + 1, runde.bis).flatMap(([u, an, ab]) => {
+                         const t = an ?? ab, t0 = runde.f.h[runde.von][2]
+                         return t !== null && t0 !== null ? [{ min: t - t0, name: name(u) }] : []
+                       }) : []} />
           {!gewertet && (
             <button type="button" className={`mt-4 w-full md:w-auto ${ROT}`} onClick={() => {
               const p = Math.round(dauerPunkte(runde.min, tipp) * (1 - DAUER_HINWEIS_ABZUG * hinweisZahl(hinweise)))
@@ -814,7 +818,11 @@ export function Fahrzeit({ index }: { index: BahnhofIndex | null }) {
  * ästhetisch ansprechend dargestellt»): ein Zeiger über 60 Minuten, Drehen im Kreis zählt weiter, bis REGLER_BIS_MIN; jede volle Stunde ein
  * Ring innen, der laufende Bogen aussen in Karmin; in der Mitte «1 h 13 Min.». Nach dem Prüfen der Fahrplan als grüner Zeiger. Gestalt gewählt.
  */
-function Zifferblatt({ wert, setWert, gesperrt, echt }: { wert: number; setWert: (n: number) => void; gesperrt: boolean; echt: number | null }) {
+function Zifferblatt({ wert, setWert, gesperrt, echt, halte = [] }: {
+  wert: number; setWert: (n: number) => void; gesperrt: boolean; echt: number | null
+  /** nach dem Prüfen: die Halte dazwischen, Minuten nach der Abfahrt laut Fahrplan (Michael, 2026-11-29: «Bei der Auflösung die Halte klein in der Uhr einblenden») */
+  halte?: Array<{ min: number; name: string }>
+}) {
   const ref = useRef<SVGSVGElement | null>(null)
   const zieht = useRef(false)
   const C = 120, R = 100
@@ -878,6 +886,24 @@ function Zifferblatt({ wert, setWert, gesperrt, echt }: { wert: number; setWert:
           return <path d={`M${C} ${C}L${C} ${C - R + 4}A${R - 4} ${R - 4} 0 ${echt % 60 > 30 ? 1 : 0} 1 ${x} ${y}Z`} fill="#2e7d32" opacity="0.3" />
         })()}
         {ex && <line x1={C} y1={C} x2={ex[0]} y2={ex[1]} strokeWidth="4" strokeLinecap="round" stroke="#2e7d32" />}
+        {/* die Halte als kleine Punkte am Rand, die Namen klein nach innen; Namen nur, wo sie einander nicht berühren (mindestens 2 Minuten auseinander, gewählt) */}
+        {halte.map((h, i) => {
+          const [x, y] = punkt(h.min, R)
+          const zeigen = halte.slice(0, i).every((g) => Math.abs(((g.min - h.min) % 60 + 90) % 60 - 30) >= 2)
+          const a = winkel(h.min) * 180 / Math.PI, links = a > 180
+          const [tx, ty] = punkt(h.min, R - 16)
+          return (
+            <g key={i}>
+              <circle cx={x} cy={y} r="3.6" fill="#2e7d32" stroke="white" strokeWidth="1.2" />
+              {zeigen && (
+                <text x={tx} y={ty} fontSize="7.5" textAnchor={links ? 'start' : 'end'} dominantBaseline="middle"
+                      transform={`rotate(${links ? a + 90 : a - 90} ${tx} ${ty})`} className="fill-sbb-black dark:fill-sbb-white">
+                  {h.name.length > 16 ? h.name.slice(0, 15) + '…' : h.name}
+                </text>
+              )}
+            </g>
+          )
+        })}
         <line x1={C} y1={C} x2={zx} y2={zy} strokeWidth="4" strokeLinecap="round" className="stroke-sbb-charcoal dark:stroke-sbb-white" />
         <circle cx={zx} cy={zy} r="9" className="fill-sbb-red" />
         <circle cx={C} cy={C} r="5" className="fill-sbb-charcoal dark:fill-sbb-white" />
