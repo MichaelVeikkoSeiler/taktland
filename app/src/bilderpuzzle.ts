@@ -43,7 +43,7 @@ const PUZZLE_NAMEN: Record<string, string> = {
   'viadukt-im-winter': 'Viadukt im Winter', werkstatt: 'In der Werkstatt', 'fuehrerstand-im-schnee': 'Führerstand im Schnee',
   fahrleitung: 'An der Fahrleitung', 'gueterzug-im-herbst': 'Güterzug im Herbst', 'signal-in-der-winternacht': 'Signal in der Winternacht',
   'betriebszentrale-nacht': 'Betriebszentrale bei Nacht', 'fuehrerstand-am-see': 'Führerstand am See',
-  'kontrolle-in-der-werkstatt': 'Kontrolle in der Werkstatt', 'abfahrt-am-abend': 'Abfahrt am Abend',
+  'kontrolle-in-der-werkstatt': 'Kontrolle in der Werkstatt', 'abfahrt-am-abend': 'Abfahrt am Abend', 'gleisbau-im-tunnel': 'Gleisbau im Tunnel',
 }
 const PUZZLE_REIHE = Object.keys(PUZZLE_NAMEN)
 BILDER.push(...Object.entries(PUZZLE_DATEIEN)
