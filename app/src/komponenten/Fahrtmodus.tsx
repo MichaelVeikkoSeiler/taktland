@@ -17,6 +17,7 @@ import { Pikto } from './Pikto'
 import { Bahnhof } from './Bahnhof'
 import type { IndexEintrag } from '../typen'
 import { Klappe } from './Klappe'
+import { sprechen, verstummen, VORLESEN_HINWEIS, vorlesenMoeglich, wachHalten } from '../vorlesen'
 
 /** So viele Sekunden vor einem Objekt kann die Meldung kommen; die erste gilt ohne Wahl */
 const VORLAEUFE_S = [20, 10] as const
@@ -80,7 +81,8 @@ const EINSTELLUNG = 'taktland.fahrt.v1'
 
 /** bahnuebergaenge: am Anfang aus, es sind viele (Michael, 2026-10-01) */
 interface Einstellung { tunnel: boolean; bruecken: BrueckenWahl; bahnhoefe: boolean; sehenswert: SehenswertWahl
-                        bahnuebergaenge: boolean; vorlauf: Vorlauf; ton: boolean; angabe: Angabe }
+                        bahnuebergaenge: boolean; vorlauf: Vorlauf; ton: boolean; angabe: Angabe
+                        /** die Meldungen mit der Sprachausgabe vorlesen (seit 2026-11-28, src/vorlesen.ts) */ vorlesen: boolean }
 
 function einstellungLesen(): Einstellung {
   try {
@@ -89,9 +91,9 @@ function einstellungLesen(): Einstellung {
              tunnel: x.tunnel !== false, bahnhoefe: x.bahnhoefe !== false, bahnuebergaenge: x.bahnuebergaenge === true,
              sehenswert: Object.fromEntries(SORTEN.map(([k]) => [k, x.sehenswert?.[k] !== false])) as SehenswertWahl,
              vorlauf: VORLAEUFE_S.includes(x.vorlauf) ? x.vorlauf : VORLAEUFE_S[0], ton: x.ton !== false,
-             angabe: ['zeit', 'distanz', 'beides'].includes(x.angabe) ? x.angabe : 'zeit' }
+             angabe: ['zeit', 'distanz', 'beides'].includes(x.angabe) ? x.angabe : 'zeit', vorlesen: x.vorlesen === true }
   } catch {
-    return { tunnel: true, bruecken: 'groessere', bahnhoefe: true, bahnuebergaenge: false, sehenswert: { gipfel: true, kgs: true, seilbahn: true, flaeche: true }, vorlauf: VORLAEUFE_S[0], ton: true, angabe: 'zeit' }
+    return { tunnel: true, bruecken: 'groessere', bahnhoefe: true, bahnuebergaenge: false, sehenswert: { gipfel: true, kgs: true, seilbahn: true, flaeche: true }, vorlauf: VORLAEUFE_S[0], ton: true, angabe: 'zeit', vorlesen: false }
   }
 }
 
@@ -350,6 +352,27 @@ export function Fahrtmodus({ fahrweg, text, probefahrt, piepen, titel, beenden, 
     const e = { ...einstellung, ...neu }
     setEinstellung(e)
     einstellungMerken(e)
+  }
+
+  // Mitfahren zum Hören: solange vorgelesen wird, bleibt der Bildschirm an (wo der Browser es erlaubt); nach dem Zurückkehren auf die Seite nochmals
+  useEffect(() => {
+    if (!einstellung.vorlesen) { void wachHalten(false); return }
+    void wachHalten(true)
+    const wieder = () => { if (document.visibilityState === 'visible') void wachHalten(true) }
+    document.addEventListener('visibilitychange', wieder)
+    return () => { document.removeEventListener('visibilitychange', wieder); void wachHalten(false); verstummen() }
+  }, [einstellung.vorlesen])
+
+  /** «Wo bin ich?»: zwischen welchen Bahnhöfen des Wegs, wie weit noch bis zum nächsten; nur aus dem Weg und dem Standort */
+  function woBinIch() {
+    if (sJetzt === null) { sprechen('Der Standort ist noch nicht bekannt.', true); return }
+    const bh = fahrweg.objekte.filter((o) => o.art === 'bahnhof').map((o) => ({ s: o.sOrt ?? o.s, name: textVon(o)?.name ?? '' }))
+      .filter((b) => b.name).sort((a, b) => a.s - b.s)
+    const davor = [...bh].reverse().find((b) => b.s <= sJetzt + 50), danach = bh.find((b) => b.s > sJetzt + 50)
+    const satz = davor && danach ? `Zwischen ${davor.name} und ${danach.name}, noch etwa ${streckeGesprochen(danach.s - sJetzt, false)} bis ${danach.name}.`
+      : danach ? `Vor ${danach.name}, noch etwa ${streckeGesprochen(danach.s - sJetzt, false)}.`
+      : davor ? `Nach ${davor.name}, kein weiterer Bahnhof auf diesem Weg.` : 'Auf diesem Weg kennt Taktland keinen Bahnhof.'
+    sprechen(satz, true)
   }
 
   // Ein Standort kommt an: auf den Weg legen, Tempo nachführen
@@ -655,6 +678,7 @@ export function Fahrtmodus({ fahrweg, text, probefahrt, piepen, titel, beenden, 
         // für Bildschirmleser: dieselbe Meldung als Satz, einmal
         const t = textVon(o)
         if (ansage.current && t) {
+          ansage.current.textContent = ''
           const m = bis(o)
           const sek = `In etwa ${sekundenGerundet(echt(e))} ${sekundenGerundet(echt(e)) === 1 ? 'Sekunde' : 'Sekunden'}`
           ansage.current.textContent = (angabe === 'zeit' || m === null ? sek
@@ -662,6 +686,8 @@ export function Fahrtmodus({ fahrweg, text, probefahrt, piepen, titel, beenden, 
             + (o.sehenswert?.sorte === 'flaeche' ? `Du fährst durch ${t.name}, ${o.sehenswert.art}.`
               : `${artText(o).replace(/^Kultur\b/, 'Kulturgut').replace(' · ', ', ')}: ${t.name}. ${sprechbar(t.zeile)}`
                 + (luftlinie(o) ? `. ${luftlinie(o)!.replace(/ km$/, ' Kilometer').replace(/ m$/, ' Meter')}.` : ''))
+          // vorgelesen von der Sprachausgabe statt vom Bildschirmleser, sonst sprächen beide zugleich
+          if (einstellung.vorlesen) { sprechen(ansage.current.textContent ?? ''); ansage.current.textContent = '' }
         }
       }
     }
@@ -931,6 +957,11 @@ export function Fahrtmodus({ fahrweg, text, probefahrt, piepen, titel, beenden, 
         {/* Die Meldungen für Bildschirmleser (VoiceOver, TalkBack): nur hier
             gesprochen, nicht bei jeder neuen Zeit */}
         <p ref={ansage} className="sr-only" aria-live="assertive" aria-atomic="true" />
+        {einstellung.vorlesen && (
+          <button type="button" onClick={woBinIch} className="mb-3 min-h-14 w-full rounded-lg bg-sbb-anthracite px-4 text-lg font-bold text-white dark:bg-sbb-white dark:text-sbb-black">
+            Wo bin ich?
+          </button>
+        )}
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
             <p className="font-bold">{nachPlan ? 'Mitfahren laut Fahrplan' : probefahrt ? 'Probefahrt' : 'Fahren'}</p>
@@ -1345,6 +1376,13 @@ export function MeldeEinstellungen({ einstellung, aendern }: {
 }) {
   return (
     <>
+          {vorlesenMoeglich() && (
+            <label className="flex items-center justify-between gap-3">
+              <span>Ansagen vorlesen<span className="block text-xs text-sbb-metal dark:text-sbb-storm">Sprachausgabe des Geräts, Bildschirm eingeschaltet lassen</span></span>
+              <input type="checkbox" checked={einstellung.vorlesen} className="size-5 accent-sbb-red"
+                     onChange={(e) => { aendern({ vorlesen: e.target.checked }); if (e.target.checked) sprechen(VORLESEN_HINWEIS, true); else verstummen() }} />
+            </label>
+          )}
           <label className="flex items-center justify-between gap-3">
             <span>Tunnel melden</span>
             <input type="checkbox" checked={einstellung.tunnel} className="size-5 accent-sbb-red"

@@ -231,6 +231,14 @@ export function Anleitung({ index }: { index: BahnhofIndex | null }) {
             einzelnes Objekt.
           </li>
           <li>
+            «Ansagen vorlesen» (unten beim Fahren und unter Einstellungen): Die Sprachausgabe des Geräts liest jede Meldung vor, etwa für Menschen,
+            die nicht hinausschauen können; ein grosser Knopf «Wo bin ich?» sagt, zwischen welchen Bahnhöfen der Zug ist und wie weit es noch bis
+            zum nächsten ist. Alles bleibt auf dem Gerät. Den Bildschirm eingeschaltet lassen: Mit gesperrtem Bildschirm stoppen Standort und
+            Stimme, Taktland hält ihn wach, wo der Browser es erlaubt. Taktland erzählt die Strecke, es sagt nichts zu Gleis, Anschlüssen oder
+            Aussteigen; dafür gelten die Ansagen im Zug und die App der Bahn. Wer einen Bildschirmleser nutzt, kann es auch aus lassen, die
+            Meldungen kommen dann über ihn.
+          </li>
+          <li>
             Am Ziel erklingen drei Töne aufwärts und «Angekommen in …» erscheint. Ein Bahnhof
             gilt als erreicht, wenn der Zug die halbe Länge seines längsten Perrons vor
             seinem Punkt ist (ohne Perrondaten 150 m): Taktland nimmt an, dass der Punkt etwa

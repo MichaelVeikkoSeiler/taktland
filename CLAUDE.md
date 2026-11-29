@@ -1816,6 +1816,15 @@ Barrierefreiheit, Schritt 1 seit 2026-11-28 (Michael: «Könnte man in Taktland 
              aufmerksam macht»): nicht gebaut, Einschätzung an Michael (braucht ein Sprachmodell eines Anbieters, Foto verlässt das Gerät, Kosten je Bild, kann sich irren,
              widerspricht «nichts erfinden», für Blinde bei Gefahren wie der Perronkante heikel; Be My Eyes, Seeing AI und die Kamera des Telefons können das schon)
 
+Mitfahren zum Hören seit 2026-11-29 (Michael: «Mitfahren zum Hören näher erklären», dann «Also was würdest du jetzt bauen? Die App für den Store oder das oben
+             erklärte?» und «Ja, bitte so bauen»): Schalter «Ansagen vorlesen» in den Meldeeinstellungen (beim Fahren unten und unter Einstellungen, Einstellung.vorlesen,
+             am Anfang aus); dann liest die Sprachausgabe des Geräts (Web Speech API, Stimme de-CH, sonst de-DE, src/vorlesen.ts) jede Meldung vor, denselben Satz wie
+             bisher für Bildschirmleser (der aria-live-Text bleibt dann leer, sonst sprächen beide), Zahlen ohne Apostroph; beim Einschalten einmal der Hinweis, dass
+             Taktland die Strecke erzählt, nichts zu Gleis, Anschlüssen und Aussteigen sagt und der Bildschirm an bleiben muss (VORLESEN_HINWEIS); oben der Knopf «Wo bin
+             ich?»: zwischen welchen Bahnhöfen des Wegs und wie weit noch bis zum nächsten (aus Weg und Standort); solange an, hält Screen Wake Lock den Bildschirm
+             wach, wo der Browser es kann; nichts wird gesendet; in der Anleitung («Fahren»); im Browser hier mit einer Probefahrt Bern–Olten und einer
+             nachgebildeten Sprachausgabe geprüft, nicht auf einem Handy gehört; eine App für den Store bewusst noch nicht (Kosten, Prüfung durch Apple und Google)
+
 ## Offen: Rückmeldung zur Oberfläche (2026-11-27)
 
 Michael: «Alles merken aber schlag mir nochmals die dringendsten Sachen vor». Noch nicht gebaut, angeschaut im Browser hier (Handy Pixel 7, iPad hoch und quer,
