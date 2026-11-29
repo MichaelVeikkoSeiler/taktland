@@ -790,7 +790,7 @@ export function Fahrzeit({ index }: { index: BahnhofIndex | null }) {
           {gewertet && (
             <>
               <p className="mt-4 font-bold">
-                {punkte[nr]} Punkte · laut Fahrplan {runde.min} Minuten: ab {name(runde.f.h[runde.von][0])} {uhr(runde.f.h[runde.von][2])},
+                {punkte[nr]} Punkte · laut Fahrplan {dauerText(runde.min)}: ab {name(runde.f.h[runde.von][0])} {uhr(runde.f.h[runde.von][2])},
                 an {name(runde.f.h[runde.bis][0])} {uhr(runde.f.h[runde.bis][1])}
               </p>
               <p className={LEISE}>100 Punkte genau getroffen, nahe daran nur wenig weniger, keine mehr ab {2 * toleranz(runde.min) + 1} Minuten daneben{hinweise
@@ -818,6 +818,12 @@ export function Fahrzeit({ index }: { index: BahnhofIndex | null }) {
  * ästhetisch ansprechend dargestellt»): ein Zeiger über 60 Minuten, Drehen im Kreis zählt weiter, bis REGLER_BIS_MIN; jede volle Stunde ein
  * Ring innen, der laufende Bogen aussen in Karmin; in der Mitte «1 h 13 Min.». Nach dem Prüfen der Fahrplan als grüner Zeiger. Gestalt gewählt.
  */
+/** Dauer einheitlich (Michael, 2026-11-29: «Alles in Minuten oder dann überall mit h und dahinter Min»): «45 Min.», «1 h 28 Min.» */
+export const dauerText = (m: number) => (m < 60 ? `${m} Min.` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')} Min.`)
+
+/** Radius der Halte in der ersten, zweiten und dritten Stunde (gewählt): je Stunde ein Ring weiter innen */
+const RUNDE_R = [100, 66, 40]
+
 function Zifferblatt({ wert, setWert, gesperrt, echt, halte = [] }: {
   wert: number; setWert: (n: number) => void; gesperrt: boolean; echt: number | null
   /** nach dem Prüfen: die Halte dazwischen, Minuten nach der Abfahrt laut Fahrplan (Michael, 2026-11-29: «Bei der Auflösung die Halte klein in der Uhr einblenden») */
@@ -861,13 +867,13 @@ function Zifferblatt({ wert, setWert, gesperrt, echt, halte = [] }: {
   return (
     <div className="mx-auto mt-4 max-w-[19rem]">
       <svg ref={ref} viewBox="0 0 240 240" role="slider" tabIndex={gesperrt ? -1 : 0} aria-label="Reisedauer in Minuten"
-           aria-valuemin={0} aria-valuemax={REGLER_BIS_MIN} aria-valuenow={wert} aria-valuetext={`${wert} Minuten`} onKeyDown={taste}
+           aria-valuemin={0} aria-valuemax={REGLER_BIS_MIN} aria-valuenow={wert} aria-valuetext={dauerText(wert)} onKeyDown={taste}
            onPointerDown={(e) => { if (gesperrt) return; zieht.current = true; e.currentTarget.setPointerCapture(e.pointerId); setzen(e) }}
            onPointerMove={(e) => { if (zieht.current) setzen(e, true) }} onPointerUp={() => { zieht.current = false }} onPointerCancel={() => { zieht.current = false }}
            className={`w-full select-none outline-none focus-visible:ring-2 focus-visible:ring-sbb-red rounded-full ${gesperrt ? '' : 'cursor-pointer touch-none'}`}>
         <circle cx={C} cy={C} r={R + 14} className="fill-sbb-milk dark:fill-sbb-charcoal" />
         {/* volle Stunden als Ringe innen */}
-        {Array.from({ length: stunden }, (_, h) => (
+        {echt === null && Array.from({ length: stunden }, (_, h) => (
           <circle key={h} cx={C} cy={C} r={R - 30 - h * 8} fill="none" strokeWidth="5" className="stroke-sbb-red" opacity={0.35 + 0.25 * h} />
         ))}
         {/* die laufende Stunde aussen */}
@@ -886,31 +892,29 @@ function Zifferblatt({ wert, setWert, gesperrt, echt, halte = [] }: {
           return <path d={`M${C} ${C}L${C} ${C - R + 4}A${R - 4} ${R - 4} 0 ${echt % 60 > 30 ? 1 : 0} 1 ${x} ${y}Z`} fill="#2e7d32" opacity="0.3" />
         })()}
         {ex && <line x1={C} y1={C} x2={ex[0]} y2={ex[1]} strokeWidth="4" strokeLinecap="round" stroke="#2e7d32" />}
-        {/* die Halte als kleine Punkte am Rand, die Namen klein nach innen; Namen nur, wo sie einander nicht berühren (mindestens 2 Minuten auseinander, gewählt) */}
+        {/* die Halte je Stunde auf einem eigenen Ring, mit Nummer; die Namen in der Liste darunter (Michael, 2026-11-29: «Ist klar in welcher der
+            Umdrehung die Zwischenhalte liegen? Ich denke leider nicht») */}
+        {[1, 2].filter((h) => halte.some((x) => Math.min(2, Math.floor(x.min / 60)) === h)).map((h) => (
+          <g key={h}>
+            <circle cx={C} cy={C} r={RUNDE_R[h]} fill="none" stroke="#2e7d32" strokeWidth="1.2" strokeDasharray="3 3" />
+            <text x={C} y={C - RUNDE_R[h] - 4} fontSize="8" fontWeight="bold" textAnchor="middle" fill="#2e7d32">{h + 1}. Stunde</text>
+          </g>
+        ))}
         {halte.map((h, i) => {
-          const [x, y] = punkt(h.min, R)
-          const zeigen = halte.slice(0, i).every((g) => Math.abs(((g.min - h.min) % 60 + 90) % 60 - 30) >= 2)
-          const a = winkel(h.min) * 180 / Math.PI, links = a > 180
-          const [tx, ty] = punkt(h.min, R - 16)
+          const [x, y] = punkt(h.min, RUNDE_R[Math.min(2, Math.floor(h.min / 60))])
           return (
             <g key={i}>
-              <circle cx={x} cy={y} r="3.6" fill="#2e7d32" stroke="white" strokeWidth="1.2" />
-              {zeigen && (
-                <text x={tx} y={ty} fontSize="7.5" textAnchor={links ? 'start' : 'end'} dominantBaseline="middle"
-                      transform={`rotate(${links ? a + 90 : a - 90} ${tx} ${ty})`} className="fill-sbb-black dark:fill-sbb-white">
-                  {h.name.length > 16 ? h.name.slice(0, 15) + '…' : h.name}
-                </text>
-              )}
+              <circle cx={x} cy={y} r="6" fill="#2e7d32" stroke="white" strokeWidth="1.2" />
+              <text x={x} y={y + 0.4} fontSize="7" fontWeight="bold" textAnchor="middle" dominantBaseline="middle" fill="white">{i + 1}</text>
             </g>
           )
         })}
         <line x1={C} y1={C} x2={zx} y2={zy} strokeWidth="4" strokeLinecap="round" className="stroke-sbb-charcoal dark:stroke-sbb-white" />
         <circle cx={zx} cy={zy} r="9" className="fill-sbb-red" />
         <circle cx={C} cy={C} r="5" className="fill-sbb-charcoal dark:fill-sbb-white" />
-        <text x={C} y={C + 26} fontSize="22" fontWeight="bold" textAnchor="middle" className="fill-sbb-black tabular-nums dark:fill-sbb-white">
-          {stunden ? `${stunden} h ${String(rest).padStart(2, '0')}` : `${rest} Min.`}
+        <text x={C} y={C + 26} fontSize={wert < 60 ? 22 : 18} fontWeight="bold" textAnchor="middle" className="fill-sbb-black tabular-nums dark:fill-sbb-white">
+          {dauerText(wert)}
         </text>
-        {stunden > 0 && <text x={C} y={C + 40} fontSize="11" textAnchor="middle" className="fill-sbb-metal dark:fill-sbb-storm">{wert} Minuten</text>}
       </svg>
       {!gesperrt && (
         <div className="mt-2 flex items-center justify-center gap-3">
@@ -921,7 +925,18 @@ function Zifferblatt({ wert, setWert, gesperrt, echt, halte = [] }: {
                   className="size-11 rounded-full border border-sbb-cloud bg-white text-xl font-bold dark:border-sbb-iron dark:bg-sbb-midnight">+</button>
         </div>
       )}
-      {echt !== null && <p className="mt-1 text-center text-sm text-sbb-metal dark:text-sbb-storm">Grün der Fahrplan: {echt} Minuten</p>}
+      {echt !== null && <p className="mt-1 text-center text-sm text-sbb-metal dark:text-sbb-storm">Grün der Fahrplan: {dauerText(echt)}</p>}
+      {halte.length > 0 && (
+        <ol className="mt-2 grid gap-1 text-sm">
+          {halte.map((h, i) => (
+            <li key={i} className="flex items-center gap-2">
+              <span className="flex size-5 flex-none items-center justify-center rounded-full bg-[#2e7d32] text-xs font-bold text-white">{i + 1}</span>
+              <span className="min-w-0 flex-1 truncate">{h.name}</span>
+              <span className="tabular-nums text-sbb-metal dark:text-sbb-storm">{dauerText(h.min)}</span>
+            </li>
+          ))}
+        </ol>
+      )}
     </div>
   )
 }
