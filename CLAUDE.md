@@ -1810,7 +1810,7 @@ Barrierefreiheit, Schritt 1 seit 2026-11-28 (Michael: «Könnte man in Taktland 
              irgendeiner Form zu konkurrenzieren?», dann «Ja, mit Schritt 1 anfangen wenn es keine Risiken birgt»): Prüfung mit axe-core 4.10 (WCAG 2 A und AA, best-practice) auf
              19 Seiten im Browser hier (Pixel 7); behoben, ohne das Aussehen zu ändern: ein <main> je Seite in App.tsx (Start und Standort vorher mit eigenem main), «Standort»
              als h1, die Regler der Fragen mit Namen (aria-label in Frage.tsx), in den Faktenkacheln Link und Pfeil im dd statt direkt im dl (Bahnhof.tsx), Erläuterungen als
-             div role="note" statt aside; offen: Kontrast von Metal #767676 auf Kachel #ebebeb (3,81) und Milk #f6f6f6 (4,2), verlangt 4,5, Michael gefragt; nicht mit
+             div role="note" statt aside; Kontrast seit 2026-11-29: grauer Text (text-sbb-metal) auf Kachel, Milk, Segmenten und Erläuterungen im hellen Modus #666666 statt #767676 (Kachel 3,81 → 4,82; Michael: «Ja du darfst»; Regel am Ende von index.css), auf Weiss bleibt Metal; danach meldet axe auf den 19 Seiten nichts mehr; nicht mit
              VoiceOver oder TalkBack selbst gehört
              Kamera mit Bildbeschreibung (Michael: «prüfen ob man mit der Kamera ein Foto machen kann und eine Stimme erklärt was auf dem Foto zu sehen ist und auf Relevantes
              aufmerksam macht»): nicht gebaut, Einschätzung an Michael (braucht ein Sprachmodell eines Anbieters, Foto verlässt das Gerät, Kosten je Bild, kann sich irren,

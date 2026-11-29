@@ -299,3 +299,10 @@ html { overflow-x: clip; }
   /* zweiseitig: die Listen auf die Rückseite */
   .fahrtblatt-rueckseite { break-before: page; }
 }
+
+/* grauer Text auf hellgrauem Grund dunkler, #666666 statt Metal #767676: auf Kachel #ebebeb hatte er nur 3,8 statt 4,5 Kontrast, auf Milk 4,2
+   (Prüfung mit axe, WCAG AA; Michael, 2026-11-28: «Ja du darfst»); nur im hellen Modus, auf Weiss bleibt Metal (4,5) */
+@media not (prefers-color-scheme: dark) {
+  :is(.kachel, .kachel-link, .kachelliste > *, .bg-sbb-kachel, .bg-sbb-milk, .segmente, [role="note"]) .text-sbb-metal { color: #666666; }
+  .segmente .segment:not([aria-pressed="true"]):not(:hover) { color: #666666; }
+}
