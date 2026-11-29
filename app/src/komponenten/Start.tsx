@@ -15,13 +15,6 @@ import logbuchDunkel from '../assets/auftakt-logbuch-dunkel.webp'
 import probefahrenHell from '../assets/auftakt-probefahren.webp'
 import probefahrenDunkel from '../assets/auftakt-probefahren-dunkel.webp'
 import { SPIELE } from '../spiele'
-import { heute, heuteGespielt, wochentag } from '../tagesfahrt'
-import { nichtGezaehlt } from '../zaehlen'
-
-/** Bild der Kachel «Tagesfahrt», wenn es da ist (kommt von Michael); ohne Bild ohne Bild */
-const TAGESFAHRT_BILDER = import.meta.glob<string>('../assets/auftakt-tagesfahrt-*.webp', { eager: true, import: 'default' })
-const TAGESFAHRT_HELL = TAGESFAHRT_BILDER['../assets/auftakt-tagesfahrt-hell.webp']
-const TAGESFAHRT_DUNKEL = TAGESFAHRT_BILDER['../assets/auftakt-tagesfahrt-dunkel.webp']
 
 /* seit 2026-11-27 am Desktop (ab xl) «Probefahren» statt «Mitfahren» oben und «Mitfahren» statt «In deiner Nähe» unten (Michael: «Bitte auf der Desktop
    Versoin von Taktland das Mitfahren dort platzieren wo jetzt «In deiner Nähe». «In deiner Nähe» braucht es auf der Desktop-Versoin eigentlich gar nicht
@@ -88,11 +81,7 @@ export function Start({ index }: { index: BahnhofIndex }) {
       <p className="mt-2 text-[17px] leading-snug" style={{ maxWidth: 'none' }}>
         Die Bahn der Schweiz zum Erkunden, Spielen und Mitfahren. Aus offenen Daten von Bahn und Bund, kostenlos und ohne Konto.
       </p>
-      {/* das Tagesspiel (Michael, 2026-11-29: «Name Tagesfahrt, Startseite»): eine eigene Kachel über die ganze Breite, nicht in der Übersicht der Spiele; seit 2026-11-29 ganz oben
-          vor den grossen Kacheln (Michael: «Muss Tagesfahrt nich ganz oben irgendwo sein? Evtl als Button?») */}
-      {/* vorerst nur auf den eigenen Geräten wie der Gleisbau (Michael, 2026-11-29: «Tagesfahrt gleich wie Gleisbau handhaben. Nur ich soll es sehen»);
-          #/tagesfahrt geht weiter, steht aber nirgends */}
-      {nichtGezaehlt() && <Tagesfahrt />}
+      {/* die Kachel der Tagesfahrt seit 2026-11-29 weg, der Knopf im Kopf reicht (Michael: «Das untere Tagesfahrt verschwindet noch oder?») */}
       <ul className="mt-3 grid gap-3 md:grid-cols-3">
         {GROSS.map((k) => (
           <li key={k.titel} className={'klasse' in k && k.klasse ? k.klasse : 'flex'}>
@@ -195,30 +184,3 @@ export function Start({ index }: { index: BahnhofIndex }) {
   )
 }
 
-function Tagesfahrt() {
-  const punkte = heuteGespielt()
-  return (
-    <a href="#/tagesfahrt" className="kachel kachel-link mt-3 flex w-full items-stretch overflow-hidden border-l-4 border-sbb-red">
-      {TAGESFAHRT_HELL && (
-        <picture className="hidden flex-none sm:block">
-          {TAGESFAHRT_DUNKEL && <source srcSet={TAGESFAHRT_DUNKEL} media="(prefers-color-scheme: dark)" />}
-          <img src={TAGESFAHRT_HELL} alt="" className="h-full w-44 object-cover" />
-        </picture>
-      )}
-      <span className="flex min-w-0 flex-1 items-center gap-3 px-3.5 py-3">
-        <span className="min-w-0 flex-1">
-          <span className="block text-xl font-bold leading-tight tracking-tight">Tagesfahrt am <span className="whitespace-nowrap">{wochentag(heute())} <span className="text-sbb-red" aria-hidden="true">›</span></span></span>
-          <span className="mt-1 block text-[15px] leading-snug text-sbb-metal dark:text-sbb-storm">Vier Halte: Wortzug, Höhe, Karte, Strecke</span>
-          {punkte !== null && (
-            <span className="mt-1.5 flex items-center gap-1.5 text-sm font-bold">
-              <svg viewBox="0 0 16 16" className="size-4 flex-none" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.2"
-                   strokeLinecap="round" strokeLinejoin="round"><path d="M3 8.5l3.2 3L13 4.5" /></svg>
-              Heute gespielt: {punkte} Punkte
-            </span>
-          )}
-        </span>
-        {punkte === null && <span className="flex-none rounded-lg bg-sbb-red px-3 py-2 text-sm font-bold text-white">Heute spielen</span>}
-      </span>
-    </a>
-  )
-}
