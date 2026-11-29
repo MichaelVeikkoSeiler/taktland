@@ -138,6 +138,12 @@ export const SPIELE: Spiel[] = [
     bild: { hell: quartettHell, dunkel: quartettDunkel, alt: 'Illustration: Zwei Personen spielen in einem Bahnhofscafé Quartett mit karminroten Karten.' },
     beschreibung: 'Bahnhöfe als Karten: Wähle auf deiner obersten Karte eine Zahl, die höhere gewinnt beide Karten. Gegen Taktland oder zu zweit.',
   },
+  // Michael, 2026-11-29: «Bitte beides bauen. Wie bisher darf nur ich sie sehen» (Fahrt-Bingo steckt in «Mitfahren»)
+  {
+    id: 'domino', titel: 'Linien-Domino', status: 'im-bau', adresse: '#/domino', nurEigene: true,
+    kurz: 'Von A nach B, Stein an Stein durchs Netz.',
+    beschreibung: 'Lege Steine mit je zwei Bahnhöfen so aneinander, dass du von A nach B kommst. Manche führen in eine Sackgasse.',
+  },
   // Michael, 2026-11-22: «Man soll Gleise auf ein Layout legen können. Tunnel und Brücken und Bahnhöfe stehen auch zur Verfügung», «Nimm mal
   // Gleisbau»; das Bild der Kachel vorerst das der Modellbahn; seit 2026-11-26 an letzter Stelle, nach Reisedauer (Michael: «Bitte setze das neue Spiel Gleisbau … einfach an letzter Stelle»)
   {
