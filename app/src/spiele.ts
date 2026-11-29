@@ -78,7 +78,7 @@ export const SPIELE: Spiel[] = [
     kurz: 'Sechs verdeckte Hinweise, ein Bahnhof: Wie wenige brauchst du?',
     bild: { hell: erratenHell, dunkel: erratenDunkel, alt: 'Illustration: Jemand spielt «Bahnhofsuche» auf dem Tablet.' },
     beschreibung: 'Taktland denkt an einen Bahnhof. Decke Hinweise wie Kanton, Höhe oder Ein- und Aussteigende auf und rate: '
-      + 'je weniger Hinweise, desto mehr Punkte. Allein oder mit mehreren auf diesem Gerät, miteinander oder gegeneinander.',
+      + 'je weniger Hinweise, desto mehr Punkte. Allein oder mit mehreren, auf einem oder mehreren Geräten.',
   },
   // Michael, 2026-10-18: «Wo bin ich passt gut»; seit 2026-11-20 mit eigenem Bild (Michael: «Hier die neuen Bilder …»)
   {
@@ -94,7 +94,7 @@ export const SPIELE: Spiel[] = [
     kurz: 'Vier Halte eines Zugs, gemischt: In welcher Reihenfolge fährt er sie an?',
     bild: { hell: puzzleHell, dunkel: puzzleDunkel, alt: 'Illustration: ein Zug am Perron, daneben ein Fahrplan mit vier Halten voller Fragezeichen.' },
     beschreibung: 'Ein Zug fährt von A nach B. Vier seiner Halte dazwischen sind gemischt: Bring sie in die richtige Reihenfolge. '
-      + 'Mit dem Fahrplan von opentransportdata.swiss.',
+      + 'Mit dem Fahrplan von opentransportdata.swiss, allein oder mit mehreren.',
   },
   // am Schluss der Liste (Michael, 2026-11-15: «Spiel, Reisedauer, am Schluss.»)
   {
@@ -116,7 +116,7 @@ export const SPIELE: Spiel[] = [
     kurz: 'Wo liegt dieser Bahnhof, Tunnel oder diese Brücke? Setze deinen Pin.',
     bild: { hell: spieleHell, dunkel: spieleDunkel, alt: 'Illustration: Jemand setzt eine Ortsmarke auf eine Karte im Handy.' },
     beschreibung: 'Wo liegt dieser Bahnhof, dieser Tunnel, diese Brücke? Setze deinen Pin auf die Karte: '
-      + 'je näher, desto mehr Punkte. Allein oder mehrere auf diesem Gerät.',
+      + 'je näher, desto mehr Punkte. Allein oder mit mehreren, auf einem oder mehreren Geräten.',
   },
   // Michael, 2026-11-21: «Kannst du dieses Puzzlespiel auf Taktland-App übernehmen und dort alle Bilder, welche wir auf Taktland integriert
   // haben, als Puzzle bereitstellen?»; das Bild der Kachel seit 2026-11-22 Michaels eigenes («Hier die Bilder fürs Bilderpuzzle, hell und dunkel»)

@@ -35,19 +35,21 @@ export function Anleitung({ index }: { index: BahnhofIndex | null }) {
       <Abschnitt titel="Spiele">
         <Spiel titel="Virtuelle Schweiz">
           <li>
-            Die ganze Schweiz als Modell. Ein Feld antippen oder einen Ort, eine Adresse, einen Gipfel oder See suchen, dann eintauchen: in Gebiete von 128 und 64 km, eine
-            Region von 16 km, ein Feld von 4 km und ein Stück von 1 km; der gesuchte Ort bleibt dabei rot markiert. Mit + und −
-            an den Wänden setzt du Stücke an.
+            Die ganze Schweiz als Modell. Ein Feld antippen oder oben links einen Ort, eine Adresse, einen Gipfel oder See suchen, dann eintauchen: in Gebiete
+            von 128 und 64 km, eine Region von 16 km, ein Feld von 4 km und ein Stück von 1 km; die Knöpfe unter dem Modell wechseln zwischen den Stufen, der
+            gesuchte Ort bleibt rot markiert. Mit + und − an den Wänden setzt du Stücke an.
           </li>
           <li>
-            Die Knöpfe an den Wänden schalten Höhenlinien, Orte, Gipfel, Wanderwege, Gebäude, Bäume, die Windhose mit Prognose und Sonne mit Schatten zu
-            Datum und Uhrzeit. Alles beginnt ausgeschaltet. Auch als eigene Seite auf 3dland.ch, dort unter dem Namen 3D-Land.
+            Die Zeichen oben rechts im Bild schalten Orte, Züge, Schiffe, Autos, Menschen, Wanderwege, Höhenlinien, Gipfel, Wolken und Wetter ein und aus;
+            was in einer Stufe nicht geht, ist blass. Gebäude, Bäume und Sonne mit Schatten sind immer da, zur jetzigen Zeit; ein Tipp auf Datum und
+            Uhrzeit oben links öffnet die Zeitreise. Unten rechts merkt der Stern die Ansicht, dazu Mein Standort, Augenhöhe, Zu zweit, Ton und Vollbild.
+            {xr ? ' In der Brille liegen die Schalter an den Wänden des Modells.' : ''} Auch als eigene Seite auf 3dland.ch, dort unter dem Namen 3D-Land.
           </li>
         </Spiel>
-        <Spiel titel="Modellbahn">
+        <Spiel titel="Probefahren">
           <li>
-          Eine Strecke als Modell im Gelände: eine Bergstrecke oder eine eigene bis etwa 200 km. Drehen, zoomen und einen
-          Zug darüber fahren lassen{xr ? '; mit der Brille steht das Modell vor dir auf dem Tisch' : ''}. Ein Modell, kein Abbild:
+          Eine Strecke in 3D im Gelände: eine Bergstrecke, eine eigene Probefahrt aus «Fahren» oder eine eigene Strecke, je Richtung mit dem Knopf «Probefahren»;
+          bis etwa 200 km ist die ganze Strecke ein Modell. Drehen, zoomen und einen Zug darüber fahren lassen{xr ? '; mit der Brille steht das Modell vor dir auf dem Tisch' : ''}. Ein Modell, kein Abbild:
           Zug, Gleise und Masten sind nicht massstäblich, die Fahrt ist ein Zeitraffer.
           </li>
           <li>
@@ -85,12 +87,13 @@ export function Anleitung({ index }: { index: BahnhofIndex | null }) {
         </Spiel>
         <Spiel titel="Bilderpuzzle">
           <li>
-            Wähle 4 bis 48 Teile, Puzzleteile oder Rechtecke, und ein Bild: jede Illustration von Taktland, am Tag und in der Nacht, oder
+            Wähle 4 bis 84 Teile, Puzzleteile oder Rechtecke, und ein Bild: jede Illustration von Taktland, am Tag und in der Nacht, oder
             ein eigenes Foto. Die Teile liegen rund um den Rahmen; zieh jedes an seinen Platz, stimmt er, rastet es ein. Das Auge oben
             rechts zeigt das Bild blass im Rahmen oder blendet es aus.
           </li>
           <li>
-            Eigene Fotos bleiben im Browser dieses Geräts und werden nicht gesendet; × und «Löschen» entfernt sie wieder.
+            Eigene Fotos bleiben im Browser dieses Geräts und werden nicht gesendet; × und «Löschen» entfernt sie wieder. Ein angefangenes Puzzle
+            bricht ab, wer seine Kachel 1,5 Sekunden drückt oder im Puzzle auf × tippt und bestätigt.
           </li>
         </Spiel>
         <Spiel titel="Reisedauer">
@@ -126,7 +129,7 @@ export function Anleitung({ index }: { index: BahnhofIndex | null }) {
         <Spiel titel="Zu mehreren">
           <li>Auf einem Gerät: Ihr spielt reihum und gebt das Gerät weiter.</li>
           <li>
-            Auf mehreren Geräten (Geo, Bahnhofsuche): Wer eröffnet, zeigt einen QR-Code, die anderen
+            Auf mehreren Geräten (Geo, Bahnhofsuche, Fahrplan-Puzzle): Wer eröffnet, zeigt einen QR-Code, die anderen
             scannen ihn. Alle spielen dieselben Aufgaben gleichzeitig. Braucht Empfang.
           </li>
         </Spiel>
@@ -214,7 +217,7 @@ export function Anleitung({ index }: { index: BahnhofIndex | null }) {
             Brücken aus swissTLM3D von swisstopo: oft ohne Namen, mit der gerundeten Länge
             ihrer Zeichnung, von Taktland gerechnet.
           </li>
-          <li>«Losfahren» startet die Fahrt auf diesem Weg, «Probefahrt» spielt ihn ab.</li>
+          <li>«Losfahren» startet die Fahrt auf diesem Weg, «Probefahren» spielt ihn in 3D ab.</li>
         </Punkte>
       </Abschnitt>
 
@@ -256,7 +259,7 @@ export function Anleitung({ index }: { index: BahnhofIndex | null }) {
           </li>
           <li>
             Eine Probefahrt spielt einen Weg ohne Zug ab, in Echtzeit oder 2- bis 200-mal
-            schneller. Die eigenen Probefahrten und die Bergstrecken stehen unter Spiele, «Modellbahn», dort auch als Modell,
+            schneller. Die eigenen Probefahrten und die Bergstrecken stehen unter Spiele, «Probefahren», dort in 3D,
             auch in einer VR-Brille.
           </li>
           <li>

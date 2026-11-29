@@ -40,7 +40,7 @@ const GROSS = [
   { titel: 'Probefahren', adresse: '#/modellbahn', hell: probefahrenHell, dunkel: probefahrenDunkel, klasse: NUR_DESKTOP,
     text: 'Eine Strecke als Modell im Gelände, im Führerstand selbst fahren, auch mit VR-Brille' },
   { titel: 'Spielen', adresse: '#/spiele', hell: spieleHell, dunkel: spieleDunkel,
-    text: `${SPIELE.filter((x) => x.status === 'spielbereit' && !x.nichtInUebersicht).length} Spiele: Bahnhöfe raten, Strecken erkennen, Probefahren, Gleise bauen` },
+    text: `${SPIELE.filter((x) => x.status === 'spielbereit' && !x.nichtInUebersicht).length} Spiele: Bahnhöfe raten, Strecken erkennen, Probefahren, Puzzles legen` },
 ]
 /** darunter, was hinter den anderen Reitern steckt */
 const KLEIN = [
