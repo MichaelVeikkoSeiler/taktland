@@ -1922,6 +1922,8 @@ der App sichtbar sein muss: In der Fusszeile steht immer eine Zeile mit allen Qu
 darunter auf («Alle Datenquellen und Lizenzen», details/summary, Michael, 2026-10-09). Kein SBB-Logo, kein Auftritt, der ein offizielles
 SBB-Produkt suggeriert.
 
+**taktland.ch vor der Erwähnung durch den Leiter SwissPass** (Michael, 2026-11-30: «Ja, geh taktland.ch und die Startseite durch», dann «Ja gern»): Beschreibung für Suchmaschinen, Vorschau beim Teilen (og:description), JSON-LD und llms.txt nennen statt «Bahnhöfe, Tunnel und Brücken kennenlernen, im Zug mitfahren und alles festhalten» die Virtuelle Schweiz mit Zügen laut Fahrplan, die Spiele und das Mitfahren per GPS; im Einstiegssatz «spielen»; unter den Spielen auch Fahrplan-Puzzle auf mehreren Geräten und Quartett zu zweit.
+
 **Marke:** «Taktland» seit 2026-11-30 beim IGE als Wortmarke (Individualmarke) angemeldet, Klassen 9, 41 und 42, Verzeichnis konform mit der Datenbank des IGE (Michael: «Sonst würde ich zumindest mal den Namen beim IGE eintragen lassen», «Eingereicht und bezahlt»); Klasse 28 (Modelleisenbahnen, Kartenspiele) bewusst weggelassen, später eine eigene Anmeldung; «Taktland®» erst nach der Eintragung.
 
 **LICENSE** (Michael, 2026-10-29: «Weg A, mit hallo@taktland.ch»): alle Rechte vorbehalten für Taktland und 3D-Land, Code, Texte,

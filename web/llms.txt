@@ -1,6 +1,6 @@
 # Taktland
 
-> Taktland ist eine kostenlose Web-App für Bahnfans: Bahnhöfe, Tunnel und Brücken der Schweiz kennenlernen, im Zug mitfahren und alles festhalten. Mit Angaben aus offenen Daten. Ohne Konto, auf Deutsch.
+> Taktland ist eine kostenlose Web-App für Bahnfans: die Schweiz in 3D mit Zügen laut Fahrplan, Spiele rund um Bahnhöfe und Strecken, und im Zug per GPS sehen, was als Nächstes kommt. Mit Angaben aus offenen Daten. Ohne Konto, auf Deutsch.
 
 Taktland gibt nur belegte Angaben. Jede Aussage über einen Bahnhof stammt aus offenen Daten (SBB, BAV, swisstopo, MeteoSchweiz und weitere); wo etwas fehlt, steht ein Hinweis. Taktland ist kein Angebot einer Bahnunternehmung.
 
