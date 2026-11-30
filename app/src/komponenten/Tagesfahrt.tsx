@@ -44,14 +44,6 @@ function Fahrtband({ halt, punkte }: { halt: number; punkte: Array<number | null
   return (
     <svg viewBox={`0 -4 ${B} 78`} className="mt-4 w-full max-w-xl" role="img"
          aria-label={`Fahrt mit vier Halten: ${halt < HALTE ? `der Zug steht am Halt ${halt + 1}, ${HALT_NAMEN[halt]}` : 'der Zug ist am Ziel'}`}>
-      <defs>
-        {/* Glanz oben links und Schatten unten rechts über der Farbe: leicht räumlich wie Punkt */}
-        <radialGradient id="tf-glanz" cx="0.35" cy="0.3" r="0.75">
-          <stop offset="0" stopColor="#fff" stopOpacity="0.6" />
-          <stop offset="0.45" stopColor="#fff" stopOpacity="0" />
-          <stop offset="1" stopColor="#000" stopOpacity="0.28" />
-        </radialGradient>
-      </defs>
       <line x1={x0} x2={xZiel} y1="40" y2="40" strokeWidth="3" className="stroke-sbb-cloud dark:stroke-sbb-iron" />
       {/* das gefahrene Stück dunkel, als Strich, der mit dem Zug wächst */}
       <line x1={x0} x2={xZiel} y1="40" y2="40" strokeWidth="3" className="stroke-sbb-charcoal dark:stroke-sbb-white"
@@ -62,11 +54,8 @@ function Fahrtband({ halt, punkte }: { halt: number; punkte: Array<number | null
                   className={punkte[i] !== null ? 'fill-sbb-charcoal stroke-sbb-charcoal dark:fill-sbb-white dark:stroke-sbb-white' : 'fill-white stroke-sbb-charcoal dark:fill-sbb-midnight dark:stroke-sbb-white'} />
           <text x={xHalt(i)} y="66" fontSize="11" textAnchor="middle" className={`${i === halt ? 'font-bold' : ''} fill-sbb-black dark:fill-sbb-white`}>{n}</text>
           {punkte[i] !== null && (
-            <g>
-              <circle cx={xHalt(i) - 11} cy="6.2" r="4.5" fill={punktFarbe(punkte[i]!)} />
-              <circle cx={xHalt(i) - 11} cy="6.2" r="4.5" fill="url(#tf-glanz)" />
-              <text x={xHalt(i) - 4} y="10" fontSize="11" className="fill-sbb-metal dark:fill-sbb-storm">{punkte[i]}</text>
-            </g>
+            // nur die Zahl, ohne Punkt davor (Michael, 2026-11-30: «Ohne das Zeichen links neben der Punktzahl»)
+            <text x={xHalt(i)} y="10" fontSize="11" textAnchor="middle" className="fill-sbb-metal dark:fill-sbb-storm">{punkte[i]}</text>
           )}
         </g>
       ))}
