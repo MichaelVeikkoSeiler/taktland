@@ -1922,6 +1922,8 @@ der App sichtbar sein muss: In der Fusszeile steht immer eine Zeile mit allen Qu
 darunter auf («Alle Datenquellen und Lizenzen», details/summary, Michael, 2026-10-09). Kein SBB-Logo, kein Auftritt, der ein offizielles
 SBB-Produkt suggeriert.
 
+**Marke:** «Taktland» seit 2026-11-30 beim IGE als Wortmarke (Individualmarke) angemeldet, Klassen 9, 41 und 42, Verzeichnis konform mit der Datenbank des IGE (Michael: «Sonst würde ich zumindest mal den Namen beim IGE eintragen lassen», «Eingereicht und bezahlt»); Klasse 28 (Modelleisenbahnen, Kartenspiele) bewusst weggelassen, später eine eigene Anmeldung; «Taktland®» erst nach der Eintragung.
+
 **LICENSE** (Michael, 2026-10-29: «Weg A, mit hallo@taktland.ch»): alle Rechte vorbehalten für Taktland und 3D-Land, Code, Texte,
 Gestaltung, Illustrationen, Auftaktbilder und Bildmarken; ausgenommen die Daten Dritter und die mitgelieferten Bibliotheken
 (app/public/lizenzen/drittsoftware.txt); Erlaubnis über hallo@taktland.ch; dieselbe LICENSE im Repository 3DLand. Neue Datenquellen
