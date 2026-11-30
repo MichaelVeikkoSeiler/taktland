@@ -131,12 +131,12 @@ export const SPIELE: Spiel[] = [
     beschreibung: 'Wähle, wie viele Teile es sein sollen, und ein Bild von Taktland oder ein eigenes Foto. Zieh die Teile an ihren Platz: '
       + 'Stimmt er, rastet das Teil ein.',
   },
-  // Michael, 2026-11-29: «Quartett bitte bauen»; vorerst nur auf den eigenen Geräten
+  // Michael, 2026-11-29: «Quartett bitte bauen»; seit 2026-11-30 für alle («Bitte das Spiel online stellen»)
   {
-    id: 'quartett', titel: 'Quartett', status: 'im-bau', adresse: '#/quartett', nurEigene: true,
+    id: 'quartett', titel: 'Quartett', status: 'spielbereit', adresse: '#/quartett',
     kurz: 'Supertrumpf mit Bahnhöfen: Wer hat mehr Fahrgäste, den längeren Perron?',
     bild: { hell: quartettHell, dunkel: quartettDunkel, alt: 'Illustration: Zwei Personen spielen in einem Bahnhofscafé Quartett mit karminroten Karten.' },
-    beschreibung: 'Bahnhöfe als Karten: Wähle auf deiner obersten Karte eine Zahl, die höhere gewinnt beide Karten. Gegen Taktland oder zu zweit.',
+    beschreibung: 'Bahnhöfe als Karten: Wähle auf deiner obersten Karte eine Zahl und ob die höhere oder die tiefere gewinnt; wer gewinnt, bekommt beide Karten. Gegen Taktland oder zu zweit.',
   },
   // Michael, 2026-11-29: «Bitte beides bauen. Wie bisher darf nur ich sie sehen» (Fahrt-Bingo steckt in «Mitfahren»)
   {

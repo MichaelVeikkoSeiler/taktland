@@ -24,7 +24,7 @@ export function Anleitung({ index }: { index: BahnhofIndex | null }) {
       <img src="./logo.svg" alt="" className="mt-6 size-16" />
       <h1 className="mt-4 text-2xl font-bold tracking-tight">So funktioniert Taktland</h1>
       <p className="mt-2 leading-relaxed">
-        Auf der Startseite führen grosse Kacheln zur Virtuellen Schweiz, zu «Mitfahren» und zu den Spielen. Die Reiter oben führen zu Spiele (Probefahren, Bahnhofsuche, Wo fahre ich?, Fahrplan-Puzzle, Reisedauer, Duell, Geo, Bilderpuzzle), Bahnland (Bahnhöfe,
+        Auf der Startseite führen grosse Kacheln zur Virtuellen Schweiz, zu «Mitfahren» und zu den Spielen. Die Reiter oben führen zu Spiele (Probefahren, Bahnhofsuche, Wo fahre ich?, Fahrplan-Puzzle, Reisedauer, Duell, Geo, Bilderpuzzle, Quartett), Bahnland (Bahnhöfe,
         Strecken, Brücken, Tunnel, Bahnübergänge), Standort, Reisetasche und Info.
         Ein Tipp auf ein Thema klappt es auf.
       </p>
@@ -94,6 +94,17 @@ export function Anleitung({ index }: { index: BahnhofIndex | null }) {
           <li>
             Eigene Fotos bleiben im Browser dieses Geräts und werden nicht gesendet; × und «Löschen» entfernt sie wieder. Ein angefangenes Puzzle
             bricht ab, wer seine Kachel 1,5 Sekunden drückt oder im Puzzle auf × tippt und bestätigt.
+          </li>
+        </Spiel>
+        <Spiel titel="Quartett">
+          <li>
+            Bahnhöfe als Karten mit vier Zahlen aus den Daten der SBB: Ein- und Aussteigende an einem Werktag, Höhe, Züge am Tag auf dem
+            stärksten Abschnitt beim Bahnhof und längster Perron. 20 Karten, je Seite 10, gegen Taktland oder zu zweit auf diesem Gerät.
+          </li>
+          <li>
+            Wer dran ist, wählt «Höher gewinnt» oder «Tiefer gewinnt» und tippt auf eine Zahl seiner obersten Karte. Wer gewinnt, bekommt beide
+            Karten. Gewählt wird abwechselnd. Genau gleiche Zahlen sind unentschieden, die Karten kommen in die Mitte und gehen an den Gewinner
+            des nächsten Stichs. Es gewinnt, wer alle Karten hat, sonst nach 30 Stichen, wer mehr hat.
           </li>
         </Spiel>
         <Spiel titel="Reisedauer">

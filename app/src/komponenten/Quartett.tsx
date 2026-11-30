@@ -91,6 +91,8 @@ export function Quartett() {
   const [stand, setStand] = useState<QStand | null>(null)
   const [phase, setPhase] = useState<Phase>('waehlen')
   const [gewaehlt, setGewaehlt] = useState<number | null>(null)
+  /** gewinnt die tiefere Zahl? (vor dem Tippen gewählt) */
+  const [tiefer, setTiefer] = useState(false)
   const [aus, setAus] = useState<ReturnType<typeof stich> | null>(null)
   const [gedreht, setGedreht] = useState(false)
   const [bilanz, setBilanz] = useState(bilanzLesen)
@@ -98,11 +100,11 @@ export function Quartett() {
   const name = (i: 0 | 1) => (art === 'allein' ? (i === 0 ? 'Du' : 'Taktland') : namen[i].trim() || `Spieler ${i + 1}`)
   const computerDran = art === 'allein' && stand?.dran === 1 && phase === 'waehlen'
 
-  const waehlen = (e: number) => {
+  const waehlen = (e: number, t = tiefer) => {
     if (!stand || phase !== 'waehlen') return
     knopfTon(true)
-    const r = stich(stand, e)
-    setGewaehlt(e); setAus(r); setPhase('ergebnis'); setGedreht(false)
+    const r = stich(stand, e, t)
+    setGewaehlt(e); setTiefer(t); setAus(r); setPhase('ergebnis'); setGedreht(false)
     window.setTimeout(() => {
       setGedreht(true)
       if (r.gewinner === null) knopfTon(false)
@@ -114,7 +116,7 @@ export function Quartett() {
   // Taktland wählt nach einer Pause
   useEffect(() => {
     if (!computerDran || !stand || !vorrat) return
-    const t = window.setTimeout(() => waehlen(computerWahl(vorrat, stand.stapel[1][0])), DENKEN_MS)
+    const t = window.setTimeout(() => { const w = computerWahl(vorrat, stand.stapel[1][0]); waehlen(w.e, w.tiefer) }, DENKEN_MS)
     return () => window.clearTimeout(t)
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [computerDran, stand, vorrat])
@@ -122,14 +124,14 @@ export function Quartett() {
   const starten = () => {
     if (!vorrat) return
     const s = neuesSpiel(vorrat)
-    setStand(s); setGewaehlt(null); setAus(null); setGedreht(false)
+    setStand(s); setGewaehlt(null); setAus(null); setGedreht(false); setTiefer(false)
     setPhase(art === 'zuzweit' ? 'uebergabe' : 'waehlen')
     window.scrollTo({ top: 0 })
   }
   const weiter = () => {
     if (!aus) return
     const s = aus.danach
-    setStand(s); setGewaehlt(null); setAus(null); setGedreht(false)
+    setStand(s); setGewaehlt(null); setAus(null); setGedreht(false); setTiefer(false)
     const e = ende(s)
     if (e !== undefined) {
       setPhase('ende')
@@ -149,8 +151,9 @@ export function Quartett() {
       {!stand && (
         <>
           <p className="mt-1 leading-relaxed">
-            {KARTEN_JE_SPIEL} Bahnhöfe, gemischt und verteilt. Wer dran ist, wählt auf seiner obersten Karte eine Zahl: Die höhere gewinnt beide
-            Karten. Gewählt wird abwechselnd. Liegen die Zahlen weniger als 5 % auseinander, ist es unentschieden, die Karten kommen in die Mitte. Wer alle Karten hat, gewinnt.
+            {KARTEN_JE_SPIEL} Bahnhöfe, gemischt und verteilt. Wer dran ist, sagt «Höher gewinnt» oder «Tiefer gewinnt» und wählt auf seiner obersten
+            Karte eine Zahl. Wer gewinnt, bekommt beide Karten. Gewählt wird abwechselnd. Sind die Zahlen genau gleich, ist es unentschieden, die
+            Karten kommen in die Mitte. Wer alle Karten hat, gewinnt, sonst nach {RUNDEN_HOECHSTENS} Stichen, wer mehr hat.
           </p>
           <p className={`mt-4 ${LEISE}`}>Wer spielt</p>
           <div className="mt-1 grid max-w-md grid-cols-2 gap-1 rounded-lg bg-sbb-milk p-1 dark:bg-sbb-charcoal">
@@ -178,7 +181,7 @@ export function Quartett() {
           {/* Stand: Karten je Seite und in der Mitte */}
           <div className="mt-3 flex max-w-xl items-center justify-between gap-2 text-sm">
             <span className={`rounded-lg px-2.5 py-1 font-bold ${stand.dran === 0 ? 'bg-sbb-anthracite text-white' : 'bg-sbb-milk dark:bg-sbb-charcoal'}`}>{name(0)}: {stand.stapel[0].length}</span>
-            <span className={LEISE}>{stand.mitte.length ? `Mitte: ${stand.mitte.length}` : `Stich ${stand.runde + 1}`}</span>
+            <span className={`text-center ${LEISE}`}>Stich {Math.min(stand.runde + 1, RUNDEN_HOECHSTENS)} von {RUNDEN_HOECHSTENS}{stand.mitte.length ? ` · Mitte: ${stand.mitte.length}` : ''}</span>
             <span className={`rounded-lg px-2.5 py-1 font-bold ${stand.dran === 1 ? 'bg-sbb-anthracite text-white' : 'bg-sbb-milk dark:bg-sbb-charcoal'}`}>{name(1)}: {stand.stapel[1].length}</span>
           </div>
 
@@ -194,7 +197,19 @@ export function Quartett() {
             <div className="mt-4">
               {computerDran
                 ? <p className="font-medium">Taktland ist dran und wählt …</p>
-                : <p className="font-medium">{art === 'allein' ? 'Du bist dran: Tippe auf die Zahl, mit der du stechen willst.' : `${name(stand.dran)}: Tippe auf die Zahl, mit der du stechen willst.`}</p>}
+                : (
+                  <>
+                    <p className="font-medium">{art === 'allein' ? 'Du bist dran:' : `${name(stand.dran)} ist dran:`} Wähle, ob die höhere oder die tiefere Zahl gewinnt, dann tippe auf die Zahl.</p>
+                    <div className="mt-2 grid max-w-sm grid-cols-2 gap-1 rounded-lg bg-sbb-milk p-1 dark:bg-sbb-charcoal" role="radiogroup" aria-label="Wer gewinnt">
+                      {([false, true] as const).map((t) => (
+                        <button key={String(t)} type="button" role="radio" aria-checked={tiefer === t} onClick={() => { knopfTon(true); setTiefer(t) }}
+                                className={`min-h-11 rounded-lg px-3 font-bold ${tiefer === t ? 'bg-sbb-anthracite text-white' : ''}`}>
+                          {t ? '▼ Tiefer gewinnt' : '▲ Höher gewinnt'}
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                )}
               <div className="mt-3 grid max-w-xl grid-cols-[minmax(0,1fr)_6.5rem] items-start gap-3 sm:grid-cols-[minmax(0,1fr)_9rem]">
                 {/* allein sieht man immer die eigene Karte; zu zweit die von dem, der dran ist */}
                 <Karte k={stand.stapel[art === 'allein' ? 0 : stand.dran][0]} gross wahl={computerDran ? undefined : waehlen} />
@@ -206,11 +221,11 @@ export function Quartett() {
           {phase === 'ergebnis' && aus && gewaehlt !== null && (
             <div className="mt-4">
               <p className="font-medium">
-                {name(stand.dran)} wählt <b>{EIGENSCHAFTEN[gewaehlt].name}</b>.
+                {name(stand.dran)} wählt <b>{EIGENSCHAFTEN[gewaehlt].name}</b>, <b>{tiefer ? 'tiefer' : 'höher'} gewinnt</b>.
               </p>
               <div className="mt-3 grid max-w-xl grid-cols-2 gap-2">
                 {([0, 1] as const).map((i) => {
-                  const k = stand.stapel[i][0], v = vergleich(k.w[gewaehlt], stand.stapel[1 - i][0].w[gewaehlt])
+                  const k = stand.stapel[i][0], v = vergleich(k.w[gewaehlt], stand.stapel[1 - i][0].w[gewaehlt], tiefer)
                   const verdeckt = !gedreht && (art === 'allein' ? i === 1 : i !== stand.dran)
                   return (
                     <div key={i} className="min-w-0">
@@ -235,7 +250,7 @@ export function Quartett() {
                   </p>
                   <p className={`mt-1 ${LEISE}`}>
                     {aus.gewinner === null
-                      ? `Weniger als 5 % Unterschied. Beide Karten kommen in die Mitte, ${name(stand.dran)} wählt nochmals.`
+                      ? `Genau gleich. Beide Karten kommen in die Mitte, ${name(stand.dran)} wählt nochmals.`
                       : `${wert(stand.stapel[0][0].w[gewaehlt], gewaehlt)} gegen ${wert(stand.stapel[1][0].w[gewaehlt], gewaehlt)}${stand.mitte.length ? `, dazu ${stand.mitte.length} Karten aus der Mitte` : ''}.`}
                   </p>
                   <button type="button" onClick={weiter} className={`mt-3 ${ROT}`}>Weiter</button>
@@ -269,7 +284,7 @@ export function Quartett() {
           einem Werktag{vorrat?.jahre.dwv ? ` (meist ${vorrat.jahre.dwv})` : ''}; Höhe laut Stammdaten; Züge am Tag auf dem stärksten Abschnitt beim
           Bahnhof, beide Richtungen zusammen{vorrat?.jahre.zuege ? ` (${vorrat.jahre.zuege})` : ''}: das sind nicht die Züge, die dort halten;
           längster Perron laut den Perronkanten. Im Spiel sind nur Bahnhöfe, für die alle vier Zahlen erfasst sind ({vorrat?.karten.length ?? '…'}).
-          Taktland wählt die Zahl, bei der seine Karte unter allen am weitesten oben steht. Nach {RUNDEN_HOECHSTENS} Stichen gewinnt, wer mehr Karten hat.
+          Taktland wählt die Zahl und die Richtung, mit der seine Karte unter allen die meisten anderen schlägt. Nach {RUNDEN_HOECHSTENS} Stichen gewinnt, wer mehr Karten hat.
         </p>
       </Klappe>
     </div>
