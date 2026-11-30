@@ -32,20 +32,25 @@ function Zeichen({ e }: { e: number }) {
 }
 
 /** eine Karte von vorn; wahl: Zeilen sind Knöpfe; markiert: die gewählte Zeile mit Ausgang */
-function Karte({ k, nr, wahl, markiert, gross = false }: {
+function Karte({ k, nr, wahl, markiert, gross = false, ausgang }: {
   k: QKarte; nr?: number; wahl?: (e: number) => void; markiert?: { e: number; aus: 'sieg' | 'niederlage' | 'gleich' }; gross?: boolean
+  /** nach dem Aufdecken: die Gewinnerkarte mit grünem Rahmen, die andere blass (Michael, 2026-11-30: «Gewinn oder verlieren. Noch besser farblich markieren») */
+  ausgang?: 'sieg' | 'niederlage' | 'gleich'
 }) {
+  const rahmen = ausgang === 'sieg' ? 'border-[#2e7d32] ring-4 ring-[#2e7d32]/35' : ausgang === 'niederlage' ? 'border-sbb-red opacity-55 saturate-50'
+    : ausgang === 'gleich' ? 'border-[#e3ad2f] ring-4 ring-[#e3ad2f]/35' : 'border-sbb-red'
   return (
-    <div className={`overflow-hidden rounded-xl border-2 border-sbb-red bg-white shadow-md dark:bg-sbb-charcoal ${gross ? 'w-full max-w-sm' : 'w-full'}`}>
+    <div className={`overflow-hidden rounded-xl border-2 bg-white shadow-md transition-[opacity,filter] duration-300 dark:bg-sbb-charcoal ${rahmen} ${gross ? 'w-full max-w-sm' : 'w-full'}`}>
       <div className="flex items-start justify-between gap-2 bg-sbb-red px-3 py-2 text-white">
-        <span className={`min-w-0 font-bold leading-tight ${gross ? 'text-xl' : 'text-base'}`}>{k.name}</span>
+        {/* nebeneinander immer Platz für zwei Zeilen, damit die Zahlen beider Karten auf gleicher Höhe stehen (Michael, 2026-11-30) */}
+        <span className={`min-w-0 font-bold leading-tight ${gross ? 'text-xl' : 'line-clamp-2 min-h-[2.5em] text-base'}`}>{k.name}</span>
         <span className="flex-none rounded bg-white/20 px-1.5 text-xs font-bold leading-5">{k.kt}</span>
       </div>
       {nr !== undefined && <p className="px-3 pt-1 text-[11px] text-sbb-metal dark:text-sbb-storm">Karte {nr} von {KARTEN_JE_SPIEL}</p>}
       <ul className={`grid ${gross ? 'gap-1.5 p-2.5' : 'gap-1 p-1.5'}`}>
         {EIGENSCHAFTEN.map((x, e) => {
           const m = markiert?.e === e ? markiert.aus : null
-          const farbe = m === 'sieg' ? 'bg-[#2e7d32] text-white' : m === 'niederlage' ? 'bg-sbb-cloud text-sbb-black dark:bg-sbb-iron dark:text-white'
+          const farbe = m === 'sieg' ? 'bg-[#2e7d32] text-white' : m === 'niederlage' ? 'bg-sbb-red text-white'
             : m === 'gleich' ? 'bg-[#e3ad2f] text-sbb-black' : 'bg-sbb-milk dark:bg-sbb-midnight'
           const inhalt = (
             <>
@@ -229,12 +234,18 @@ export function Quartett() {
                   const verdeckt = !gedreht && (art === 'allein' ? i === 1 : i !== stand.dran)
                   return (
                     <div key={i} className="min-w-0">
-                      <p className={`mb-1 text-sm font-bold ${LEISE}`}>{name(i)}</p>
+                      <p className={`mb-1 flex items-center gap-1.5 text-sm font-bold ${LEISE}`}>
+                        {name(i)}
+                        {gedreht && v !== 0 && (
+                          <span className={`rounded px-1.5 py-0.5 text-xs text-white ${v > 0 ? 'bg-[#2e7d32]' : 'bg-sbb-red'}`}>{v > 0 ? '✓ Gewinnt' : '✗ Verliert'}</span>
+                        )}
+                      </p>
                       <div className="[perspective:900px]">
                         <div className="relative transition-transform [transform-style:preserve-3d]"
                              style={{ transform: verdeckt ? 'rotateY(180deg)' : 'none', transitionDuration: `${DREHEN_MS}ms` }}>
                           <div className="[backface-visibility:hidden]">
-                            <Karte k={k} markiert={gedreht ? { e: gewaehlt, aus: v === 0 ? 'gleich' : v > 0 ? 'sieg' : 'niederlage' } : { e: gewaehlt, aus: 'gleich' }} />
+                            <Karte k={k} markiert={gedreht ? { e: gewaehlt, aus: v === 0 ? 'gleich' : v > 0 ? 'sieg' : 'niederlage' } : { e: gewaehlt, aus: 'gleich' }}
+                                   ausgang={gedreht ? (v === 0 ? 'gleich' : v > 0 ? 'sieg' : 'niederlage') : undefined} />
                           </div>
                           <div className="absolute inset-0 [backface-visibility:hidden] [transform:rotateY(180deg)]"><Rueckseite n={stand.stapel[i].length} wer={name(i)} /></div>
                         </div>
@@ -244,8 +255,9 @@ export function Quartett() {
                 })}
               </div>
               {gedreht && (
-                <div className="mt-4 max-w-xl rounded-lg bg-sbb-milk p-4 dark:bg-sbb-charcoal" aria-live="polite">
-                  <p className="text-lg font-bold">
+                <div className={`mt-4 max-w-xl rounded-lg border-l-8 p-4 ${aus.gewinner === null ? 'border-[#e3ad2f] bg-[#e3ad2f]/15'
+                  : art === 'allein' && aus.gewinner === 1 ? 'border-sbb-red bg-sbb-red/10' : 'border-[#2e7d32] bg-[#2e7d32]/12'}`} aria-live="polite">
+                  <p className={`text-lg font-bold ${aus.gewinner === null ? '' : art === 'allein' && aus.gewinner === 1 ? 'text-sbb-red' : 'text-[#2e7d32] dark:text-[#6fbf73]'}`}>
                     {aus.gewinner === null ? 'Unentschieden' : art === 'allein' ? (aus.gewinner === 0 ? 'Du gewinnst den Stich' : 'Taktland gewinnt den Stich') : `${name(aus.gewinner)} gewinnt den Stich`}
                   </p>
                   <p className={`mt-1 ${LEISE}`}>
