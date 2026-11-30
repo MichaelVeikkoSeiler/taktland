@@ -4,7 +4,8 @@
  * Jede Karte ist ein Bahnhof mit vier Zahlen aus data/facts (data/quartett.json aus pipeline/build_quartett.py). Wer dran ist, wählt eine
  * Eigenschaft; die höhere Zahl gewinnt beide Karten, sie kommen unter den eigenen Stapel. Liegen die Zahlen weniger als 5 % auseinander,
  * ist es unentschieden (Regel 9 in CLAUDE.md: kein Vorsprung, wo es knapp ist): beide Karten in die Mitte, wer den nächsten Stich gewinnt,
- * nimmt sie dazu, und wer gewählt hat, wählt nochmals. Es gewinnt, wer alle Karten hat, sonst nach RUNDEN_HOECHSTENS, wer mehr hat.
+ * nimmt sie dazu, und wer gewählt hat, wählt nochmals. Sonst wählt abwechselnd mal der eine, mal der andere, nicht der Gewinner des Stichs
+ * (Michael, 2026-11-30: «es spielt ganz von alleine für mich ich kann den Wert nicht selber bestimmen»: Taktland gewann und wählte immer wieder). Es gewinnt, wer alle Karten hat, sonst nach RUNDEN_HOECHSTENS, wer mehr hat.
  */
 import { holen } from './daten'
 
@@ -70,7 +71,7 @@ export function stich(s: QStand, e: number): { gewinner: 0 | 1 | null; danach: Q
   const g: 0 | 1 = v > 0 ? 0 : 1
   // die Gewinnerkarte zuerst, dann die andere, dann die aus der Mitte
   rest[g] = [...rest[g], g === 0 ? a : b, g === 0 ? b : a, ...s.mitte]
-  return { gewinner: g, danach: { stapel: rest, mitte: [], dran: g, runde: s.runde + 1 } }
+  return { gewinner: g, danach: { stapel: rest, mitte: [], dran: (1 - s.dran) as 0 | 1, runde: s.runde + 1 } }
 }
 
 /** Ende: wer gewonnen hat (null unentschieden), oder undefined, solange es weitergeht */

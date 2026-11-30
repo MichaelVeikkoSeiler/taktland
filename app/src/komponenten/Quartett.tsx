@@ -150,7 +150,7 @@ export function Quartett() {
         <>
           <p className="mt-1 leading-relaxed">
             {KARTEN_JE_SPIEL} Bahnhöfe, gemischt und verteilt. Wer dran ist, wählt auf seiner obersten Karte eine Zahl: Die höhere gewinnt beide
-            Karten. Liegen die Zahlen weniger als 5 % auseinander, ist es unentschieden, die Karten kommen in die Mitte. Wer alle Karten hat, gewinnt.
+            Karten. Gewählt wird abwechselnd. Liegen die Zahlen weniger als 5 % auseinander, ist es unentschieden, die Karten kommen in die Mitte. Wer alle Karten hat, gewinnt.
           </p>
           <p className={`mt-4 ${LEISE}`}>Wer spielt</p>
           <div className="mt-1 grid max-w-md grid-cols-2 gap-1 rounded-lg bg-sbb-milk p-1 dark:bg-sbb-charcoal">
