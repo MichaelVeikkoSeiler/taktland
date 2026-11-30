@@ -266,8 +266,10 @@ export function Quartett() {
                       : `${wert(stand.stapel[0][0].w[gewaehlt], gewaehlt)} gegen ${wert(stand.stapel[1][0].w[gewaehlt], gewaehlt)}${stand.mitte.length ? `, dazu ${stand.mitte.length} Karten aus der Mitte` : ''}.`}
                   </p>
                   {/* im grünen Feld auch der Knopf grün (Michael, 2026-11-30: «muss der Weiter-Button weiße Schrift auf grünem Button sein») */}
-                  <button type="button" onClick={weiter} className={`mt-3 ${aus.gewinner !== null && !(art === 'allein' && aus.gewinner === 1)
-                    ? 'min-h-12 rounded-lg bg-[#2e7d32] px-6 font-bold text-white hover:bg-[#256628]' : ROT}`}>Weiter</button>
+                  <div className="mt-3 flex justify-end">
+                    <button type="button" onClick={weiter} className={aus.gewinner !== null && !(art === 'allein' && aus.gewinner === 1)
+                      ? 'min-h-12 rounded-lg bg-[#2e7d32] px-6 font-bold text-white hover:bg-[#256628]' : ROT}>Weiter</button>
+                  </div>
                 </div>
               )}
             </div>
