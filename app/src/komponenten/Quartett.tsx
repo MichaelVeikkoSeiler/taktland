@@ -234,7 +234,7 @@ export function Quartett() {
                   const verdeckt = !gedreht && (art === 'allein' ? i === 1 : i !== stand.dran)
                   return (
                     <div key={i} className="min-w-0">
-                      <p className={`mb-1 flex items-center gap-1.5 text-sm font-bold ${LEISE}`}>
+                      <p className={`mb-3 flex items-center gap-1.5 text-sm font-bold ${LEISE}`}>
                         {name(i)}
                         {gedreht && v !== 0 && (
                           <span className={`rounded px-1.5 py-0.5 text-xs text-white ${v > 0 ? 'bg-[#2e7d32]' : 'bg-sbb-red'}`}>{v > 0 ? '✓ Gewinnt' : '✗ Verliert'}</span>
@@ -265,7 +265,9 @@ export function Quartett() {
                       ? `Genau gleich. Beide Karten kommen in die Mitte, ${name(stand.dran)} wählt nochmals.`
                       : `${wert(stand.stapel[0][0].w[gewaehlt], gewaehlt)} gegen ${wert(stand.stapel[1][0].w[gewaehlt], gewaehlt)}${stand.mitte.length ? `, dazu ${stand.mitte.length} Karten aus der Mitte` : ''}.`}
                   </p>
-                  <button type="button" onClick={weiter} className={`mt-3 ${ROT}`}>Weiter</button>
+                  {/* im grünen Feld auch der Knopf grün (Michael, 2026-11-30: «muss der Weiter-Button weiße Schrift auf grünem Button sein») */}
+                  <button type="button" onClick={weiter} className={`mt-3 ${aus.gewinner !== null && !(art === 'allein' && aus.gewinner === 1)
+                    ? 'min-h-12 rounded-lg bg-[#2e7d32] px-6 font-bold text-white hover:bg-[#256628]' : ROT}`}>Weiter</button>
                 </div>
               )}
             </div>
