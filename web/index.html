@@ -87,15 +87,26 @@
     .auftakt h1 { font-size: clamp(32px, 6vw, 56px); line-height: 1.08; letter-spacing: -0.03em; margin: 28px 0 0; max-width: 20ch; }
     .auftakt p.lead { font-size: clamp(18px, 2.2vw, 22px); margin: 16px 0 0; max-width: 40em; }
     .knoepfe { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
-    /* auf dem Handy führt erst das Ende der Seite zur App (2026-09-30) */
+    /* «App öffnen» im Kopf nur am grossen Bildschirm; auf dem Handy oben «Taktland öffnen» und «So geht's» (seit 2026-12-01, vorher führte
+       auf dem Handy erst das Ende der Seite zur App, 2026-09-30, dann «So geht's» rot, 2026-11-21) */
     @media (max-width: 719px) { .nur-gross { display: none; } }
-    /* auf dem Handy ist «So geht's» der einzige Knopf oben, darum rot; er führt zu den drei Schritten und gleich darunter
-       zu «Taktland öffnen» (Michael, 2026-11-21: «So geht's auffälliger … Rot zum Beispiel. Damit man ziemlich direkt zur App gelangen kann») */
-    @media (max-width: 719px) {
-      .knopf.hell.rot-handy { background: var(--karmin); border-color: transparent; color: #fff; }
-      .knopf.hell.rot-handy:hover { background: var(--karmin-dunkel); }
-    }
     .klein-leise { color: var(--leise); font-size: 14px; margin-top: 12px; }
+    /* kürzerer Weg zur App (Michael, 2026-12-01: «Vielleicht sollten wir auf taktland.ch einen kürzeren Weg zur App machen? Der Tipp fürs
+       Installieren als App unbedingt beibehalten. Das ist etwas vom ganz wichtigen»): «Taktland öffnen» auch auf dem Handy gleich oben,
+       darunter der Tipp zum Installieren passend zum Gerät, und auf dem Handy unten ein Knopf, der beim Scrollen bleibt */
+    .installieren { margin-top: 16px; background: var(--kachel); border-radius: 8px; padding: 14px 16px; max-width: 34em; font-size: 15px; }
+    .installieren b { display: block; font-size: 16px; }
+    .installieren p { margin: 4px 0 0; }
+    .installieren button { margin-top: 10px; font: inherit; font-weight: 700; cursor: pointer; }
+    .installieren button[hidden], .installieren .geraet { display: none; }
+    .installieren[data-geraet="ios"] .ios, .installieren[data-geraet="android"] .android, .installieren[data-geraet="andere"] .andere { display: block; }
+    .unten-knopf { display: none; }
+    @media (max-width: 719px) {
+      .unten-knopf { display: flex; position: fixed; left: 16px; right: 16px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 20;
+                     justify-content: center; box-shadow: 0 4px 16px rgba(0,0,0,.25); transition: opacity .2s, transform .2s; }
+      .unten-knopf.weg { opacity: 0; transform: translateY(20px); pointer-events: none; }
+      body { padding-bottom: 84px; } /* damit der Knopf unten nichts von der Fusszeile verdeckt */
+    }
 
     .zahlen { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 48px; }
     @media (min-width: 720px) { .zahlen { grid-template-columns: repeat(4, 1fr); } }
@@ -190,8 +201,16 @@
         festhalten, was du durchfahren hast. Jede Angabe stammt aus offenen Daten, mit Quelle.
       </p>
       <div class="knoepfe">
-        <a class="knopf rot nur-gross" href="./app/">Taktland öffnen →</a>
-        <a class="knopf hell rot-handy" href="#so">So geht’s</a>
+        <a class="knopf rot" href="./app/" id="oben-oeffnen">Taktland öffnen →</a>
+        <a class="knopf hell" href="#so">So geht’s</a>
+      </div>
+      <div class="installieren" data-geraet="andere">
+        <b>Tipp: Taktland als App auf den Home-Bildschirm</b>
+        <p class="geraet ios">iPhone und iPad: in Safari unten auf Teilen tippen, dann «Zum Home-Bildschirm».</p>
+        <p class="geraet android">Android: in Chrome oben rechts das Menü ⋮, dann «Zum Startbildschirm hinzufügen» oder «App installieren».</p>
+        <p class="geraet andere">iPhone: Safari → Teilen → «Zum Home-Bildschirm». Android: Chrome → Menü → «Zum Startbildschirm hinzufügen».</p>
+        <p>So startet Taktland wie eine App, mit eigenem Symbol und ohne Leisten des Browsers.</p>
+        <button type="button" class="knopf hell" id="installieren" hidden>Als App installieren</button>
       </div>
       <p class="klein-leise">Kostenlos, ohne Konto, ohne Werbung. Läuft im Browser auf Handy, Tablet und Computer.</p>
     </div>
@@ -500,6 +519,32 @@
       </details>
     </div>
   </footer>
+  <a class="knopf rot unten-knopf weg" href="./app/" id="unten-oeffnen" aria-hidden="true" tabindex="-1">Taktland öffnen →</a>
+  <script>
+    // Tipp zum Installieren passend zum Gerät; wo der Browser es anbietet (Chrome, Edge), ein Knopf, der gleich installiert
+    ;(function () {
+      var box = document.querySelector('.installieren'), ua = navigator.userAgent
+      if (/iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) box.dataset.geraet = 'ios'
+      else if (/Android/.test(ua)) box.dataset.geraet = 'android'
+      var frage = null, knopf = document.getElementById('installieren')
+      window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); frage = e; knopf.hidden = false })
+      knopf.addEventListener('click', function () {
+        if (!frage) return
+        frage.prompt(); frage = null; knopf.hidden = true
+      })
+      window.addEventListener('appinstalled', function () { knopf.hidden = true })
+      // unten ein Knopf, sobald «Taktland öffnen» oben aus dem Bild ist, nicht beim Schluss mit seinem eigenen Knopf
+      var unten = document.getElementById('unten-oeffnen'), oben = document.getElementById('oben-oeffnen'), schluss = document.querySelector('.schluss')
+      if (!('IntersectionObserver' in window)) return
+      var obenSichtbar = true, schlussSichtbar = false
+      function setzen() {
+        var weg = obenSichtbar || schlussSichtbar
+        unten.classList.toggle('weg', weg); unten.setAttribute('aria-hidden', weg ? 'true' : 'false'); unten.tabIndex = weg ? -1 : 0
+      }
+      new IntersectionObserver(function (e) { obenSichtbar = e[0].isIntersecting || e[0].boundingClientRect.top > 0; setzen() }).observe(oben)
+      if (schluss) new IntersectionObserver(function (e) { schlussSichtbar = e[0].isIntersecting; setzen() }).observe(schluss)
+    })()
+  </script>
   <script>
     // zählt den Aufruf, nur ein Wort, ohne Kennung (server/zaehler, wie app/src/zaehlen.ts)
     // eigene Geräte ausnehmen: einmal taktland.ch/?nichtzaehlen öffnen, zurück mit ?wiederzaehlen (Merker wie in der App)
