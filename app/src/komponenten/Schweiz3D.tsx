@@ -2541,7 +2541,17 @@ function schildEinpassen(sp: THREE.Sprite, renderer: THREE.WebGLRenderer, kamera
   const f = schildGroesse.y / (2 * Math.tan((kamera.fov * Math.PI) / 360))
   const m = Math.min(1, (SCHILD_HOECHSTENS_BREIT * schildGroesse.x) / Math.max(1e-9, sp.userData.b * f))
   sp.scale.set(sp.userData.b * m, sp.userData.h * m, 1)
+  // immer ganz im Bild (Michael, 2026-12-01: «Schild immer ganz im Bild»): steht der Zug nah am Rand, rückt das Schild seitlich ins Bild,
+  // sein Fuss bleibt über dem Zug; nach oben und unten wie bisher
+  const w = (2 * sp.scale.x * f) / schildGroesse.x
+  const x = sp.getWorldPosition(schildOrt).project(kamera).x
+  const rand = (2 * SCHILD_RAND_PX) / schildGroesse.x
+  const lo = 1 - (1 - rand - x) / w, hi = (x + 1 - rand) / w
+  sp.center.x = lo > hi ? 0.5 : Math.min(hi, Math.max(lo, 0.5))
 }
+/** so viele Bildpunkte Abstand hält das Schild zum Rand des Bilds (gewählt) */
+const SCHILD_RAND_PX = 6
+const schildOrt = new THREE.Vector3()
 /** so weit stehen die Knöpfe «Auto entfernen» über der Mitte des gewählten Fahrzeugs im Bild (Bildpunkte); gewählt */
 const AUTO_KNOPF_UEBER_PX = 22
 const ZUG_TIPP_WINKEL = (1.25 * Math.PI) / 180

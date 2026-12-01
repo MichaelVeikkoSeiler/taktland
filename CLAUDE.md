@@ -497,6 +497,9 @@ Kamera folgt dem Zug in «3D Schweiz» seit 2026-11-18 (Michael: «Kann man eins
              oder wenn er RUECKKEHR_WEG_BILDER Bilder fehlt; seit 2026-11-20 schliesst ein Tipp daneben nur das Schild, die Kamera folgt weiter, ein Tipp auf den Zug zeigt es wieder (Michael: «Wenn der Zug verfolgt wird muss man neben das schild tippen können und die Verfolgung soll dadurch nicht stoppen»); nicht in der Brille; auch auf 3dland.ch; im Browser hier in Bern geprüft (Kamera und Ziel rückten gleich weit
              wie der Zug); in der Anleitung («Züge»)
 Schild der Züge und Schiffe in «3D Schweiz» seit 2026-11-20 höchstens 92 % so breit wie das Bild (Michael, Bildschirmfoto vom Handy: «Das feld ist auf dem Mobile zu
+Schild der Züge und Schiffe in «3D Schweiz» seit 2026-12-01 immer ganz im Bild (Michael, Bildschirmfoto mit links abgeschnittenem Schild: «Schild immer ganz im Bild»):
+             steht der Zug nah am linken oder rechten Rand, rückt das Schild seitlich ins Bild (sp.center.x zwischen den Grenzen, 6 Bildpunkte Rand,
+             SCHILD_RAND_PX in schildEinpassen, gewählt), sein Fuss bleibt über dem Zug; nicht in der Brille; hier ohne Fahrplan nicht im Browser angeschaut
              gross»): ist es breiter, wird es als Ganzes kleiner, Schrift und Knöpfe mit (schildEinpassen, SCHILD_HOECHSTENS_BREIT in Schweiz3D.tsx, gewählt); nicht in der Brille;
              im Browser nicht angeschaut
 Wagen auf demselben Gleis in «3D Schweiz» (Michael, 2026-11-11: «Züge in Kerzers liegen schräg auf dem Gleis»): das hintere Ende eines Wagens nimmt die Gleisachse
