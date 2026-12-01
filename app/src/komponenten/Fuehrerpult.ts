@@ -22,6 +22,8 @@ export type TempoQuelle = 'simulation' | 'gps' | 'probe' | 'fahrplan'
 export interface PultSteuerung {
   /** die Stufen in km/h, aufsteigend */
   stufen: number[]
+  /** Namen der Stufen, wo eine keine Zahl ist (Probefahrt nach Fahrplan: «Fahrplan») */
+  namen?: (string | null)[]
   stufe: () => number
   angehalten: () => boolean
   waehlen: (i: number) => void
@@ -630,7 +632,8 @@ export class Fuehrerpult {
   tun(aktion: Aktion): string {
     const st = this.quelle === 'probe' ? this.aussen?.current?.probe : null
     if (st) {
-      const i = st.stufe(), kmh = (k: number) => `${k.toLocaleString('de-CH')} km/h`
+      const i = st.stufe()
+      const kmh = (k: number) => { const n = st.namen?.[st.stufen.indexOf(k)]; return n ? `wie im ${n}` : `${k.toLocaleString('de-CH')} km/h` }
       switch (aktion) {
         case 'sollPlus':
           if (st.angehalten()) { st.anhalten(false); return `Weiter, etwa ${kmh(st.stufen[i])}` }
@@ -773,7 +776,7 @@ export class Fuehrerpult {
     }
     // Hebel nach Stellung; in der Probefahrt nach deren Stufe, die Skala zeigt dann deren Tempi
     const st = this.quelle === 'probe' ? this.aussen?.current?.probe : null
-    this.skalaZeigen(st?.stufen ?? null)
+    this.skalaZeigen(st ? st.stufen.map((k, i) => st.namen?.[i] ?? k) : null)
     this.sollHebel.rotation.x = 0.45 - (st ? st.stufe() / Math.max(1, st.stufen.length - 1) : this.soll / PULT_HOECHST_KMH) * 0.9
     this.bremsHebel.rotation.x = -0.4 + (st ? (st.angehalten() ? 1 : 0) : this.bremse) * 0.4
     // Wischer: hin und her, etwa einmal in 1,6 s, in Ruhe flach
@@ -807,7 +810,7 @@ export class Fuehrerpult {
   }
 
   /** die Skala des rechten Hebels: 0 bis PULT_HOECHST_KMH oder die Stufen der Probefahrt, oben die schnellste */
-  private skalaZeigen(stufen: number[] | null) {
+  private skalaZeigen(stufen: (number | string)[] | null) {
     const schluessel = stufen?.join(',') ?? ''
     if (schluessel === this.skalaStufen || !this.sollSkala) return
     this.skalaStufen = schluessel
@@ -816,11 +819,11 @@ export class Fuehrerpult {
     const c = lw.getContext('2d')!
     c.fillStyle = FARBE.schwarz; c.fillRect(0, 0, 80, 320)
     c.fillStyle = FARBE.schrift; c.textAlign = 'center'
-    const texte = stufen ? [...stufen].reverse().map((k) => (k >= 1000 ? `${k / 1000}k` : String(k)))
+    const texte = stufen ? [...stufen].reverse().map((k) => (typeof k === 'string' ? k : k >= 1000 ? `${k / 1000}k` : String(k)))
       : [0, 1, 2, 3, 4].map((i) => String(Math.round(PULT_HOECHST_KMH * (1 - i / 4))))
     const n = texte.length
     c.font = `bold ${n > 5 ? 24 : 30}px Helvetica, system-ui, sans-serif`
-    texte.forEach((t, i) => c.fillText(t, 40, 30 + (i * 270) / (n - 1)))
+    texte.forEach((t, i) => c.fillText(t, 40, 30 + (i * 270) / (n - 1), 76))
     const tex = new THREE.CanvasTexture(lw)
     tex.colorSpace = THREE.SRGBColorSpace
     this.sollSkala.map?.dispose()
@@ -916,7 +919,8 @@ export class Fuehrerpult {
       c.fillText(kuerzen(c, this.bremse === 2 ? 'Schnellbremse' : `Bremse ${['gelöst', 'bremst'][this.bremse]}`, 226), 404, 108)
     } else if (l.quelle === 'probe' && this.aussen?.current?.probe) {
       const st = this.aussen.current.probe
-      c.fillText(`Zeitraffer ${st.stufen[st.stufe()].toLocaleString('de-CH')} km/h`, 404, 80)
+      const n = st.namen?.[st.stufe()]
+      c.fillText(n ? `Tempo laut ${n}` : `Probefahrt ${st.stufen[st.stufe()].toLocaleString('de-CH')} km/h`, 404, 80)
       c.fillStyle = st.angehalten() ? FARBE.karmin : FARBE.grau
       c.fillText(st.angehalten() ? 'angehalten' : 'fährt', 404, 108)
     } else {

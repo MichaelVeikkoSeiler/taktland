@@ -1393,11 +1393,14 @@ export function GelaendeFahrt({ fahrweg, objekte, sJetzt, className, tempo = nul
               )}
               {aussen?.current?.probe && (() => {
                 const p = aussen.current.probe, stufen = p.stufen.map((x) => x / 100), jetzt = stufen[p.stufe()]
-                return ([1, 4, 8] as const).filter((f) => f !== jetzt && stufen.includes(f)).map((f) => (
-                  <button key={f} type="button" onClick={() => { p.waehlen(stufen.indexOf(f)); setTempoStufe(f) }}
-                          aria-label={f === 1 ? 'Normales Tempo' : `${f}-mal schneller`} title={f === 1 ? 'Normales Tempo' : `${f}-mal schneller`}
-                          className={`${XR_KNOPF} !h-9 !w-auto px-2.5`}>{f === 1 ? 'normal' : `${f}×`}</button>
-                ))
+                return ([1, 4, 8] as const).filter((f) => f !== jetzt && stufen.includes(f)).map((f) => {
+                  const name = f === 1 ? (p.namen?.[stufen.indexOf(1)] ? 'Fahrplan' : 'normal') : `${f * 100} km/h`
+                  const lang = f === 1 ? (name === 'Fahrplan' ? 'Tempo wie im Fahrplan' : 'Normales Tempo') : `${f * 100} km/h`
+                  return (
+                    <button key={f} type="button" onClick={() => { p.waehlen(stufen.indexOf(f)); setTempoStufe(f) }}
+                            aria-label={lang} title={lang} className={`${XR_KNOPF} !h-9 !w-auto px-2 text-sm`}>{name}</button>
+                  )
+                })
               })()}
             </div>
             {brilleHinweis && (

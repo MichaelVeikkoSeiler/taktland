@@ -220,7 +220,6 @@ export function Fahrtmodus({ fahrweg, text, probefahrt, piepen, titel, beenden, 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [probeZuege, probeWahl, fahrweg])
   const probePlanRef = useRef<PlanHalt[] | null>(null)
-  probePlanRef.current = steuerbar ? probePlanJetzt : null
   const [einstellung, setEinstellung] = useState(einstellungLesen)
   const [stumm, setStumm] = useState(stummLesen)
   const stummSetzen = (neu: Record<string, string>) => {
@@ -267,6 +266,9 @@ export function Fahrtmodus({ fahrweg, text, probefahrt, piepen, titel, beenden, 
   const uhrStart = useRef({ echt: Date.now(), spiel: 0, anfahren: false })
   const [raffer, setRaffer] = useState<Zeitraffer>(nachPlan ? 1 : 20)
   const rafferRef = useRef<Zeitraffer>(nachPlan ? 1 : 20)
+  // der Plan gilt nur in «1×»; schneller fährt der Zug gleichmässig mit 200, 400 oder 800 km/h, ohne Halte (Michael, 2026-12-01:
+  // «Normale Geschwindigkeit nach Fahrplan … mit den entsprechenden Halten. Dann 200, 400 und 800km/h»)
+  probePlanRef.current = steuerbar && rafferRef.current === 1 ? probePlanJetzt : null
   // Probefahrt anhalten und weiterfahren (Michael, 2026-09-26: «unterbrechen und wieder starten»)
   // eine Probefahrt wartet auf «Start» (Michael, 2026-10-08: «nicht automatisch starten»)
   const [angehalten, setAngehalten] = useState(steuerbar)
@@ -340,8 +342,17 @@ export function Fahrtmodus({ fahrweg, text, probefahrt, piepen, titel, beenden, 
 
   /** Tempo der Probefahrt wechseln, ohne dass der Zug springt */
   function rafferWaehlen(f: Zeitraffer) {
-    uhrStart.current = { echt: Date.now(), spiel: uhr(), anfahren: false }
+    const vorher = probePlanRef.current, t = uhr()
     rafferRef.current = f
+    const nachher = steuerbar && f === 1 ? probePlanJetzt : null
+    probePlanRef.current = nachher
+    let spiel = t
+    // wechselt der Plan, gilt eine andere Uhr: an derselben Stelle weiter
+    if (vorher !== nachher) {
+      const s = vorher ? planStelle(vorher, t).s : Math.min(wegEnde(fahrweg), PROBE_TEMPO * t / 1000)
+      spiel = nachher ? planZeitBei(nachher, s) : (s / PROBE_TEMPO) * 1000
+    }
+    uhrStart.current = { echt: Date.now(), spiel, anfahren: false }
     setRaffer(f)
   }
 
@@ -364,6 +375,7 @@ export function Fahrtmodus({ fahrweg, text, probefahrt, piepen, titel, beenden, 
   pultAussen.current = {
     probe: steuerbar ? {
       stufen: stufen.map((f) => 100 * f),
+      namen: stufen.map((f) => (f === 1 && probePlanJetzt ? 'Fahrplan' : null)),
       stufe: () => Math.max(0, stufen.indexOf(rafferRef.current)),
       angehalten: () => angehaltenRef.current,
       waehlen: (i) => rafferWaehlen(stufen[Math.max(0, Math.min(stufen.length - 1, i))]),

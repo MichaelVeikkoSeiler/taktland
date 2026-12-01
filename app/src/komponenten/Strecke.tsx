@@ -447,6 +447,8 @@ function Ergebnis({
     // der Ton muss im Tipp selbst vorbereitet werden, sonst bleibt er stumm;
     // kommt der Start von der Seite «Fahrtmodus», liegt er dort schon bereit
     const piepen = tonAbholen()
+    // jede Probefahrt beginnt in 3D im Führerstand, der rechte Hebel startet sie (Michael, 2026-12-01: «Soll von Anfang an im Führerstand sein»)
+    if (probe && !alsModell) { dreiDVormerken(); fuehrerstandVormerken() }
     if (!probe && !weiter && !wahl.ohne && wahl.von && wahl.nach) letzteMerken({ von: wahl.von, nach: wahl.nach, ueber: wahl.ueber })
     setLaedt(true)
     setFahrtFehler(null)
