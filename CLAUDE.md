@@ -1944,6 +1944,8 @@ SBB-Produkt suggeriert.
 
 **Linien-Domino seit 2026-12-01 für alle** (Michael: «Liniendomino kannst du jetzt freischalten. Wir brauchen dazu noch ein Bild»): in spiele.ts spielbereit ohne nurEigene, in Anleitung, Startseite, Einstieg der Spiele und auf taktland.ch genannt; Bild der Kachel folgt (Michael erstellt es mit ChatGPT, Tag und Nacht).
 
+**«Angekommen in …» auf einer Zeile** (Michael, 2026-12-01, Probefahrt Rosshäusern → Kerzers: «Unten Kerzers auf die obere Zeile»): der Titel der Karte am Ziel auf dem Handy text-2xl statt text-3xl (Fahrtmodus.tsx), ab sm wie bisher; lange Namen brechen weiter um.
+
 **Marke:** «Taktland» seit 2026-11-30 beim IGE als Wortmarke (Individualmarke) angemeldet, Klassen 9, 41 und 42, Verzeichnis konform mit der Datenbank des IGE (Michael: «Sonst würde ich zumindest mal den Namen beim IGE eintragen lassen», «Eingereicht und bezahlt»); Klasse 28 (Modelleisenbahnen, Kartenspiele) bewusst weggelassen, später eine eigene Anmeldung; «Taktland®» erst nach der Eintragung.
 
 **LICENSE** (Michael, 2026-10-29: «Weg A, mit hallo@taktland.ch»): alle Rechte vorbehalten für Taktland und 3D-Land, Code, Texte,

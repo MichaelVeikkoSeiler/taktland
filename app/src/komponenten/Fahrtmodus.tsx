@@ -574,7 +574,8 @@ export function Fahrtmodus({ fahrweg, text, probefahrt, piepen, titel, beenden, 
       <p className="flex items-center gap-2 text-xs uppercase tracking-wide">
         <Pikto art="bahnhof" className="size-7" nurZeichen /> Am Ziel
       </p>
-      <p className="mt-1 text-3xl font-bold leading-tight">Angekommen in {zielName}</p>
+      {/* kleiner, damit der Name auf dem Handy auf derselben Zeile steht (Michael, 2026-12-01: «Unten Kerzers auf die obere Zeile»; vorher text-3xl) */}
+      <p className="mt-1 text-2xl font-bold leading-tight sm:text-3xl">Angekommen in {zielName}</p>
       {/* ein Knopf (Michael, 2026-10-02: «reicht es, wenn steht "Zur Bilanz"»);
           vorher Beenden, Weiterfahren oder Nochmals und Retour */}
       {/* in der Probefahrt «Zur Bilanz» über die ganze Breite, darunter Wiederholen und Retour */}
