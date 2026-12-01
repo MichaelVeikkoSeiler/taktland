@@ -170,8 +170,10 @@ export function Streckenband({ fahrweg, objekte, sJetzt, start, ziel, name, spri
     beschriftet.push({ o, x, oben: zeile === 'oben', kurz, rechts })
   }
 
+  // ohne Namen oben oder unten nur so hoch wie das Band selbst (Michael, 2026-12-01: «beim Streckenband nicht so viel vertikalen weissen Raum»)
+  const yOben = beschriftet.some((b) => b.oben) ? 0 : 30, yUnten = beschriftet.some((b) => !b.oben) ? 92 : 64
   return (
-    <div className="mt-5">
+    <div className="mt-3">
       <div className="flex items-center gap-2 text-xs text-sbb-metal dark:text-sbb-storm">
         <span className="min-w-0 shrink truncate">{start}</span>
         {/* ein dünner Pfeil in Fahrtrichtung (Michael, 2026-09-30) */}
@@ -183,7 +185,7 @@ export function Streckenband({ fahrweg, objekte, sJetzt, start, ziel, name, spri
         </svg>
         <span className="min-w-0 shrink truncate text-right">{ziel}</span>
       </div>
-      <svg ref={band} viewBox={`0 0 ${B} 92`} {...ziehen}
+      <svg ref={band} viewBox={`0 ${yOben} ${B} ${yUnten - yOben}`} {...ziehen}
            className={`mt-1 w-full ${springen ? 'cursor-grab touch-none active:cursor-grabbing' : ''}`}
            {...(springen
              ? { role: 'slider', tabIndex: 0, 'aria-valuemin': 0, 'aria-valuemax': 100,
@@ -724,7 +726,7 @@ export function FahrtKarte({ fahrweg, objekte, sJetzt, vollbild, start, ziel, te
       )}
       {!voll && !dreiD && <AuswahlZeile auswahl={auswahl} schliessen={() => setAuswahl(null)} />}
       {!voll && !dreiD && sehenswert.s && <SehenswertLegende gebieteMitBoden />}
-      {!voll && dreiD && relief && <SehenswertLegende gebieteMitBoden kmNetz />}
+      {/* in 3D keine Schalter mehr (Michael, 2026-12-01: durchgestrichen); dort gilt Luftbild an, Gipfel, Kultur, Seilbahnen, Gebiete und Km-Netz aus */}
       <figcaption className={`mt-1 text-xs text-sbb-metal dark:text-sbb-storm ${voll ? 'hidden' : ''}`}>
         {!linien && 'Das Netz wird geladen … '}
         {zurKarte && (

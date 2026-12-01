@@ -1268,7 +1268,7 @@ export function GelaendeFahrt({ fahrweg, objekte, sJetzt, className, tempo = nul
   const pultAussen = useRef<PultAussen | null>(null)
   pultAussen.current = {
     // bei «Wo fahre ich?» immer wie echt, ohne Wahl (Michael, 2026-11-14: «braucht es die 2x Höhe nicht»)
-    ...(aussen?.current ?? {}), hoehe: () => (verdeckt ? 1 : faktor), hoeheSetzen: verdeckt ? undefined : setFaktor,
+    ...(aussen?.current ?? {}), hoehe: () => 1, hoeheSetzen: undefined,
     // «Wo bin ich?»: nur der Führerstand, sonst sähe man von hinter dem Zug die ganze Gegend (Michael, 2026-11-05)
     hinterZug: verdeckt ? undefined : () => { fuehrerstand.current = false; seitenblick.current = 0; setVorne(false); hinterZug.current = true },
     seite: (r) => seitenblickDrehen(seitenblick, r), schliessen: voll ? schliessen : undefined,
@@ -1360,7 +1360,7 @@ export function GelaendeFahrt({ fahrweg, objekte, sJetzt, className, tempo = nul
           null
         ) : (
           <>
-            {!verdeckt && <div className="absolute left-2 top-2"><FaktorWahl faktor={faktor} setFaktor={setFaktor} klein /></div>}
+            {/* beim Fahren keine Wahl der Höhe mehr, immer wie echt (Michael, 2026-12-01: «Höhe 2-fach» durchgestrichen) */}
             <div className="absolute right-2 top-2 flex gap-2">
               {/* «XR» wie in «3D-Land» und der Modellbahn (Michael, 2026-10-26) */}
               {ganz && !verdeckt && <button type="button" onClick={inBrille} aria-label="Mit VR-Brille (XR)" title="Mit VR-Brille" className={`${XR_KNOPF} !size-9`}>XR</button>}
@@ -1504,9 +1504,11 @@ function Szene({ r, h, faktor, weg: wegRoh, wegFarbe, zug: zugVonAussen, blick, 
   // Gebiete und Km-Netz nie, sonst verrieten sie die Gegend, und ein gemerktes «Luftbild aus» liess nur eine Fläche ohne Bild
   // (Michael, 2026-11-05: «die Landschaft nicht eingezeichnet. Es hat nur eine Fläche, aber keine Karte»)
   const ausGemerkt = useVersteckt()
-  const aus = useMemo(() => (verdeckt
-    ? new Set<Kategorie>(['gipfel', 'kgs', 'seilbahn', 'gebiete', 'kmnetz', 'wetter', ...[...ausGemerkt].filter((k) => k === 'tunnel' || k === 'bruecke')])
-    : ausGemerkt), [ausGemerkt, verdeckt])
+  // seit 2026-12-01 auch beim Fahren und bei der Probefahrt fest: die Schalter unter dem Bild sind weg (Michael: durchgestrichen), also das Luftbild
+  // immer, Gipfel, Kultur, Seilbahnen, Gebiete und Km-Netz nie; gemerkt bleiben nur Schönwetter und was gemeldet wird
+  const aus = useMemo(() => new Set<Kategorie>(['gipfel', 'kgs', 'seilbahn', 'gebiete', 'kmnetz',
+    ...(verdeckt ? ['wetter' as Kategorie] : []), ...[...ausGemerkt].filter((k) => k === 'tunnel' || k === 'bruecke' || (!verdeckt && k !== 'luftbild'
+      && !['gipfel', 'kgs', 'seilbahn', 'gebiete', 'kmnetz'].includes(k)))]), [ausGemerkt, verdeckt])
   const ausJetzt = useRef(aus)
   const anwenden = useRef<((a: Set<Kategorie>) => void) | null>(null)
   // ein- und ausblenden, ohne das Relief neu zu bauen
