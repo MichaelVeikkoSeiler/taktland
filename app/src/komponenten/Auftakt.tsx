@@ -100,14 +100,16 @@ export function Auftakt({ bild, oben, randlos }: { bild: AuftaktBild; oben?: Rea
     <div className={`relative -mx-4 -mt-8 mb-6 ${randlos ? RANDLOS : ''}`}>
       <img
         src={dunkel ? bild.dunkel : bild.hell} width={bild.breite} height={bild.hoehe} alt={bild.alt}
-        className="block h-auto w-full xl:h-100 xl:object-cover"
+        // alle Bilder gleich hoch wie die der anderen Seiten (2:1, 1344 × 664), höhere wie die der neueren Spiele (16:9) oben und unten
+        // beschnitten (Michael, 2026-12-01: «Ist das Bild bei Spiele höher als die der anderen Seiten?»)
+        className="block aspect-[1344/664] h-auto w-full object-cover xl:aspect-auto xl:h-100"
       />
 
       {anderes && angefragt && (
         <img
           src={anderes} width={bild.breite} height={bild.hoehe} alt="" aria-hidden="true"
           onLoad={() => setGeladen(true)}
-          className={`pointer-events-none absolute inset-0 size-full transition-opacity xl:object-cover
+          className={`pointer-events-none absolute inset-0 size-full object-cover transition-opacity
                       ease-in-out motion-reduce:transition-none ${
             sichtbar ? 'opacity-100 duration-700' : 'opacity-0 duration-1000'}`}
         />
