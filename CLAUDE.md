@@ -1938,6 +1938,8 @@ SBB-Produkt suggeriert.
 
 **Duell nebeneinander** (Michael, 2026-12-01: «Beim Duell-Spiel sollen die beiden Duellierenden nebeneinander stehen. Der Button «Nächste Frage» dann unten rechts»): die Einträge als Kacheln nebeneinander (zwei in zwei Spalten, drei oder vier ab md in drei oder vier, auf dem Handy zu zweit je Zeile), Name oben, nach dem Tipp die Zahl gross darunter; «Nächste Frage» rechts statt über die ganze Breite (Duell.tsx); im Browser hier mit 412 Bildpunkten und am Desktop geprüft.
 
+**Karte von «Geo» ohne Körnung** (Michael, 2026-12-01: «Beim Geo Spiel soll die Karte nicht mehr gekörnt sein»): das gekachelte Rauschen über der Karte (seit 2026-10-03) ist weg (Schweiz11Karte.tsx), damit auch bei «Wo fahre ich?», das dieselbe Karte nutzt.
+
 **Marke:** «Taktland» seit 2026-11-30 beim IGE als Wortmarke (Individualmarke) angemeldet, Klassen 9, 41 und 42, Verzeichnis konform mit der Datenbank des IGE (Michael: «Sonst würde ich zumindest mal den Namen beim IGE eintragen lassen», «Eingereicht und bezahlt»); Klasse 28 (Modelleisenbahnen, Kartenspiele) bewusst weggelassen, später eine eigene Anmeldung; «Taktland®» erst nach der Eintragung.
 
 **LICENSE** (Michael, 2026-10-29: «Weg A, mit hallo@taktland.ch»): alle Rechte vorbehalten für Taktland und 3D-Land, Code, Texte,

@@ -35,39 +35,8 @@ function useKartenlinien() {
   return l
 }
 
-/**
- * Körnung über der ganzen Karte (Michael, 2026-10-03: «eine grundsätzliche Körnung», dann «noch stärker»):
- * ein kleines Rauschen, einmal gerechnet und gekachelt, fest im Bild, nicht auf der Karte
- */
-const KORN_PX = 160
-/** so dunkel wird das dunkelste Korn, 0 bis 255 */
-const KORN_TIEFE = 45
-let koernungUrl: string | null = null
-function koernung(): string | null {
-  if (koernungUrl !== null) return koernungUrl
-  try {
-    // ein Korn je Bildpunkt des Geräts, sonst wird es auf scharfen Bildschirmen hochgezogen und
-    // unscharf (Michael, 2026-10-03: «noch etwas zu unscharf»)
-    const n = Math.round(KORN_PX * Math.min(3, Math.max(1, window.devicePixelRatio || 1)))
-    const c = document.createElement('canvas')
-    c.width = c.height = n
-    const ctx = c.getContext('2d')
-    if (!ctx) return (koernungUrl = '')
-    const bild = ctx.createImageData(n, n)
-    let z = 20261003
-    for (let i = 0; i < n * n; i++) {
-      z = (Math.imul(z, 1103515245) + 12345) & 0x7fffffff
-      // die meisten Körner fast weiss, wenige dunkel (Zufall hoch vier): gleich fein und gut zu sehen,
-      // aber das Bild wird im Mittel kaum dunkler (Michael, 2026-10-05: «zu dunkel»)
-      const u = ((z >> 16) % 1000) / 1000
-      const v = Math.round(255 - KORN_TIEFE * u ** 4)
-      bild.data.set([v, v, v, 255], i * 4)
-    }
-    ctx.putImageData(bild, 0, 0)
-    koernungUrl = c.toDataURL('image/png')
-  } catch { koernungUrl = '' }
-  return koernungUrl
-}
+/* die Körnung über der ganzen Karte (seit 2026-10-03) seit 2026-12-01 weg (Michael: «Beim Geo Spiel soll die Karte nicht mehr gekörnt sein»),
+   damit auch bei «Wo fahre ich?», das dieselbe Karte nutzt */
 
 export interface KartenPin { la: number; lo: number; name?: string; eigen?: boolean }
 
@@ -277,7 +246,6 @@ export function Schweiz11Karte({ pool, gebiet, hilfen, ziel, index, pin, setzen,
   }, [ziel, netz])
 
   const kacheln = kachelnImBild(box, h)
-  const korn = koernung()
 
   // in der Auflösung klar beschriftet: das Ziel «Richtig» in Grün, der eigene Pin «Dein Tipp», die Pins der
   // anderen mit Namen, auf jeder Linie die Entfernung (Michael, 2026-10-03). Zuerst in «belegt»,
@@ -419,9 +387,7 @@ export function Schweiz11Karte({ pool, gebiet, hilfen, ziel, index, pin, setzen,
           .map((o) => { const [x, y] = lage(o.lage[0], o.lage[1]); return beschriftung(`o${o.name}`, x, y, o.name.replace('\n', ' ')) })}
         {!aufloesung && oben}
       </svg>
-      {korn && <div aria-hidden="true" className="pointer-events-none absolute inset-0 mix-blend-multiply"
-                    style={{ backgroundImage: `url(${korn})`, backgroundSize: `${KORN_PX}px ${KORN_PX}px`, imageRendering: 'pixelated' }} />}
-      {/* die Lösung über Körnung und Aufhellung, damit sie klar bleibt */}
+      {/* die Lösung über der Aufhellung, damit sie klar bleibt */}
       {aufloesung && (
         <svg viewBox={ansicht.join(' ')} className="pointer-events-none absolute inset-0 size-full" aria-hidden="true">
           {oben}
