@@ -1104,14 +1104,17 @@ const ANFAHREN = 2.2, BREMSEN = 1.1, KRIECHEN = 0.12, BREMS_SICHT = 3
 /**
  * Kurven (Michael, 2026-11-26: «dass die Züge bei den Kurven etwas vorher abbremsen und langsamer durch die Kurve gehen und … gegen Ende der Kurve wieder
  * beschleunigen … Je größer die Kurve, desto weniger muss abgebremst werden»): in einer Kurve mit Radius r höchstens √(KURVE_QUER · r) Felder je s, vorher
- * gebremst wie vor einem Halt, ab KURVE_FREI ihrer Länge darf der Zug wieder beschleunigen; die kleine Kurve (r 0,5) etwa 0,8, die grosse mit r 1,5
+ * gebremst wie vor einem Halt, beschleunigt erst, wenn der letzte Wagen aus ihr ist (seit 2026-12-01); die kleine Kurve (r 0,5) seit 2026-12-01 1,05, die grosse mit r 1,5
  * etwa 1,4, die grösste nicht mehr gebremst (Höchsttempo 1,5); gewählt
  */
-const KURVE_QUER = 1.3, KURVE_FREI = 0.55
+const KURVE_QUER = 1.3
 /** vor einer Kurve bremst der Zug kräftiger und damit später als vor einem Halt (seit 2026-11-26, Michael: «Zug bremst etwas zu früh vor einer Kurve ab»; gewählt) */
 const KURVE_BREMSEN = 2.2
+/** die engste Kurve (r 0,5) etwas schneller, 1,05 statt 0,8 (Michael, 2026-12-01: «Der Zug bremst etwas zu fest ab, wenn er in die Kurve geht. Ich spreche hier von der engsten Kurve»; gewählt) */
+const KURVE_ENG_TEMPO = 1.05
 const kurvenTempo = (s: Stueck) => {
   const r = s.gross ? s.gross.r : s.ein >= 0 && s.aus >= 0 && (s.ein + 2) % 4 !== s.aus ? 0.5 : Infinity
+  if (r === 0.5) return KURVE_ENG_TEMPO
   return Math.sqrt(KURVE_QUER * r)
 }
 export const HALT_S = 2.5
@@ -1678,11 +1681,17 @@ export class Zug {
     return Infinity
   }
 
-  /** das höchste Tempo wegen Kurven: in der jetzigen bis KURVE_FREI ihrer Länge ihr Tempo, vor den nächsten so, dass der Zug bis dahin bremsen kann */
+  /** das höchste Tempo wegen Kurven: solange ein Teil des Zugs in einer Kurve steht ihr Tempo, vor den nächsten so, dass der Zug bis dahin bremsen kann */
   private kurvenGrenze(b: Brett): number {
     let s = this.stuecke[this.stuecke.length - 1]
     const l0 = stueckLaenge(s)
-    let v = this.kopf < KURVE_FREI * l0 ? kurvenTempo(s) : Infinity
+    // erst beschleunigen, wenn der letzte Wagen aus der Kurve ist (Michael, 2026-12-01: «Er muss auch warten mit dem Beschleunigen, bis der letzte Wagen
+    // aus der Kurve herausfährt»): das Tempo jeder Kurve, auf der noch ein Teil des Zugs steht
+    let v = Infinity
+    for (let k = this.stuecke.length - 1, hinter = 0; k >= 0 && hinter < this.laenge; k--) {
+      v = Math.min(v, kurvenTempo(this.stuecke[k]))
+      hinter += k === this.stuecke.length - 1 ? this.kopf : stueckLaenge(this.stuecke[k])
+    }
     let d = l0 - this.kopf
     for (let k = 0; k < 6 && d < BREMS_SICHT; k++) {
       const n = naechstes(b, s)
