@@ -1928,6 +1928,8 @@ SBB-Produkt suggeriert.
 
 **Auftaktbilder gleich hoch** (Michael, 2026-12-01: «Ist das Bild bei Spiele höher als die der anderen Seiten?»): die neueren Bilder der Spiele sind 16:9 (1344 × 756), die Tagesfahrt 3:2, die älteren 2:1 (1344 × 664); auf Handy und Tablet seither alle im Format 1344 × 664, höhere oben und unten beschnitten (object-cover in Auftakt.tsx), am Desktop wie bisher 400 px hoch; im Einstieg der Seite Spiele auch das Quartett; im Browser hier mit 412 Bildpunkten geprüft, alle 204 px hoch.
 
+**Echtzeit «ohne passende Fahrtnummern»** (Michael, 2026-12-01, S5 15724 Kerzers–Neuchâtel bei Ins, etwa 4 Min. später: «Dieser Zug hat ca 4min Verspätung wird aber hier nicht angezeigt. Weil es ein BLS Zug ist?»): der Grund gilt für alle Züge im Bild, nicht für die BLS; vermutete Ursache: der Service Worker (app/public/sw.js) gab zuege3d/, schiffe3d/ und wolken/ wie Programmteile zuerst aus dem Cache, so passten Kacheln, fahrten.json und index.json verschiedener Tage nicht zusammen; seither wie data/ zuerst aus dem Netz, und fahrten.json je Fassung des Fahrplans neu geladen (reisenLaden(stand) in src/echtzeit.ts); hier ohne Fahrplan und Echtzeit nicht nachgestellt.
+
 **Marke:** «Taktland» seit 2026-11-30 beim IGE als Wortmarke (Individualmarke) angemeldet, Klassen 9, 41 und 42, Verzeichnis konform mit der Datenbank des IGE (Michael: «Sonst würde ich zumindest mal den Namen beim IGE eintragen lassen», «Eingereicht und bezahlt»); Klasse 28 (Modelleisenbahnen, Kartenspiele) bewusst weggelassen, später eine eigene Anmeldung; «Taktland®» erst nach der Eintragung.
 
 **LICENSE** (Michael, 2026-10-29: «Weg A, mit hallo@taktland.ch»): alle Rechte vorbehalten für Taktland und 3D-Land, Code, Texte,

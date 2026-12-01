@@ -88,7 +88,10 @@ self.addEventListener('fetch', (e) => {
   // Bahnhofsdaten: erst das Netz. Ein Profil, das eine Korrektur erhalten hat,
   // soll nicht erst beim uebernaechsten Oeffnen ankommen. Ohne Empfang
   // antwortet der Cache.
-  if (new URL(anfrage.url).pathname.includes('/data/')) {
+  // Ebenso Züge, Schiffe und Wolken, die täglich oder alle drei Stunden neu gebaut werden (2026-12-01): aus dem Cache zuerst passten
+  // Kacheln, Fahrtnummern und Index verschiedener Tage nicht zusammen, und die Echtzeit fand keine Fahrt («ohne passende Fahrtnummern»)
+  const pfad = new URL(anfrage.url).pathname
+  if (pfad.includes('/data/') || /\/(zuege3d|schiffe3d|wolken)\//.test(pfad)) {
     e.respondWith(
       fetch(anfrage, { cache: 'no-cache' })
         .then((antwort) => {

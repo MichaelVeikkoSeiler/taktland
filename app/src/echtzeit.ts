@@ -23,10 +23,11 @@ export const echtzeitStand: { ok: boolean; grund: string | null; zeit: number } 
 
 const adresse = (pfad: string) => new URL(`zuege3d/${pfad}`, window.location.href).href
 type Reise = [string, number[]]
-let reisenVorrat: Promise<Reise[][] | null> | null = null
-function reisenLaden(): Promise<Reise[][] | null> {
-  reisenVorrat ??= holen<Reise[][]>(adresse('fahrten.json')).catch(() => null)
-  return reisenVorrat
+/** je Fassung des Fahrplans einmal geladen: bleibt die Seite über den täglichen Neubau offen, passen die alten Fahrtnummern nicht mehr */
+let reisenVorrat: { stand: string; p: Promise<Reise[][] | null> } | null = null
+function reisenLaden(stand: string): Promise<Reise[][] | null> {
+  if (reisenVorrat?.stand !== stand) reisenVorrat = { stand, p: holen<Reise[][]>(adresse('fahrten.json')).catch(() => null) }
+  return reisenVorrat.p
 }
 
 /** Tag ab index.von aus start_date (JJJJMMTT) */
@@ -57,7 +58,7 @@ function aufHalte(seqs: number[], art: number, meldungen: Meldung[]): Echtzeit {
 
 /** fragt nach den Fahrten und schreibt die Echtzeit in f.echt; bleibt still, wenn es nicht geht (dann gilt der Fahrplan) */
 export async function echtzeitHolen(ix: ZugIndex, fahrten: ZugFahrt[]): Promise<void> {
-  const reisen = await reisenLaden()
+  const reisen = await reisenLaden(ix.stand)
   if (!reisen) { echtzeitStand.ok = false; echtzeitStand.grund = t('ohne Fahrtnummern'); return }
   const je = new Map<string, { f: ZugFahrt; seqs: number[] }>()
   for (const f of fahrten) for (const [tid, seqs] of reisen[f.id] ?? []) if (seqs.length === f.halte.length) je.set(tid, { f, seqs })
