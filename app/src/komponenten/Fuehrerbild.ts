@@ -194,7 +194,8 @@ export class Fuehrerbild {
     }
     SCHLEIER_KREIS.dispose()
     // im Vollbild oben rechts ein Kreuz zum Schliessen: im Bild gibt es keine Taste dafür
-    const k = 0.045
+    // doppelt so gross wie zuerst (Michael, 2026-12-01: «Beim startenden Vollformat Bild ist das Schliessen Kreuz oben rechts zu klein»; vorher 0,045)
+    const k = 0.09
     const lw = document.createElement('canvas')
     lw.width = lw.height = 128
     const c = lw.getContext('2d')!

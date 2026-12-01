@@ -357,7 +357,8 @@ export function FahrtKarte({ fahrweg, objekte, sJetzt, vollbild, start, ziel, te
   const kartengrund = useKartengrund()
   const sehenswert = useSehenswert()
   const [auswahl, setAuswahl] = useState<Auswahl | null>(null)
-  const [nah, setNahRoh] = useState(true)
+  // die Ansicht «Nah» seit 2026-12-01 weg (Michael: «Die Ansicht Nah braucht es nicht»): die Karte zeigt den ganzen Weg, näher mit + und −
+  const [nah, setNahRoh] = useState(false)
   // «3D» auf jeder Fahrt aus den Geländekacheln (Michael, 2026-10-06: «alle Strecken optional 3D»);
   // aus den Bergstrecken unter «Probefahren» gleich in 3D
   const relief = gelaendeMoeglich()
@@ -611,7 +612,7 @@ export function FahrtKarte({ fahrweg, objekte, sJetzt, vollbild, start, ziel, te
       {/* eine Zeile für alle Knöpfe, damit die Karte kompakt oben bleibt */}
       <div className={`flex items-center justify-between gap-2 text-xs ${voll ? 'quer:col-start-2 quer:row-start-1 quer:flex-wrap' : ''} ${cockpit ? 'hidden' : ''}`}>
         <div className="segmente" role="group" aria-label="Ausschnitt">
-          {([[true, 'Nah'], [false, 'Ganzer Weg']] as const).map(([n, t]) => (
+          {([[false, 'Ganzer Weg']] as const).map(([n, t]) => (
             <button key={t} type="button" aria-pressed={!dreiD && nah === n} onClick={() => { setDreiD(false); setNah(n) }}
                     className="segment px-2.5 py-1">
               {t}
