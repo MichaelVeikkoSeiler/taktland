@@ -451,7 +451,8 @@ function TagesfahrtKnopf() {
       <span className="text-[11px] font-medium opacity-90">{gespielt ? 'Heute gespielt' : 'Jeden Tag neu'}</span>
       <span className="flex items-center gap-1 text-sm font-bold">
         {gespielt
-          ? <><svg viewBox="0 0 16 16" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5" /></svg>{punkte} Punkte</>
+          // ohne Haken (Michael, 2026-12-01: «Das Gutzeichen braucht es nicht. Nur heute gespielt und unten dran die Punktzahl»)
+          ? `${punkte} Punkte`
           : 'Tagesfahrt'}
       </span>
     </a>
