@@ -141,7 +141,7 @@ export function Start({ index }: { index: BahnhofIndex }) {
         «Bahnhofsuche» errätst du einen Bahnhof aus Hinweiskarten, bei «Wo fahre ich?» erkennst du eine
         Strecke aus dem Führerstand, beim «Fahrplan-Puzzle» ordnest du die Halte eines Zugs, und bei der
         «Reisedauer» schätzt du seine Fahrzeit. Manche allein, zu mehreren auf einem Gerät oder auf
-        mehreren Geräten. Im «Bilderpuzzle» setzt du Bilder von Taktland oder ein eigenes Foto zusammen, im «Quartett» stechen Bahnhöfe mit ihren Zahlen. Bald kommt der «Gleisbau» dazu: Gleise, Bahnhöfe,
+        mehreren Geräten. Im «Bilderpuzzle» setzt du Bilder von Taktland oder ein eigenes Foto zusammen, im «Quartett» stechen Bahnhöfe mit ihren Zahlen, und im «Linien-Domino» legst du Stein an Stein von A nach B. Bald kommt der «Gleisbau» dazu: Gleise, Bahnhöfe,
         Tunnel und Brücken auf ein Brett legen und Züge fahren lassen. Und unter Standort siehst du, was in deiner Nähe liegt.
       </p>
       <p className={absatz}>

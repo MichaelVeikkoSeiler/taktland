@@ -24,7 +24,7 @@ export function Anleitung({ index }: { index: BahnhofIndex | null }) {
       <img src="./logo.svg" alt="" className="mt-6 size-16" />
       <h1 className="mt-4 text-2xl font-bold tracking-tight">So funktioniert Taktland</h1>
       <p className="mt-2 leading-relaxed">
-        Auf der Startseite führen grosse Kacheln zur Virtuellen Schweiz, zu «Mitfahren» und zu den Spielen. Die Reiter oben führen zu Spiele (Probefahren, Bahnhofsuche, Wo fahre ich?, Fahrplan-Puzzle, Reisedauer, Duell, Geo, Bilderpuzzle, Quartett), Bahnland (Bahnhöfe,
+        Auf der Startseite führen grosse Kacheln zur Virtuellen Schweiz, zu «Mitfahren» und zu den Spielen. Die Reiter oben führen zu Spiele (Probefahren, Bahnhofsuche, Wo fahre ich?, Fahrplan-Puzzle, Reisedauer, Duell, Geo, Bilderpuzzle, Quartett, Linien-Domino), Bahnland (Bahnhöfe,
         Strecken, Brücken, Tunnel, Bahnübergänge), Standort, Reisetasche und Info.
         Ein Tipp auf ein Thema klappt es auf.
       </p>
@@ -94,6 +94,16 @@ export function Anleitung({ index }: { index: BahnhofIndex | null }) {
           <li>
             Eigene Fotos bleiben im Browser dieses Geräts und werden nicht gesendet; × und «Löschen» entfernt sie wieder. Ein angefangenes Puzzle
             bricht ab, wer seine Kachel 1,5 Sekunden drückt oder im Puzzle auf × tippt und bestätigt.
+          </li>
+        </Spiel>
+        <Spiel titel="Linien-Domino">
+          <li>
+            Fünf Runden: Von einem grossen Bahnhof zu einem anderen, Stein an Stein. Jeder Stein ist ein Stück des Wegs durchs Netz zwischen zwei
+            grossen Bahnhöfen. Tippe einen Stein, der an das Ende der Kette passt; er dreht sich von selbst.
+          </li>
+          <li>
+            Manche Steine führen in eine Sackgasse. Einen Stein aus der Sackgasse zurücknehmen kostet 25 Punkte, ein Tipp auf einen Stein, der nicht passt, 10. Der Weg ist
+            der kürzeste im Netz der Seite «Strecke»; ob ein Zug ihn so fährt, sagen die Daten nicht.
           </li>
         </Spiel>
         <Spiel titel="Quartett">

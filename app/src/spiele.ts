@@ -140,7 +140,8 @@ export const SPIELE: Spiel[] = [
   },
   // Michael, 2026-11-29: «Bitte beides bauen. Wie bisher darf nur ich sie sehen» (das Fahrt-Bingo dazu seit 2026-12-01 wieder weg)
   {
-    id: 'domino', titel: 'Linien-Domino', status: 'im-bau', adresse: '#/domino', nurEigene: true,
+    // seit 2026-12-01 für alle (Michael: «Liniendomino kannst du jetzt freischalten»); ein eigenes Bild folgt
+    id: 'domino', titel: 'Linien-Domino', status: 'spielbereit', adresse: '#/domino',
     kurz: 'Von A nach B, Stein an Stein durchs Netz.',
     beschreibung: 'Lege Steine mit je zwei Bahnhöfen so aneinander, dass du von A nach B kommst. Manche führen in eine Sackgasse.',
   },
