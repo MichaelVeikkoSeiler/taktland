@@ -1,5 +1,7 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { type PlanHalt, planStelle, von3dland, zurueckNach } from '../mitfahren'
+import { type PlanHalt, planStelle, planZeitBei, probePlan, von3dland, zurueckNach } from '../mitfahren'
+import { probeZuegeSuchen, type ProbeZug } from '../fahrplan'
+import { nichtGezaehlt } from '../zaehlen'
 import type { MeldeArt, PultAussen } from './Fuehrerpult'
 import { neuLadenSperren } from '../serviceWorker'
 import { useAudio } from '../audio'
@@ -161,7 +163,7 @@ type Meldung =
  * offen ist: Ein Browser darf im Hintergrund nicht weiterrechnen.
  */
 export function Fahrtmodus({ fahrweg, text, probefahrt, piepen, titel, beenden, durchfahren, fortsetzen, stelle, ohneZiel,
-                            zugStrecke, zugAnfang, zugGewaehlt, halt, bahnhofSeite, startKennung, retour, fahrplan }: {
+                            zugStrecke, zugAnfang, zugGewaehlt, halt, bahnhofSeite, startKennung, retour, fahrplan, probeStrecke }: {
   fahrweg: Fahrweg
   text: (o: FahrObjekt) => ObjektText | undefined
   probefahrt: boolean
@@ -179,6 +181,8 @@ export function Fahrtmodus({ fahrweg, text, probefahrt, piepen, titel, beenden, 
   ohneZiel?: () => void
   /** Start und Ziel als UIC: Dann fragt der Fahrtmodus «In welchem Zug sitzt du?» */
   zugStrecke?: { von: number; nach: number } | null
+  /** Probefahrt: Start und Ziel, für das Tempo nach dem Fahrplan eines Zugs (probeZuegeSuchen) */
+  probeStrecke?: { von: number; nach: number } | null
   /** beim Fortsetzen: der vorher gewählte Zug */
   zugAnfang?: GemerkterZug | null
   zugGewaehlt?: (z: Zug | null) => void
@@ -197,6 +201,27 @@ export function Fahrtmodus({ fahrweg, text, probefahrt, piepen, titel, beenden, 
   // nicht variieren»)
   const nachPlan = probefahrt && !!fahrplan && fahrplan.length >= 2
   const steuerbar = probefahrt && !nachPlan
+  // Probefahrt nach dem Fahrplan eines Zugs (Michael, 2026-12-01: «Normale Fahrtgeschwindigkeit rechnet dies durch den Fahrplan, wie lange der Zug sonst
+  // brauchen würde», «Baue es bitte so um»): der schnellste Zug oder der mit den meisten Halten; 1× ist dann «wie im Fahrplan», der Zug hält, wo er laut
+  // Fahrplan hält, und fährt an und bremst (fahrtProfil); ohne solchen Zug wie bisher gleichmässig; vorerst nur auf den eigenen Geräten
+  const [probeZuege, setProbeZuege] = useState<ProbeZug[] | null>(null)
+  const [probeWahl, setProbeWahl] = useState(0)
+  useEffect(() => {
+    if (!steuerbar || !probeStrecke || !nichtGezaehlt()) return
+    let ab = false
+    void probeZuegeSuchen(probeStrecke.von, probeStrecke.nach).then((z) => { if (!ab) setProbeZuege(z) })
+    return () => { ab = true }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  const probePlanJetzt = useMemo(() => {
+    const z = probeWahl >= 0 ? probeZuege?.[probeWahl] : undefined
+    if (!z || !halt) return null
+    const stelleVon = new Map(fahrweg.objekte.filter((o) => o.art === 'bahnhof').map((o) => [o.kennung, o.sOrt ?? o.s]))
+    return probePlan(z.fahrt.h, z.von, z.bis, wegEnde(fahrweg), (u) => halt(u).abk, (k) => stelleVon.get(k))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [probeZuege, probeWahl, fahrweg])
+  const probePlanRef = useRef<PlanHalt[] | null>(null)
+  probePlanRef.current = steuerbar ? probePlanJetzt : null
   const [einstellung, setEinstellung] = useState(einstellungLesen)
   const [stumm, setStumm] = useState(stummLesen)
   const stummSetzen = (neu: Record<string, string>) => {
@@ -255,6 +280,9 @@ export function Fahrtmodus({ fahrweg, text, probefahrt, piepen, titel, beenden, 
     if (!probefahrt || nachPlan) return Date.now()
     const u = uhrStart.current, f = rafferRef.current
     if (angehaltenRef.current) return u.spiel
+    // nach Fahrplan fährt der Zug laut Plan an und bremst, die Uhr läuft gleichmässig bis zur Ankunft
+    const pp = probePlanRef.current
+    if (pp) return Math.min(pp[pp.length - 1].an, u.spiel + f * (Date.now() - u.echt))
     const e = Date.now() - u.echt
     // anfahren: in ANFAHREN_MS gleichmässig von 0 auf volle Fahrt
     const t = u.spiel + f * (u.anfahren && e < ANFAHREN_MS ? (e * e) / (2 * ANFAHREN_MS) : e - (u.anfahren ? ANFAHREN_MS / 2 : 0))
@@ -285,7 +313,8 @@ export function Fahrtmodus({ fahrweg, text, probefahrt, piepen, titel, beenden, 
    *  2026-09-26: «den Zug als Regler verschieben»). Was hinter der neuen Stelle
    *  liegt, gilt als nicht gemeldet und wird wieder gemeldet. */
   function springen(s: number) {
-    const t = (s / PROBE_TEMPO) * 1000
+    const pp = probePlanRef.current
+    const t = pp ? planZeitBei(pp, s) : (s / PROBE_TEMPO) * 1000
     uhrStart.current = { echt: Date.now(), spiel: t, anfahren: false }
     for (const o of fahrweg.objekte) {
       if (o.s > s) {
@@ -299,7 +328,7 @@ export function Fahrtmodus({ fahrweg, text, probefahrt, piepen, titel, beenden, 
     standRef.current = null
     setGegenrichtung(false)
     const l = lageBei(fahrweg, s)
-    standort(t, l.lat, l.lon, 10, PROBE_TEMPO)
+    standort(t, l.lat, l.lon, 10, pp ? planStelle(pp, t).v : PROBE_TEMPO)
     setJetzt(t)
   }
 
@@ -316,6 +345,12 @@ export function Fahrtmodus({ fahrweg, text, probefahrt, piepen, titel, beenden, 
     rafferRef.current = f
     setRaffer(f)
   }
+
+  // mit einem Plan laut Fahrplan beginnt die Probefahrt in «1×», wie im Fahrplan; ohne wie bisher in 20×
+  useEffect(() => {
+    if (steuerbar && !gestartet) rafferWaehlen(probePlanJetzt ? 1 : 20)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [probePlanJetzt])
 
   // in 3D nur die Stufen bis ZEITRAFFER_3D_HOECHST; wer schneller fährt, fährt beim Wechsel in 3D so schnell weiter
   const [dreiD, setDreiD] = useState(false)
@@ -436,7 +471,8 @@ export function Fahrtmodus({ fahrweg, text, probefahrt, piepen, titel, beenden, 
     const id = window.setInterval(() => {
       if (angehaltenRef.current) return
       const t = uhr()
-      const plan = nachPlan ? planStelle(fahrplan!, t) : null
+      const pp = nachPlan ? fahrplan! : probePlanRef.current
+      const plan = pp ? planStelle(pp, t) : null
       const s = plan ? plan.s : Math.min(wegEnde(fahrweg), PROBE_TEMPO * t / 1000)
       const imTunnel = fahrweg.objekte.some((o) => o.art === 'tunnel' && o.sAus !== null && s > o.s + 50 && s < o.sAus - 50)
       if (imTunnel && !plan) return
@@ -489,7 +525,8 @@ export function Fahrtmodus({ fahrweg, text, probefahrt, piepen, titel, beenden, 
   // in der Probefahrt vergehen zwischen zwei Standorten 10 Sekunden Spielzeit
   const ohneGps = stand !== null && seit > OHNE_GPS_NACH_S * (probefahrt ? raffer : 1)
   // nach Fahrplan: die Stelle laut Fahrplan in jedem Bild, nicht geschätzt
-  const planJetzt = nachPlan && stand ? planStelle(fahrplan!, jetzt) : null
+  const ppJetzt = nachPlan ? fahrplan! : probePlanRef.current
+  const planJetzt = ppJetzt && stand ? planStelle(ppJetzt, jetzt) : null
   const sJetzt = planJetzt ? planJetzt.s : stand && stand.abseits === null
     ? Math.min(wegEnde(fahrweg), stand.s + (seit < OHNE_GPS_MAX_S ? stand.v * seit : 0))
     : null
@@ -1016,7 +1053,7 @@ export function Fahrtmodus({ fahrweg, text, probefahrt, piepen, titel, beenden, 
         <div className="min-w-0 xl:sticky xl:top-4 xl:z-10">
         <FahrtKarte fahrweg={fahrweg} objekte={gewaehlt} sJetzt={sJetzt} vollbild={vollbildLeiste} aussen={pultAussen} zurueckKnopf={von3d ? { text: '3D-Land', aktion: zurueckZu3dland } : zurueckVirtuell ? { text: 'Virtuelle Schweiz', aktion: zurueckZuVirtuell } : undefined} dreiDMelden={setDreiD}
                     imFuehrerstand={ankunftKarte}
-                    tempo={planJetzt ? planJetzt.v : stand ? stand.v * (probefahrt ? raffer : 1) : null} probefahrt={probefahrt} nachPlan={nachPlan}
+                    tempo={planJetzt ? planJetzt.v * (nachPlan ? 1 : raffer) : stand ? stand.v * (probefahrt ? raffer : 1) : null} probefahrt={probefahrt} nachPlan={nachPlan}
                     start={titel.split(' → ')[0]} ziel={ohneZiel ? undefined : titel.split(' → ')[1]} />
         <Streckenband fahrweg={fahrweg} objekte={gewaehlt} sJetzt={sJetzt} fliessend={probefahrt}
                       start={titel.split(' → ')[0]} ziel={titel.split(' → ')[1] ?? ''}
@@ -1026,6 +1063,26 @@ export function Fahrtmodus({ fahrweg, text, probefahrt, piepen, titel, beenden, 
         {ankunftKarte}
         {bahnhofKnopf}
 
+        {/* welcher Zug laut Fahrplan das Tempo gibt, vor dem Start wählbar */}
+        {steuerbar && probeZuege && probeZuege.length > 0 && (
+          <div className="mt-4 text-sm">
+            <p className="text-sbb-metal dark:text-sbb-storm">
+              {probePlanJetzt && probeWahl >= 0
+                ? `Tempo nach Fahrplan: ${zugName(probeZuege[probeWahl].fahrt)}, ${probeZuege[probeWahl].minuten} Min. laut Fahrplan, ${probeZuege[probeWahl].halte === 0 ? 'ohne Halt dazwischen' : probeZuege[probeWahl].halte === 1 ? 'hält an 1 Bahnhof dazwischen' : `hält an ${probeZuege[probeWahl].halte} Bahnhöfen dazwischen`}. 1× ist wie im Fahrplan.`
+                : probeWahl >= 0 ? 'Dieser Zug fährt laut Fahrplan einen anderen Weg; die Probefahrt fährt gleichmässig.' : 'Gleichmässig, ohne Halte.'}
+            </p>
+            {!gestartet && (
+              <div className="mt-1.5 flex flex-wrap gap-1.5" role="radiogroup" aria-label="Tempo der Probefahrt nach">
+                {[...probeZuege.map((z, i) => ({ i, text: `${zugName(z.fahrt)} · ${z.art === 'schnell' ? 'schnellster' : 'hält öfter'}` })),
+                  { i: -1, text: 'Gleichmässig' }].map(({ i, text }) => (
+                  <button key={i} type="button" role="radio" aria-checked={probeWahl === i} onClick={() => setProbeWahl(i)}
+                          className={`min-h-9 rounded-lg px-3 font-medium ${probeWahl === i ? 'bg-sbb-anthracite text-white'
+                            : 'border border-sbb-cloud bg-white dark:border-sbb-iron dark:bg-sbb-midnight'}`}>{text}</button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
         {steuerbar && (
           <div className="mt-4 flex items-center gap-3 text-sm">
             <button type="button" onClick={anhaltenUmschalten} aria-pressed={angehalten}
@@ -1034,12 +1091,13 @@ export function Fahrtmodus({ fahrweg, text, probefahrt, piepen, titel, beenden, 
                       : 'border border-sbb-cloud bg-white dark:border-sbb-iron dark:bg-sbb-midnight'}`}>
               {angehalten ? (gestartet ? 'Weiter' : 'Start') : 'Anhalten'}
             </button>
-            <span className="hidden text-sbb-metal sm:inline dark:text-sbb-storm">Zeitraffer</span>
-            <div className="segmente flex-1 gap-0.5"
+            {/* in 3D stehen «normal», 4× und 8× als Zeichen im Bild (Michael, 2026-12-01) */}
+            <span className={`hidden text-sbb-metal dark:text-sbb-storm ${dreiD ? '' : 'sm:inline'}`}>Zeitraffer</span>
+            <div className={`segmente flex-1 gap-0.5 ${dreiD ? '!hidden' : ''}`}
                  role="group" aria-label="Tempo der Probefahrt">
               {stufen.map((f) => (
                 <button key={f} type="button" aria-pressed={raffer === f} onClick={() => rafferWaehlen(f)}
-                        aria-label={f === 1 ? 'In Echtzeit, etwa 100 km/h' : `${f}-mal schneller`}
+                        aria-label={f === 1 ? (probePlanJetzt ? 'Wie im Fahrplan' : 'In Echtzeit, etwa 100 km/h') : `${f}-mal schneller`}
                         className="segment min-h-8 flex-1 px-0.5 text-[13px] tabular-nums sm:px-1 sm:text-sm">
                   {f}×
                 </button>

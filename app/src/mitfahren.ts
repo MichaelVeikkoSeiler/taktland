@@ -97,3 +97,32 @@ export interface Rueckkehr {
 }
 export let rueckkehr: Rueckkehr | null = null
 export function rueckkehrMerken(r: Rueckkehr | null) { rueckkehr = r }
+
+/** in einer Probefahrt nach Fahrplan: nennt der Fahrplan Ankunft und Abfahrt in derselben Minute, kommt der Zug so viele Sekunden davor an
+ *  und fährt so viele danach ab (wie die Züge der Virtuellen Schweiz, ZUG_KURZHALT_* in zuege3d.ts) */
+const PROBE_KURZHALT_VOR_S = 10, PROBE_KURZHALT_NACH_S = 20
+/** der Plan einer Probefahrt nach dem Fahrplan eines Zugs (Michael, 2026-12-01): Zeiten in Millisekunden ab der Abfahrt am Start, die Halte an ihrem
+ *  Betriebspunkt auf dem Weg (stelle); Halte, die nicht auf dem Weg liegen, fallen weg; passt das Ende nicht, null */
+export function probePlan(h: Array<[number, number | null, number | null]>, von: number, bis: number, ende: number,
+  abk: (uic: number) => string | undefined, stelle: (abk: string) => number | undefined): PlanHalt[] | null {
+  const t0 = h[von][2] ?? h[von][1]
+  if (t0 === null) return null
+  const aus: PlanHalt[] = []
+  for (let i = von; i <= bis; i++) {
+    const [uic, an0, ab0] = h[i]
+    const s = i === von ? 0 : i === bis ? ende : (() => { const k = abk(uic); return k ? stelle(k) : undefined })()
+    if (s === undefined || (aus.length && s <= aus[aus.length - 1].s)) continue
+    let an = ((an0 ?? ab0 ?? t0) - t0) * 60_000, ab = ((ab0 ?? an0 ?? t0) - t0) * 60_000
+    if (i === von) { an = 0; ab = 0 } else if (i === bis) ab = an
+    else if (an === ab) { an -= PROBE_KURZHALT_VOR_S * 1000; ab += PROBE_KURZHALT_NACH_S * 1000 }
+    aus.push({ s, an, ab })
+  }
+  return aus.length >= 2 && aus[aus.length - 1].s === ende ? aus : null
+}
+
+/** die Zeit im Plan, zu der der Zug an der Stelle s ist (für das Springen in der Probefahrt) */
+export function planZeitBei(plan: PlanHalt[], s: number): number {
+  let lo = plan[0].ab, hi = plan[plan.length - 1].an
+  for (let k = 0; k < 40; k++) { const m = (lo + hi) / 2; if (planStelle(plan, m).s < s) lo = m; else hi = m }
+  return hi
+}

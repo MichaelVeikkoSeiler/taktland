@@ -105,3 +105,39 @@ export async function zugLaden(g: { id: number; tag: number; n: string }): Promi
     return null
   }
 }
+
+/**
+ * Probefahrt nach Fahrplan (Michael, 2026-12-01: «Kannst du da bei der Probefahrt die Standardgeschwindigkeit von Anfang an einstellen? Normale
+ * Fahrtgeschwindigkeit rechnet dies durch den Fahrplan …», dann «Baue es bitte so um»): Züge laut Fahrplan, die am Start abfahren und später am
+ * Ziel ankommen, an irgendeinem Tag; davon der schnellste und der, der sich am meisten Zeit lässt (meist der mit den meisten Halten), höchstens
+ * PROBE_LANGSAM_HOECHSTENS-mal so lang wie der schnellste. Ohne Fahrplan oder ohne solchen Zug eine leere Liste.
+ */
+const PROBE_LANGSAM_HOECHSTENS = 2
+export interface ProbeZug { fahrt: FahrplanFahrt; von: number; bis: number; minuten: number; halte: number; art: 'schnell' | 'alle' }
+export async function probeZuegeSuchen(von: number, nach: number): Promise<ProbeZug[]> {
+  let info: FahrplanInfo
+  try { info = await fahrplanInfoLaden() } catch { return [] }
+  const [a, b] = await Promise.all([fahrplanHaltLaden(von), fahrplanHaltLaden(nach)])
+  const amZiel = new Map(b.map(([id, an, ab]) => [id, an ?? ab]))
+  const funde: Array<{ id: number; dauer: number }> = []
+  for (const [id, , ab] of a) {
+    const an = amZiel.get(id)
+    if (ab === null || an == null || an <= ab) continue
+    funde.push({ id, dauer: an - ab })
+  }
+  if (!funde.length) return []
+  funde.sort((x, y) => x.dauer - y.dauer)
+  const schnell = funde[0]
+  const langsam = [...funde].reverse().find((f) => f.dauer <= schnell.dauer * PROBE_LANGSAM_HOECHSTENS) ?? schnell
+  const wahl = langsam.id === schnell.id || langsam.dauer === schnell.dauer ? [schnell] : [schnell, langsam]
+  const aus: ProbeZug[] = []
+  for (const [k, f] of wahl.entries()) {
+    const fahrt = await fahrtLaden(f.id, info).catch(() => undefined)
+    if (!fahrt) continue
+    const i = fahrt.h.findIndex((x) => x[0] === von), j = fahrt.h.findIndex((x, n) => n > i && x[0] === nach)
+    if (i < 0 || j < 0) continue
+    aus.push({ fahrt, von: i, bis: j, minuten: f.dauer, halte: j - i - 1, art: k === 0 ? 'schnell' : 'alle' })
+  }
+  // hält der langsamere nicht öfter, braucht es ihn nicht
+  return aus.length === 2 && aus[1].halte <= aus[0].halte ? [aus[0]] : aus
+}

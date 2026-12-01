@@ -792,6 +792,7 @@ function Ergebnis({
                     }}
                     zugStrecke={!fahrt.probe && !wahl.ohne && wahl.von && wahl.nach
                       ? { von: wahl.von, nach: wahl.nach } : null}
+                    probeStrecke={fahrt.probe && !fahrt.plan && !wahl.ohne && wahl.von && wahl.nach ? { von: wahl.von, nach: wahl.nach } : null}
                     zugAnfang={fahrt.zug}
                     zugGewaehlt={(z) => {
                       if (fahrt.beginn === null) return

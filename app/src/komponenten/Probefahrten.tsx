@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { tonBereitlegen } from '../fahrt'
-import { dreiDVormerken } from '../relief'
+import { dreiDVormerken, fuehrerstandVormerken } from '../relief'
 import {
   gemerktLesen, type GemerkteFahrt, probefahrtEinsetzen, probefahrtUmschalten, probefahrtVerschieben,
 } from '../fahrten'
@@ -11,6 +11,8 @@ import Wischen from './Wischen'
 /** Eine Probefahrt starten: die Seite «Strecke» öffnet gleich den Fahrtmodus; der Ton braucht den Tipp */
 export function probeStarten(w: StreckenWahl) {
   tonBereitlegen()
+  // gleich im Führerstand (Michael, 2026-12-01: «Wenn man die Probefahrt startet, soll standardmässig der Führerstand eingeschaltet sein»)
+  fuehrerstandVormerken()
   window.location.hash = fahrtAdresse(w, true)
 }
 

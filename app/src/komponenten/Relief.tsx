@@ -1261,6 +1261,8 @@ export function GelaendeFahrt({ fahrweg, objekte, sJetzt, className, tempo = nul
   // «Führerstand»: die Kamera vorne im Zug (Michael, 2026-10-10)
   const fuehrerstand = useRef(vorneAnfang)
   const [vorne, setVorneRoh] = useState(vorneAnfang)
+  // nur, damit die Zeichen des Tempos nach einem Tipp gleich wechseln; das Tempo selbst hält die Probefahrt
+  const [, setTempoStufe] = useState(0)
   const setVorne = (v: boolean) => { setVorneRoh(v); vorneMelden?.(v) }
   const cockpit = voll && vorne
   const seitenblick = useRef(0)
@@ -1367,17 +1369,36 @@ export function GelaendeFahrt({ fahrweg, objekte, sJetzt, className, tempo = nul
               <GeraeuschKnopf audio={audio} className="h-9 w-10" />
             </div>
             {/* oben: unten legt Android im Vollbild seinen Hinweis zum Beenden darüber (Michael, 2026-10-11) */}
-            <div className={`absolute left-2 top-12 flex gap-2 ${verdeckt ? 'hidden' : ''}`}>
-              <button type="button" onClick={() => { fuehrerstand.current = false; setVorne(false); hinterZug.current = true }}
-                      className={KAMERA_KNOPF}>
-                Hinter den Zug
-              </button>
-              <button type="button" aria-pressed={vorne} onClick={() => { fuehrerstand.current = !vorne; setVorne(!vorne) }}
-                      className={`${KAMERA_KNOPF} ${vorne ? '!bg-sbb-anthracite !text-white' : ''}`}>
-                Führerstand
-              </button>
-              {/* wie in der Modellbahn (Michael, 2026-10-14: «Aktuell kann ich ja nur im Spiel auf die VR-Brille wechseln») */}
-
+            {/* Ansicht und Tempo als Zeichen im Bild, je nur, was nicht gewählt ist (Michael, 2026-12-01: «Hinter dem Zug im Führerstand beides neu auf das
+                Bild platzieren als Icon», «Die Geschwindigkeit steht auch als Icon auf dem Bild mit normal … Es ist immer das dann eingeblendet, was nicht
+                aktiv ist», «möglichst dort viele Buttons auf dem Bild, damit … das Bild möglichst gross ist»); Zeichen gezeichnet, gewählt */}
+            <div className={`absolute left-2 top-2 flex gap-2 ${verdeckt ? 'hidden' : ''}`}>
+              {vorne ? (
+                <button type="button" onClick={() => { fuehrerstand.current = false; setVorne(false); hinterZug.current = true }}
+                        aria-label="Hinter den Zug" title="Hinter den Zug" className={`${XR_KNOPF} !size-9`}>
+                  {/* der Zug von schräg hinten, davor ein Auge: die Kamera schaut ihm nach */}
+                  <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M9 6h8a3 3 0 0 1 3 3v6a2 2 0 0 1-2 2H9z" /><path d="M9 10h11" /><path d="M11 17l-1 2M18 17l1 2" />
+                    <path d="M2 12c1.2-2 2.6-3 4-3" /><circle cx="5" cy="13" r="1.2" fill="currentColor" stroke="none" />
+                  </svg>
+                </button>
+              ) : (
+                <button type="button" onClick={() => { fuehrerstand.current = true; setVorne(true) }}
+                        aria-label="Führerstand" title="Führerstand" className={`${XR_KNOPF} !size-9`}>
+                  {/* die Frontscheibe mit dem Pult und einem Hebel */}
+                  <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M5 5h14l2 8H3z" /><path d="M3 13v5h18v-5" /><path d="M8 16h3" /><path d="M16 18v-4l2-1.5" />
+                  </svg>
+                </button>
+              )}
+              {aussen?.current?.probe && (() => {
+                const p = aussen.current.probe, stufen = p.stufen.map((x) => x / 100), jetzt = stufen[p.stufe()]
+                return ([1, 4, 8] as const).filter((f) => f !== jetzt && stufen.includes(f)).map((f) => (
+                  <button key={f} type="button" onClick={() => { p.waehlen(stufen.indexOf(f)); setTempoStufe(f) }}
+                          aria-label={f === 1 ? 'Normales Tempo' : `${f}-mal schneller`} title={f === 1 ? 'Normales Tempo' : `${f}-mal schneller`}
+                          className={`${XR_KNOPF} !h-9 !w-auto px-2.5`}>{f === 1 ? 'normal' : `${f}×`}</button>
+                ))
+              })()}
             </div>
             {brilleHinweis && (
               <p role="status" className="absolute inset-x-2 top-24 rounded-lg bg-white/95 p-2 text-xs font-medium dark:bg-sbb-midnight/95">
