@@ -1,0 +1,209 @@
+/**
+ * Probefahren auf der Karte wählen (Michael, 2026-12-01: «Beim Probefahren wäre doch eigentlich sehr cool, wenn man eine Schweizerkarte hätte und
+ * dort die wichtigsten Bahnhöfe sehen und miteinander verbinden könnte. Zoomt man hinein erscheinen weitere Bahnhöfe. Durchs Verbinden erhält man die
+ * Richtung die man fahren will. Beim Loslassen kommt eine Frage, ob man die Strecke von A nach B fahren will und kann gleich starten», «Bau das bitte
+ * direkt ein, aber als Alternative zum bisherigen Modell ok?», «Auch gleich mit dem «Über»»):
+ * die Karte von Taktland mit dem Netz; ganz herausgezoomt die Bahnhöfe mit den meisten Ein- und Aussteigenden, näher mehr (BAHNHOEFE_GANZ, gewählt);
+ * auf dem Handy zwei Tipps (Start, dann Ziel), am Computer auch Ziehen von A nach B; danach unten die Frage mit «Probefahren», «Andere Richtung»,
+ * «Über wählen» (der nächste Tipp) und «Neu wählen». Der Weg ist der kürzeste im Netz der Seite «Strecke», wie bei «Eigene Strecke».
+ */
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { knopfTon } from '../audio'
+import { nachbarnBauen } from '../bahnen'
+import { streckenLaden } from '../daten'
+import { dreiDVormerken } from '../relief'
+import type { IndexEintrag, StreckenNetz } from '../typen'
+import { wegSuchen } from '../wegsuche'
+import { abschnittVerlauf } from './Fahrplanspiele'
+import { type Box, KartenPlatz, lage, Netzkarte, pfad, useKarte } from './Netzkarte'
+import { probeStarten } from './Probefahrten'
+
+/** so viele Bahnhöfe ganz herausgezoomt, näher mit dem Quadrat des Zooms mehr (gewählt) */
+const BAHNHOEFE_GANZ = 25
+/** so viele Bildpunkte Abstand halten zwei gezeigte Bahnhöfe mindestens (gewählt) */
+const ABSTAND_PX = 16
+/** so weit neben einem Bahnhof trifft ein Tipp oder das Loslassen ihn noch, Bildpunkte (gewählt) */
+const TREFFER_PX = 18
+
+interface Halt { uic: number; name: string; x: number; y: number; rang: number }
+
+export function KartenWahl({ ziele }: { ziele: IndexEintrag[] }) {
+  const { daten, linien, fehler } = useKarte()
+  const [netz, setNetz] = useState<StreckenNetz | null>(null)
+  useEffect(() => { streckenLaden().then(setNetz).catch(() => {}) }, [])
+  const nachbarn = useMemo(() => (netz ? nachbarnBauen(netz, new Set()) : null), [netz])
+  const [von, setVon] = useState<number | null>(null)
+  const [nach, setNach] = useState<number | null>(null)
+  const [ueber, setUeber] = useState<number | null>(null)
+  const [ueberWaehlen, setUeberWaehlen] = useState(false)
+  const [zug, setZug] = useState<{ x: number; y: number } | null>(null)
+  const zugVon = useRef<number | null>(null)
+  /** die Maus hat schon beim Loslassen gewählt: der Klick danach zählt nicht nochmals */
+  const mausFertig = useRef(false)
+
+  // nur Bahnhöfe, die im Netz liegen, geordnet nach Ein- und Aussteigenden (ohne Angabe zuletzt)
+  const halte = useMemo<Halt[]>(() => ziele
+    .filter((b) => b.lat !== null && b.lon !== null && (!netz || netz.bahnhoefe[String(b.uic)]))
+    .sort((a, b) => (b.dwv ?? -1) - (a.dwv ?? -1))
+    .map((b, rang) => { const [x, y] = lage(b.lat!, b.lon!); return { uic: b.uic, name: b.name, x, y, rang } }), [ziele, netz])
+  const nachUic = useMemo(() => new Map(halte.map((h) => [h.uic, h])), [halte])
+  const start = useMemo<Box>(() => {
+    const [x0, y0] = lage(47.85, 5.9), [x1, y1] = lage(45.8, 10.55)
+    return { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, w: (x1 - x0) * 1.02 }
+  }, [])
+
+  // der Weg: von (über) nach, je Stück der kürzeste im Netz
+  const weg = useMemo(() => {
+    if (!netz || !nachbarn || !linien || !von || !nach) return null
+    const k = [von, ueber, nach].filter((u): u is number => !!u).map((u) => netz.bahnhoefe[String(u)])
+    if (k.some((x) => !x)) return null
+    const pkt: Array<[number, number]> = []
+    for (let i = 1; i < k.length; i++) {
+      const w = wegSuchen(nachbarn, k[i - 1], k[i])
+      if (!w) return null
+      w.abschnitte.forEach((e, j) => pkt.push(...abschnittVerlauf(e, e.von === w.punkte[j], linien, netz)))
+    }
+    return pkt.length >= 2 ? pkt : null
+  }, [netz, nachbarn, linien, von, nach, ueber])
+
+  const tippen = (uic: number) => {
+    knopfTon(true)
+    if (uic === von) { setVon(null); setNach(null); setUeber(null); setUeberWaehlen(false); return }
+    if (uic === nach) { setNach(null); setUeber(null); setUeberWaehlen(false); return }
+    if (uic === ueber) { setUeber(null); return }
+    if (!von) { setVon(uic); return }
+    if (!nach) { setNach(uic); return }
+    if (ueberWaehlen) { setUeber(uic); setUeberWaehlen(false); return }
+    setVon(uic); setNach(null); setUeber(null)
+  }
+
+  if (fehler) return <p className="mt-3 text-sm text-sbb-metal">Die Karte konnte nicht geladen werden.</p>
+  if (!daten || !linien) return <KartenPlatz />
+  const name = (u: number | null) => (u ? nachUic.get(u)?.name ?? String(u) : '')
+  const anleitung = !von ? 'Tippe auf den Start.' : !nach ? `Start: ${name(von)}. Jetzt das Ziel antippen.`
+    : ueberWaehlen ? 'Tippe auf den Bahnhof, über den der Zug fahren soll.' : null
+
+  return (
+    <div className="mt-4">
+      <p className="min-h-6 text-sm font-medium">{anleitung ?? `${name(von)} → ${name(nach)}${ueber ? ` über ${name(ueber)}` : ''}`}</p>
+      <Netzkarte daten={daten} linien={linien} start={start} ohneOrte titel="Karte zum Wählen der Strecke"
+        beschriftung={<>Bahnhöfe laut Index der App, ganz herausgezoomt die mit den meisten Ein- und Aussteigenden laut SBB, näher weitere. Der Weg ist
+          der kürzeste im Netz der Seite «Strecke», wie bei «Eigene Strecke»; ob ein Zug ihn so fährt, sagen die Daten nicht.</>}
+        zeichnen={(px, box, h) => {
+          const x0 = box.cx - box.w / 2, x1 = box.cx + box.w / 2, y0 = box.cy - h / 2, y1 = box.cy + h / 2
+          const drin = (p: Halt) => p.x >= x0 && p.x <= x1 && p.y >= y0 && p.y <= y1
+          const wieviel = Math.round(BAHNHOEFE_GANZ * (start.w / box.w) ** 2)
+          const gezeigt: Halt[] = []
+          const gewaehlt = [von, nach, ueber].filter((u): u is number => !!u).map((u) => nachUic.get(u)).filter((p): p is Halt => !!p)
+          for (const p of [...gewaehlt, ...halte]) {
+            if (gezeigt.length >= wieviel + gewaehlt.length) break
+            if (!drin(p) || gezeigt.includes(p)) continue
+            if (gezeigt.some((q) => Math.hypot(q.x - p.x, q.y - p.y) < ABSTAND_PX * px)) continue
+            gezeigt.push(p)
+          }
+          // die Namen nur, wo sie einander nicht berühren (grob: 6,2 Bildpunkte je Zeichen, gewählt)
+          const namen: Array<{ p: Halt; links: boolean }> = []
+          for (const p of gezeigt) {
+            const b = (p.name.length * 6.2 + 10) * px, links = p.x > box.cx
+            const r = links ? [p.x - b, p.x] : [p.x, p.x + b]
+            if (namen.some((n) => {
+              const bn = (n.p.name.length * 6.2 + 10) * px, rn = n.links ? [n.p.x - bn, n.p.x] : [n.p.x, n.p.x + bn]
+              return Math.abs(n.p.y - p.y) < 13 * px && r[0] < rn[1] && rn[0] < r[1]
+            })) continue
+            namen.push({ p, links })
+          }
+          const marke = (u: number | null, text: string) => {
+            const p = u ? nachUic.get(u) : null
+            return p && (
+              <g key={text} pointerEvents="none">
+                <circle cx={p.x} cy={p.y} r={10 * px} className="fill-sbb-red stroke-white" strokeWidth={2} vectorEffect="non-scaling-stroke" />
+                <text x={p.x} y={p.y + 4 * px} fontSize={11 * px} fontWeight="bold" textAnchor="middle" className="fill-white">{text}</text>
+              </g>
+            )
+          }
+          const punktBei = (e: React.PointerEvent<SVGElement>) => {
+            const s = (e.currentTarget as SVGElement).ownerSVGElement
+            const m = s?.getScreenCTM()
+            if (!s || !m) return null
+            const q = s.createSVGPoint(); q.x = e.clientX; q.y = e.clientY
+            const r = q.matrixTransform(m.inverse())
+            return { x: r.x, y: r.y }
+          }
+          const naechster = (x: number, y: number) => {
+            let best: Halt | null = null, d = TREFFER_PX * px
+            for (const p of gezeigt) { const dd = Math.hypot(p.x - x, p.y - y); if (dd < d) { d = dd; best = p } }
+            return best
+          }
+          return (
+            <>
+              {weg && <path d={pfad(weg)} fill="none" strokeWidth={4} vectorEffect="non-scaling-stroke" strokeLinejoin="round" strokeLinecap="round"
+                            className="stroke-sbb-red" />}
+              {zug && zugVon.current && nachUic.get(zugVon.current) && (
+                <line x1={nachUic.get(zugVon.current)!.x} y1={nachUic.get(zugVon.current)!.y} x2={zug.x} y2={zug.y} strokeWidth={3}
+                      strokeDasharray="6 4" vectorEffect="non-scaling-stroke" className="stroke-sbb-red" pointerEvents="none" />
+              )}
+              {gezeigt.map((p) => (
+                <circle key={p.uic} cx={p.x} cy={p.y} r={4.5 * px} strokeWidth={1.5} vectorEffect="non-scaling-stroke" pointerEvents="none"
+                        className="fill-white stroke-sbb-charcoal dark:fill-sbb-midnight dark:stroke-sbb-white" />
+              ))}
+              {namen.map(({ p, links }) => (
+                <text key={`n${p.uic}`} x={p.x + (links ? -8 : 8) * px} y={p.y + 3.5 * px} fontSize={10.5 * px} fontWeight="bold" pointerEvents="none"
+                      textAnchor={links ? 'end' : 'start'} className="fill-sbb-black stroke-white dark:fill-sbb-white dark:stroke-sbb-midnight"
+                      strokeWidth={3} paintOrder="stroke" vectorEffect="non-scaling-stroke">{p.name}</text>
+              ))}
+              {marke(ueber, 'Ü')}
+              {marke(nach, 'B')}
+              {marke(von, 'A')}
+              {/* die Trefferflächen: ein Tipp wählt, mit der Maus auch Ziehen von A nach B */}
+              {gezeigt.map((p) => (
+                <circle key={`t${p.uic}`} cx={p.x} cy={p.y} r={TREFFER_PX * px} fill="transparent" className="cursor-pointer"
+                  onPointerDown={(e) => {
+                    if (e.pointerType !== 'mouse' || e.button !== 0) return
+                    e.stopPropagation(); (e.currentTarget as SVGElement).setPointerCapture(e.pointerId)
+                    zugVon.current = p.uic
+                  }}
+                  onPointerMove={(e) => {
+                    if (zugVon.current === null) return
+                    const q = punktBei(e)
+                    if (q && Math.hypot(q.x - p.x, q.y - p.y) > 8 * px) setZug(q)
+                  }}
+                  onPointerUp={(e) => {
+                    const a = zugVon.current
+                    zugVon.current = null
+                    if (a === null) return
+                    mausFertig.current = true
+                    const q = punktBei(e)
+                    const b = q && zug ? naechster(q.x, q.y) : null
+                    setZug(null)
+                    if (b && b.uic !== a) { knopfTon(true); setVon(a); setNach(b.uic); setUeber(null); setUeberWaehlen(false); return }
+                    if (!zug) tippen(a)
+                  }}
+                  onClick={() => { if (mausFertig.current) { mausFertig.current = false; return } tippen(p.uic) }}>
+                  <title>{p.name}</title>
+                </circle>
+              ))}
+            </>
+          )
+        }} />
+      {von && nach && (
+        <div className="mt-3 rounded-lg bg-sbb-milk p-4 dark:bg-sbb-charcoal" aria-live="polite">
+          <p className="text-lg font-bold">Von {name(von)} nach {name(nach)}{ueber ? ` über ${name(ueber)}` : ''} fahren?</p>
+          {!weg && netz && <p className="mt-1 text-sm text-sbb-red">Im Netz liess sich kein Weg finden.</p>}
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button type="button" disabled={!weg} onClick={() => { dreiDVormerken(); probeStarten({ von, nach, ueber }) }}
+                    className="min-h-11 rounded-lg bg-sbb-red px-5 font-bold text-white hover:bg-sbb-red125 disabled:opacity-40">Probefahren</button>
+            <button type="button" onClick={() => { knopfTon(true); setVon(nach); setNach(von) }}
+                    className="min-h-11 rounded-lg border border-sbb-cloud bg-white px-4 font-medium dark:border-sbb-iron dark:bg-sbb-midnight">Andere Richtung</button>
+            <button type="button" aria-pressed={ueberWaehlen} onClick={() => { knopfTon(true); if (ueber) setUeber(null); else setUeberWaehlen(!ueberWaehlen) }}
+                    className={`min-h-11 rounded-lg border px-4 font-medium ${ueberWaehlen ? 'border-transparent bg-sbb-anthracite text-white'
+                      : 'border-sbb-cloud bg-white dark:border-sbb-iron dark:bg-sbb-midnight'}`}>
+              {ueber ? 'Ohne «über»' : ueberWaehlen ? 'Über: Bahnhof antippen …' : 'Über wählen'}
+            </button>
+            <button type="button" onClick={() => { knopfTon(false); setVon(null); setNach(null); setUeber(null); setUeberWaehlen(false) }}
+                    className="min-h-11 rounded-lg border border-sbb-cloud bg-white px-4 font-medium dark:border-sbb-iron dark:bg-sbb-midnight">Neu wählen</button>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}

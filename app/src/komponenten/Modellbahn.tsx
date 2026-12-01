@@ -8,6 +8,7 @@ import type { StreckenWahl } from './Strecke'
 import { Probefahrten, RichtungKnoepfe } from './Probefahrten'
 import { ModellHinweis } from './ModellHinweis'
 import { Klappe } from './Klappe'
+import { KartenWahl } from './KartenWahl'
 
 /**
  * Das Spiel «Modellbahn» (Michael, 2026-10-08: «neues Spiel 3D/VR … dort kann man alle Strecken abbilden»): jede
@@ -40,6 +41,11 @@ export function Modellbahn({ index }: { index: BahnhofIndex | null }) {
         «Führerstand» setzt dich vorne in den Zug, die Leuchtknöpfe am Pult schalten Zuggeräusch, Stirnlicht, Signalhorn, Dämmerung und was
         gemeldet wird. Zu sehen ist das echte Wetter der nächsten Station von MeteoSchweiz; leuchtet der Sonnenschalter, ist Schönwetter.
       </p>
+
+      {/* die Strecke auf der Karte wählen, als Alternative zu «Eigene Strecke» (Michael, 2026-12-01) */}
+      <h2 className="mt-6 text-xl font-bold tracking-tight">Auf der Karte wählen</h2>
+      <p className="mt-1 text-sm text-sbb-metal dark:text-sbb-storm">Tippe auf den Start und dann auf das Ziel, am Computer auch mit der Maus vom Start zum Ziel ziehen. Näher gezoomt erscheinen weitere Bahnhöfe.</p>
+      {index && <KartenWahl ziele={imNetz} />}
 
       <a href="#/modellbahn/strecke" className="kachel kachel-link mt-5 flex min-h-11 items-center justify-between gap-3 px-4 py-3">
         <span className="min-w-0">

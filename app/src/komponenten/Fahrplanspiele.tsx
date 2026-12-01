@@ -633,7 +633,7 @@ function linieZwischen(stuecke: Stueck[], von: number, bis: number): Array<[numb
 }
 
 /** der Verlauf eines Abschnitts von «von» nach «nach» (oder umgekehrt): auf den Linien der Karte, wo er sie kennt, sonst gerade */
-function abschnittVerlauf(e: StreckenAbschnitt, vorwaerts: boolean, linien: Map<number, Stueck[]>, netz: StreckenNetz): Array<[number, number]> {
+export function abschnittVerlauf(e: StreckenAbschnitt, vorwaerts: boolean, linien: Map<number, Stueck[]>, netz: StreckenNetz): Array<[number, number]> {
   const ende = (k: string): Array<[number, number]> => { const l = netz.lagen[k]; return l ? [lage(l[0], l[1])] : [] }
   const teile = e.teile ?? []
   const pkt: Array<[number, number]> = []
