@@ -526,6 +526,9 @@ export function FahrtKarte({ fahrweg, objekte, sJetzt, vollbild, start, ziel, te
     : voll
     ? { figur: `${vollGrund.figur} quer:grid quer:grid-cols-[minmax(0,1fr)_16rem] quer:grid-rows-[auto_minmax(0,1fr)] quer:gap-x-3`,
         svg: `${vollGrund.svg} quer:col-start-1 quer:row-span-2 quer:row-start-1 quer:mt-0 quer:h-full` }
+    // in 3D ohne Vollbild 1,7-mal so hoch wie die Karte (Michael, 2026-12-01: «Das Bild, wenn man hinter dem Zug ist, oder einfach das Startbild … soll
+    // etwa 170% höher sein als jetzt»), höchstens drei Viertel der Bildschirmhöhe
+    : dreiD && relief ? { ...vollGrund, svg: 'mt-1 aspect-[0.94] max-h-[75vh] w-full' }
     : vollGrund
   const s = sJetzt ?? 0
 
