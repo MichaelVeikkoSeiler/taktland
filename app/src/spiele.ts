@@ -28,6 +28,8 @@ import gleisbauHell from './assets/auftakt-gleisbau-hell.webp'
 import gleisbauDunkel from './assets/auftakt-gleisbau-dunkel.webp'
 import quartettHell from './assets/auftakt-quartett-hell.webp'
 import quartettDunkel from './assets/auftakt-quartett-dunkel.webp'
+import dominoHell from './assets/auftakt-domino-hell.webp'
+import dominoDunkel from './assets/auftakt-domino-dunkel.webp'
 
 export type SpielStatus = 'spielbereit' | 'im-bau'
 
@@ -140,8 +142,9 @@ export const SPIELE: Spiel[] = [
   },
   // Michael, 2026-11-29: «Bitte beides bauen. Wie bisher darf nur ich sie sehen» (das Fahrt-Bingo dazu seit 2026-12-01 wieder weg)
   {
-    // seit 2026-12-01 für alle (Michael: «Liniendomino kannst du jetzt freischalten»); ein eigenes Bild folgt
+    // seit 2026-12-01 für alle (Michael: «Liniendomino kannst du jetzt freischalten»), mit Michaels Bildern (ChatGPT, Tag und Nacht)
     id: 'domino', titel: 'Linien-Domino', status: 'spielbereit', adresse: '#/domino',
+    bild: { hell: dominoHell, dunkel: dominoDunkel, alt: 'Illustration: Auf einem Holztisch am Zugfenster liegen Dominosteine mit Haltepunkten als Kette von einem Schild «A» zu einem Schild «B», eine Hand legt den nächsten Stein an, daneben eine Tasse Kaffee, draussen ein Zug auf einer Brücke über einen Fluss.' },
     kurz: 'Von A nach B, Stein an Stein durchs Netz.',
     beschreibung: 'Lege Steine mit je zwei Bahnhöfen so aneinander, dass du von A nach B kommst. Manche führen in eine Sackgasse.',
   },

@@ -27,7 +27,7 @@ const NAMEN: Record<string, string> = {
   standort: 'Standort', fahrt: 'Fahren', logbuch: 'Logbuch', spiele: 'Geo', erraten: 'Bahnhofsuche', duell: 'Duell',
   modellbahn: 'Modellbahn', probefahren: 'Probefahren', wobinich: 'Wo fahre ich?', puzzle: 'Fahrplan-Puzzle',
   reisedauer: 'Reisedauer', bilderpuzzle: 'Bilderpuzzle', virtuell: 'Virtuelle Schweiz', schweiz3d: '3D Schweiz', '3dland': '3D-Land',
-  tagesfahrt: 'Tagesfahrt', 'tagesfahrt-hoehe': 'Tagesfahrt, Höhe', quartett: 'Quartett', gleisbau: 'Gleisbau',
+  tagesfahrt: 'Tagesfahrt', 'tagesfahrt-hoehe': 'Tagesfahrt, Höhe', quartett: 'Quartett', domino: 'Linien-Domino', gleisbau: 'Gleisbau',
 }
 const REIHE = Object.keys(NAMEN)
 
