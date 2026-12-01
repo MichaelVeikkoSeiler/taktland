@@ -525,10 +525,11 @@ export function PortalBild({ x, y, aus }: { x: number; y: number; aus?: { dx: nu
 }
 
 /** Farben und Breite der Strassen (gewählt) */
-const STRASSE_B = 0.24, BELAG = '#8f9096', RAND = '#e9e6dc'
+// breiter und mit Gehsteigen (Michael, 2026-12-01: «Weiter sollen die Strassen Gehsteige haben und etwas breiter sein»; Masse und Farben gewählt)
+const STRASSE_B = 0.28, BELAG = '#8f9096', GEHSTEIG = 0.065, GEHSTEIG_FARBE = '#d3d0c8', RANDSTEIN = '#a7a59e'
 
-/** der Weg der Strasse in einem Feld: von der Mitte zu jeder Kante, eine Kurve über Eck als Viertelkreis wie die Gleise */
-function strassenWeg(brett: Brett, i: number, j: number, k: number[]): string {
+/** der Weg der Strasse in einem Feld: von der Mitte zu jeder Kante, eine Kurve über Eck als Viertelkreis wie die Gleise; je Teil die Länge für die Mittellinie */
+function strassenTeile(brett: Brett, i: number, j: number, k: number[]): Array<{ d: string; l: number }> {
   const cx = i + 0.5, cy = j + 0.5
   // in ein Dorf hinein reicht die Strasse ein Stück über die Kante
   const lang = (r: number) => brett[j + [-1, 0, 1, 0][r]]?.[i + [0, 1, 0, -1][r]]?.grund === 'dorf' && !brett[j + [-1, 0, 1, 0][r]][i + [0, 1, 0, -1][r]].strasse ? 0.72 : 0.5
@@ -538,9 +539,19 @@ function strassenWeg(brett: Brett, i: number, j: number, k: number[]): string {
     const a = kante(k[0], 0.5), e = kante(k[1], 0.5), m = { x: a.x + e.x - cx, y: a.y + e.y - cy }
     const sweep = (a.x - m.x) * (e.y - m.y) - (a.y - m.y) * (e.x - m.x) > 0 ? 1 : 0
     const a2 = kante(k[0], lang(k[0])), e2 = kante(k[1], lang(k[1]))
-    return `M${a2.x},${a2.y} L${a.x},${a.y} A0.5,0.5 0 0 ${sweep} ${e.x},${e.y} L${e2.x},${e2.y}`
+    return [{ d: `M${a2.x},${a2.y} L${a.x},${a.y} A0.5,0.5 0 0 ${sweep} ${e.x},${e.y} L${e2.x},${e2.y}`, l: lang(k[0]) + lang(k[1]) - 1 + Math.PI / 4 }]
   }
-  return k.map((r) => { const p = kante(r, lang(r)); return `M${cx},${cy} L${p.x},${p.y}` }).join(' ')
+  return k.map((r) => { const p = kante(r, lang(r)); return { d: `M${cx},${cy} L${p.x},${p.y}`, l: lang(r) } })
+}
+function strassenWeg(brett: Brett, i: number, j: number, k: number[]): string {
+  return strassenTeile(brett, i, j, k).map((t) => t.d).join(' ')
+}
+/** die Mittellinie nahtlos (Michael, 2026-12-01: «Sie sollen auch wie die Gleise nahtlos sein»): jedes Stück beginnt und endet mitten in einem Strich, so ergeben
+ *  zwei halbe an jeder Kante und in jeder Mitte einen ganzen; die Teilung je Stück so gestreckt, dass sie aufgeht */
+const MITTE_TEIL = 0.125
+function Mittellinie({ d, l }: { d: string; l: number }) {
+  const t = l / Math.max(1, Math.round(l / MITTE_TEIL))
+  return <path d={d} stroke="#ffffff" strokeWidth={0.018} strokeDasharray={`${t / 2} ${t / 2}`} strokeDashoffset={t / 4} fill="none" opacity={0.8} />
 }
 const PORTAL_STRICH_L = 0.34, PORTAL_STRICH_B = 0.06
 const STRASSE_DECK = '#d6d6d6', STRASSE_GELAENDER = '#7a7a7a', TUNNEL_DUNKEL = '#2e2e30', HALT_GELB = '#f2c230'
@@ -551,7 +562,7 @@ const STRASSE_DECK = '#d6d6d6', STRASSE_GELAENDER = '#7a7a7a', TUNNEL_DUNKEL = '
  * und gelber Markierung; über ein Gleis führt die Strassenbrücke darüber (StrassenUeberBild). Alles gewählt
  */
 export function StrassenBild({ brett }: { brett: Brett }) {
-  const teile: string[] = [], deck: string[] = [], tunnel: string[] = []
+  const teile: string[] = [], deck: string[] = [], tunnel: string[] = [], striche: Array<{ d: string; l: number }> = []
   const extra: ReactElement[] = []
   for (let j = 0; j < zeilen(brett); j++) for (let i = 0; i < spalten(brett); i++) {
     const k = strassenKanten(brett, i, j)
@@ -565,19 +576,21 @@ export function StrassenBild({ brett }: { brett: Brett }) {
         const n = brett[j + [-1, 0, 1, 0][r]]?.[i + [0, 1, 0, -1][r]]
         if (!n || n.grund === 'berg') continue
         const x = i + 0.5 + [0, 0.44, 0, -0.44][r], y = j + 0.5 + [-0.44, 0, 0.44, 0][r], quer = r % 2 === 0
-        const bw = STRASSE_B + 0.12, bt = 0.1
+        const bw = STRASSE_B + 2 * GEHSTEIG + 0.06, bt = 0.1
         extra.push(<rect key={`p${i},${j},${r}`} x={x - (quer ? bw : bt) / 2} y={y - (quer ? bt : bw) / 2} width={quer ? bw : bt} height={quer ? bt : bw} rx={0.03}
                          fill={TUNNEL_DUNKEL} stroke="#8f9398" strokeWidth={0.025} />)
       }
       continue
     }
     teile.push(d)
+    striche.push(...strassenTeile(brett, i, j, k))
     if (strasseAlsBruecke(f)) deck.push(d)
-    if (f.wende) extra.push(<circle key={`w${i},${j}`} cx={i + 0.5} cy={j + 0.5} r={0.27} fill={BELAG} stroke={RAND} strokeWidth={0.04} />)
+    if (f.wende) extra.push(<g key={`w${i},${j}`}><circle cx={i + 0.5} cy={j + 0.5} r={0.27 + GEHSTEIG} fill={GEHSTEIG_FARBE} stroke={RANDSTEIN} strokeWidth={0.02} />
+      <circle cx={i + 0.5} cy={j + 0.5} r={0.27} fill={BELAG} stroke={RANDSTEIN} strokeWidth={0.02} /></g>)
     if (f.haltestelle && strasseGerade(brett, i, j)) {
       // Wartehäuschen auf der rechten Seite, gelbe Markierung auf der Spur davor (Seite gewählt)
       const waag = k.includes(1)
-      const hx = waag ? i + 0.5 : i + 0.5 + STRASSE_B / 2 + 0.1, hy = waag ? j + 0.5 + STRASSE_B / 2 + 0.1 : j + 0.5
+      const hx = waag ? i + 0.5 : i + 0.5 + STRASSE_B / 2 + GEHSTEIG + 0.03, hy = waag ? j + 0.5 + STRASSE_B / 2 + GEHSTEIG + 0.03 : j + 0.5
       extra.push(
         <g key={`h${i},${j}`}>
           <rect x={waag ? i + 0.32 : i + 0.5 + 0.005} y={waag ? j + 0.5 + 0.005 : j + 0.32} width={waag ? 0.36 : STRASSE_B / 2 - 0.02} height={waag ? STRASSE_B / 2 - 0.02 : 0.36}
@@ -593,13 +606,15 @@ export function StrassenBild({ brett }: { brett: Brett }) {
   const d = teile.join(' '), dd = deck.join(' ')
   return (
     <g pointerEvents="none">
-      {dd && <path d={dd} stroke={STRASSE_GELAENDER} strokeWidth={STRASSE_B + 0.14} fill="none" />}
-      {dd && <path d={dd} stroke={STRASSE_DECK} strokeWidth={STRASSE_B + 0.1} fill="none" />}
+      {dd && <path d={dd} stroke={STRASSE_GELAENDER} strokeWidth={STRASSE_B + 2 * GEHSTEIG + 0.08} fill="none" />}
+      {dd && <path d={dd} stroke={STRASSE_DECK} strokeWidth={STRASSE_B + 2 * GEHSTEIG + 0.04} fill="none" />}
       {tunnel.length > 0 && <path d={tunnel.join(' ')} stroke={TUNNEL_DUNKEL} strokeWidth={STRASSE_B * 0.55} strokeDasharray="0.08 0.06" fill="none" opacity={0.35} />}
-      {d && <path d={d} stroke={RAND} strokeWidth={STRASSE_B + 0.04} strokeLinecap="round" fill="none" />}
+      {d && <path d={d} stroke={RANDSTEIN} strokeWidth={STRASSE_B + 2 * GEHSTEIG + 0.02} strokeLinecap="round" fill="none" />}
+      {d && <path d={d} stroke={GEHSTEIG_FARBE} strokeWidth={STRASSE_B + 2 * GEHSTEIG} strokeLinecap="round" fill="none" />}
+      {d && <path d={d} stroke={RANDSTEIN} strokeWidth={STRASSE_B + 0.02} strokeLinecap="round" fill="none" />}
       {d && <path d={d} stroke={BELAG} strokeWidth={STRASSE_B} strokeLinecap="round" fill="none" />}
       {extra}
-      {d && <path d={d} stroke="#ffffff" strokeWidth={0.018} strokeDasharray="0.06 0.06" fill="none" opacity={0.8} />}
+      {striche.map((t, n) => <Mittellinie key={n} {...t} />)}
     </g>
   )
 }
@@ -616,11 +631,13 @@ export function StrassenUeberBild({ brett }: { brett: Brett }) {
   const d = l.join(' ')
   return (
     <g pointerEvents="none">
-      <path d={d} stroke="#000000" strokeOpacity={0.22} strokeWidth={STRASSE_B + 0.14} fill="none" transform="translate(0.04 0.05)" />
-      <path d={d} stroke={STRASSE_GELAENDER} strokeWidth={STRASSE_B + 0.14} fill="none" />
-      <path d={d} stroke={STRASSE_DECK} strokeWidth={STRASSE_B + 0.1} fill="none" />
+      <path d={d} stroke="#000000" strokeOpacity={0.22} strokeWidth={STRASSE_B + 2 * GEHSTEIG + 0.08} fill="none" transform="translate(0.04 0.05)" />
+      <path d={d} stroke={STRASSE_GELAENDER} strokeWidth={STRASSE_B + 2 * GEHSTEIG + 0.08} fill="none" />
+      <path d={d} stroke={STRASSE_DECK} strokeWidth={STRASSE_B + 2 * GEHSTEIG + 0.04} fill="none" />
+      <path d={d} stroke={GEHSTEIG_FARBE} strokeWidth={STRASSE_B + 2 * GEHSTEIG} fill="none" />
+      <path d={d} stroke={RANDSTEIN} strokeWidth={STRASSE_B + 0.02} fill="none" />
       <path d={d} stroke={BELAG} strokeWidth={STRASSE_B} fill="none" />
-      <path d={d} stroke="#ffffff" strokeWidth={0.018} strokeDasharray="0.06 0.06" fill="none" opacity={0.8} />
+      {l.map((x, n) => <Mittellinie key={n} d={x} l={1} />)}
     </g>
   )
 }
@@ -658,8 +675,8 @@ export function SchrankenBild({ brett, wagen }: { brett: Brett; wagen: Array<{ x
     for (const seite of [-1, 1]) {
       // Mast am Rand der Strasse, Baum über die halbe Strasse
       const along = seite * 0.3 // Abstand vom Gleis entlang der Strasse
-      const mast = gleisSenkrecht ? { x: cx + along, y: cy - seite * (STRASSE_B / 2 + 0.03) } : { x: cx - seite * (STRASSE_B / 2 + 0.03), y: cy + along }
-      const lang = 0.03 + zu * (STRASSE_B + 0.01)
+      const mast = gleisSenkrecht ? { x: cx + along, y: cy - seite * (STRASSE_B / 2 + GEHSTEIG + 0.02) } : { x: cx - seite * (STRASSE_B / 2 + GEHSTEIG + 0.02), y: cy + along }
+      const lang = 0.03 + zu * (STRASSE_B + GEHSTEIG + 0.0)
       const richtung = gleisSenkrecht ? { x: 0, y: seite } : { x: seite, y: 0 }
       const ende = { x: mast.x + richtung.x * lang, y: mast.y + richtung.y * lang }
       raus.push(

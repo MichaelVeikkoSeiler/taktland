@@ -8,7 +8,7 @@ import { type Brett, type Feld, spalten, strassenKanten, zeilen } from './gleisb
 
 const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0]
 /** Mitte der rechten Spur neben der Mitte der Strasse (die Strasse ist 0,24 Felder breit) */
-export const SPUR = 0.06
+export const SPUR = 0.07
 export const BUS_TEMPO = 0.9, BUS_ANFAHREN = 1.2, BUS_HALT_S = 2.5
 /** an einer Haltestelle neben einem Bahnhof höchstens so lange auf den Zug warten, danach noch kurz für das Umsteigen */
 export const ANSCHLUSS_MAX_S = 25, UMSTEIGEN_S = 1.5
