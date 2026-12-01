@@ -13,7 +13,7 @@ import { type Aufgabe, AUFGABEN, bewerten, type Transport, type Ergebnis, fortsc
 import { eigenAlsAufgabe, eigenLesen } from '../gleisbauEigen'
 import { EigenerAuftragBlatt } from './GleisbauEigen'
 import { indexLaden } from '../daten'
-import { type Fahrgaeste, fahrgaesteHalt, fahrgaesteStart, fahrgaesteZeit } from '../gleisbauFahrgaeste'
+import { type Fahrgaeste, fahrgaesteStart, fahrgaesteWagen, fahrgaesteZeit } from '../gleisbauFahrgaeste'
 import GleisbauBretter, { brettLink, GroesseWahl } from './GleisbauBretter'
 import { DrehscheibeBild, LaermBild, NeuesObjektBild, UnterfuehrungBild, ViaduktBild } from './GleisbauBauwerke'
 import { bild, GelaendeBild, IndustrieBild, IndustrieFeld, GELAENDE_NAMEN, GelaendeVerlaeufe, Landschaft, WiesenMuster, masse, MusterDefs, type Objekt, ObjektBild, objekteBauen, PortalBild, SchrankenBild, StrassenBild, StrassenUeberBild, BusBild } from './GleisbauBilder'
@@ -1290,6 +1290,7 @@ export function Gleisbau() {
   // Ladungen der Güterzüge und was in dieser Fahrt ans Ziel kam (für die Transportaufgaben; bleibt nach dem Anhalten stehen)
   const gutRef = useRef<Gueter | null>(null), gutHalte = useRef(new Map<Zug, number>())
   const gutSchritte = useRef(new Map<Zug, { n: number; fertig: Set<number> }>())
+  const fgSchritte = useRef(new Map<Zug, { n: number; fertig: Set<number> }>())
   const [ladungen, setLadungen] = useState<Record<string, Ladung[]> | null>(null)
   const [stand, setStand] = useState<Transport>({ fahrgaeste: 0, gueter: 0 })
   const fgRef = useRef<Fahrgaeste | null>(null)
@@ -1752,7 +1753,7 @@ export function Gleisbau() {
             if (!o || !z.schleppen(o, n)) return false
             weg.add(o)
             const fg = fgRef.current, oi = zz.indexOf(o)
-            if (fg && fg.imZug[oi]) fg.imZug[k].push(...fg.imZug[oi])
+            if (fg && fg.imZug[oi]) { fg.imZug[k].push(...fg.imZug[oi]); fg.imWagen[k] = [...(fg.imWagen[k] ?? []), ...fg.imZug[oi].map(() => -1)] }
             setMeldung(`${zz.length > 1 ? `Zug ${k + 1}` : 'Der Zug'} schleppt Zug ${oi + 1} ab.`); knopfTon(true)
             return true
           })
@@ -1764,7 +1765,7 @@ export function Gleisbau() {
         const fg = fgRef.current
         for (let m = zz.length - 1; m >= 0; m--) if (weg.has(zz[m])) {
           zz.splice(m, 1); halteRef.current.splice(m, 1); pfiffe.current.splice(m, 1)
-          if (fg) fg.imZug.splice(m, 1)
+          if (fg) { fg.imZug.splice(m, 1); fg.imWagen.splice(m, 1) }
         }
         if (fg) setFahrgaeste({ ...fg, warten: { ...fg.warten }, imZug: fg.imZug.map((l) => [...l]) })
       }
@@ -1790,34 +1791,38 @@ export function Gleisbau() {
         let neuG = gueterZeit(gut, dt)
         for (const z of zz) {
           if (z.art === 'person') continue
-          if (z.halte === (gutHalte.current.get(z) ?? 0)) {
-            // Wagen für Wagen (Michael, 2026-11-27: «Güterzüge Wagen für Wagen aufladen und abliefern»): nach jedem Schritt der Wagen, der dem Schuppen am
-            // nächsten ist und noch nicht dran war
-            const st = gutSchritte.current.get(z)
-            if (st && z.ladeSchritte !== st.n) {
-              st.n = z.ladeSchritte
-              const [hi, hj] = z.haltFeld.split(',').map(Number), ids = new Set(z.gueterwagen().map((w) => w.k))
-              let best = -1, d = Infinity
-              z.wagen().forEach((w, k) => { const id = z.fzId(k); if (!ids.has(id) || st.fertig.has(id)) return; const dd = Math.hypot(w.x - hi - 0.5, w.y - hj - 0.5); if (dd < d) { d = dd; best = id } })
-              if (best >= 0) {
-                st.fertig.add(best)
-                const { ab, auf } = gueterWagen(gut, z, z.haltFeld, best)
-                gueterWarten(gut, z, z.haltFeld, 0, true, best)
-                if (ab) antwortTon('richtig')
-                if (ab || auf) neuG = true
-              }
-              continue
-            }
-            // am Schuppen warten, bis der Wagen (ohne Schritte: alle Wagen) beladen ist
+          // nur die Wagen, die an einem Schuppen stehen, laden (Michael, 2026-12-01: «Material und Personen können nur auf und eingeladen werden wenn der
+          // entsprechende Wagen beim Gebäude resp Bahnhof hält»); bei jedem Halt und jedem weiteren Schritt die, die neu davor stehen
+          const neuerHalt = z.halte !== (gutHalte.current.get(z) ?? 0)
+          let st = gutSchritte.current.get(z)
+          if (!neuerHalt && !(st && z.ladeSchritte !== st.n)) {
             if (gut.laden.has(z) && gueterWarten(gut, z, z.haltFeld, dt, false)) neuG = true
             continue
           }
-          gutHalte.current.set(z, z.halte)
+          if (neuerHalt || !st) { gutHalte.current.set(z, z.halte); st = { n: z.ladeSchritte, fertig: new Set() }; gutSchritte.current.set(z, st) }
+          st.n = z.ladeSchritte
           const [hi, hj] = z.haltFeld.split(',').map(Number)
           if (!gueterGilt(b0[hj]?.[hi])) continue
-          // hält er Schritt für Schritt, lädt jeder Schritt einen Wagen; sonst (etwa am Anfang am Schuppen) alle auf einmal
-          const { ab, auf } = gueterHalt(gut, z, z.haltFeld)
-          gueterWarten(gut, z, z.haltFeld, 0, true)
+          if (z.ladeAlle) {
+            // am Gleisende: alle auf einmal wie bisher
+            if (!neuerHalt) continue
+            const { ab, auf } = gueterHalt(gut, z, z.haltFeld)
+            gueterWarten(gut, z, z.haltFeld, 0, true)
+            if (ab) antwortTon('richtig')
+            if (ab || auf) neuG = true
+            continue
+          }
+          const ids = new Set(z.gueterwagen().map((w) => w.k)), je: Array<{ wagen: number; schuppen: string }> = []
+          z.wagen().forEach((w, k) => {
+            const id = z.fzId(k), feld = `${Math.floor(w.x)},${Math.floor(w.y)}`
+            if (!ids.has(id) || st!.fertig.has(id) || !z.ladeFelder.has(feld)) return
+            const [u, v] = feld.split(',').map(Number)
+            if (!gueterGilt(b0[v]?.[u])) return
+            st!.fertig.add(id); je.push({ wagen: id, schuppen: feld })
+          })
+          let ab = 0, auf = 0
+          for (const x of je) { const r = gueterWagen(gut, z, x.schuppen, x.wagen); ab += r.ab; auf += r.auf }
+          if (je.length) gueterWarten(gut, z, z.haltFeld, 0, true, je)
           if (ab) antwortTon('richtig')
           if (ab || auf) neuG = true
         }
@@ -1829,26 +1834,38 @@ export function Gleisbau() {
         const gruppen = bahnhofGruppen(brettRef.current), bahnhoefe = [...new Set(gruppen.values())]
         let neu = fahrgaesteZeit(fg, dt, bahnhoefe)
         zz.forEach((z, k) => {
-          if (z.halte === (halteRef.current[k] ?? 0)) return
-          halteRef.current[k] = z.halte
+          // nur die Personenwagen am Perron, bei jedem Halt und jedem weiteren Schritt die, die neu davor stehen (Michael, 2026-12-01)
+          const neuerHalt = z.halte !== (halteRef.current[k] ?? 0)
+          let st = fgSchritte.current.get(z)
+          if (!neuerHalt && !(st && z.ladeSchritte !== st.n)) return
+          if (neuerHalt || !st) { halteRef.current[k] = z.halte; st = { n: z.ladeSchritte, fertig: new Set() }; fgSchritte.current.set(z, st) }
+          st.n = z.ladeSchritte
           const wo = gruppen.get(z.haltFeld)
           if (!wo) return
-          // wer einsteigt, geht vom Perron zum nächsten Personenwagen, wer aussteigt, vom Wagen auf den Perron (Michael, 2026-11-27: «ein- und aussteigen können.
-          // In einen Wagen der am nächsten liegt»); Wege und Zeiten gewählt
+          const pids = new Set(z.personenIds()), lagen = z.wagen(), hier: number[] = []
+          lagen.forEach((w, m) => {
+            const id = z.fzId(m)
+            if (!pids.has(id) || st!.fertig.has(id)) return
+            if (!z.ladeAlle && !z.ladeFelder.has(`${Math.floor(w.x)},${Math.floor(w.y)}`)) return
+            st!.fertig.add(id); hier.push(id)
+          })
+          if (!hier.length) return
+          // wer einsteigt, geht vom Perron zu seinem Wagen, wer aussteigt, vom Wagen auf den Perron (Michael, 2026-11-27: «ein- und aussteigen können»);
+          // Wege und Zeiten gewählt
           const vorher = [...(fg.warten[wo] ?? [])], drinVor = [...(fg.imZug[k] ?? [])]
-          const { aus, ein } = fahrgaesteHalt(fg, k, wo, z.plaetze(WAGEN_ARTEN.person.plaetze))
+          const { aus, ein } = fahrgaesteWagen(fg, k, wo, hier, WAGEN_ARTEN.person.plaetze)
           const feld = [...bahnhofNamen(brettRef.current)].find(([, n]) => n === wo)?.[0]
-          if (feld && (aus || ein)) {
-            const wl = z.wagen().filter((w) => !w.gueter), jetzt = performance.now()
-            const naechster = (p: { x: number; y: number }) => wl.reduce((a, w) => (Math.hypot(w.x - p.x, w.y - p.y) < Math.hypot(a.x - p.x, a.y - p.y) ? w : a), wl[0] ?? p)
+          if (feld && (aus.length || ein.length)) {
+            const lageVon = (id: number) => { const m = lagen.findIndex((_, x) => z.fzId(x) === id); return lagen[m] ?? lagen[0] }
+            const jetzt = performance.now()
             const neuG: typeof gaenger.current = []
-            for (let m = 0; m < ein; m++) { const p = perronPunkt(brettRef.current, feld, m), w = naechster(p); neuG.push({ x0: p.x, y0: p.y, x1: w.x, y1: w.y, t0: jetzt + m * 140, ziel: vorher[m], aus: false }) }
+            ein.forEach((id, m) => { const p = perronPunkt(brettRef.current, feld, m), w = lageVon(id); neuG.push({ x0: p.x, y0: p.y, x1: w.x, y1: w.y, t0: jetzt + m * 140, ziel: vorher[m], aus: false }) })
             const raus = drinVor.filter((x) => x === wo)
-            raus.forEach((x, m) => { const p = perronPunkt(brettRef.current, feld, 7 - (m % 8)), w = naechster(p); neuG.push({ x0: w.x, y0: w.y, x1: p.x, y1: p.y, t0: jetzt + m * 140, ziel: x, aus: true }) })
+            aus.forEach((id, m) => { const p = perronPunkt(brettRef.current, feld, 7 - (m % 8)), w = lageVon(id); neuG.push({ x0: w.x, y0: w.y, x1: p.x, y1: p.y, t0: jetzt + m * 140, ziel: raus[m] ?? wo, aus: true }) })
             gaenger.current = [...gaenger.current.filter((g) => jetzt - g.t0 < GEHEN_MS), ...neuG]
           }
-          if (aus) antwortTon('richtig')
-          if (aus || ein) neu = true
+          if (aus.length) antwortTon('richtig')
+          if (aus.length || ein.length) neu = true
         })
         if (neu) { setFahrgaeste({ ...fg, warten: { ...fg.warten }, imZug: fg.imZug.map((l) => [...l]) }); setStand((s) => (s.fahrgaeste === fg.gebracht ? s : { ...s, fahrgaeste: fg.gebracht })) }
       }
@@ -2610,7 +2627,7 @@ export function Gleisbau() {
     const mitFg = mitFahrgaesten || !!aufgabe?.transport?.fahrgaeste
     const fg = mitFg && l.some((x) => x.art !== 'gueter') ? fahrgaesteStart(bahnhoefe, l.length) : null
     if (mitFg && l.some((x) => x.art !== 'gueter') && !fg) setMeldung('Für Fahrgäste braucht es mindestens zwei Bahnhöfe.')
-    fgRef.current = fg; setFahrgaeste(fg ? { ...fg } : null); halteRef.current = []
+    fgRef.current = fg; setFahrgaeste(fg ? { ...fg } : null); halteRef.current = []; fgSchritte.current = new Map()
     // Ladungen für die Güterzüge
     const schuppen = brett.flatMap((zz, j) => zz.flatMap((f, i) => (gueterGilt(f) ? [`${i},${j}`] : [])))
     // im Bahnbetrieb nur die Routen des Auftrags, von Anlage zu Anlage
@@ -3150,7 +3167,7 @@ export function Gleisbau() {
             const entfernen = () => {
               zuege.current.splice(k, 1); halteRef.current.splice(k, 1); pfiffe.current.splice(k, 1)
               const fg = fgRef.current
-              if (fg) { fg.imZug.splice(k, 1); setFahrgaeste({ ...fg, warten: { ...fg.warten }, imZug: fg.imZug.map((l) => [...l]) }) }
+              if (fg) { fg.imZug.splice(k, 1); fg.imWagen.splice(k, 1); setFahrgaeste({ ...fg, warten: { ...fg.warten }, imZug: fg.imZug.map((l) => [...l]) }) }
               zu()
               if (!zuege.current.length && !busse.current.length) { setFaehrt(false); setWagen([]); fgRef.current = null; setFahrgaeste(null); wagenZurueck(); return }
               setWagen(zuege.current.map((x) => x.wagen()))
@@ -3197,7 +3214,7 @@ export function Gleisbau() {
                         if (!t) return
                         zuege.current.push(t); halteRef.current.push(t.halte); pfiffe.current.push(t.pfiffe)
                         const fg = fgRef.current
-                        if (fg) { fg.imZug.push([]); setFahrgaeste({ ...fg, warten: { ...fg.warten }, imZug: fg.imZug.map((l) => [...l]) }) }
+                        if (fg) { fg.imZug.push([]); fg.imWagen.push([]); setFahrgaeste({ ...fg, warten: { ...fg.warten }, imZug: fg.imZug.map((l) => [...l]) }) }
                         setWagen(zuege.current.map((x) => x.wagen())); knopfTon(true); zu()
                         setMeldung(t.stromlos ? 'Abgekuppelt. Ohne Fahrleitung bleibt der Stromzug stehen.' : 'Abgekuppelt.')
                       }} className="min-h-11 rounded-lg border border-sbb-cloud bg-white px-4 font-bold hover:border-sbb-black dark:border-sbb-iron dark:bg-sbb-midnight">Abkuppeln</button>

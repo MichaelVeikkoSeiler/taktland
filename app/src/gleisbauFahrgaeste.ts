@@ -10,6 +10,8 @@ export interface Fahrgaeste {
   warten: Record<string, string[]>
   /** je Zug die Ziele der Fahrgäste darin */
   imZug: string[][]
+  /** je Zug und Fahrgast der Wagen (feste Nummer im Zug), in dem er sitzt; -1 unbekannt (seit 2026-12-01) */
+  imWagen: number[][]
   gebracht: number
   bisNeu: number
 }
@@ -28,7 +30,7 @@ function neuerFahrgast(f: Fahrgaeste, bahnhoefe: string[], wo?: string): boolean
 /** am Anfang einer Fahrt: an jedem Bahnhof einer; null, wenn es weniger als zwei Bahnhöfe gibt */
 export function fahrgaesteStart(bahnhoefe: string[], zuege: number): Fahrgaeste | null {
   if (bahnhoefe.length < 2) return null
-  const f: Fahrgaeste = { warten: {}, imZug: Array.from({ length: zuege }, () => []), gebracht: 0, bisNeu: NEU_ALLE_S }
+  const f: Fahrgaeste = { warten: {}, imZug: Array.from({ length: zuege }, () => []), imWagen: Array.from({ length: zuege }, () => []), gebracht: 0, bisNeu: NEU_ALLE_S }
   for (const b of bahnhoefe) neuerFahrgast(f, bahnhoefe, b)
   return f
 }
@@ -50,5 +52,27 @@ export function fahrgaesteHalt(f: Fahrgaeste, zug: number, bahnhof: string, plae
   f.imZug[zug] = [...bleiben, ...wartend.slice(0, ein)]
   f.warten[bahnhof] = wartend.slice(ein)
   f.gebracht += aus
+  return { aus, ein }
+}
+
+/**
+ * nur die Wagen am Perron (Michael, 2026-12-01: «Material und Personen können nur auf und eingeladen werden wenn der entsprechende Wagen beim Gebäude resp
+ * Bahnhof hält»): aus diesen Wagen steigt aus, wer hierher will, in diese Wagen steigt ein, wer wartet, je Wagen bis plaetzeJe; die anderen Wagen bleiben zu.
+ * Gibt zurück, aus welchen Wagen ausgestiegen und in welche eingestiegen wurde (je Person eine Nummer)
+ */
+export function fahrgaesteWagen(f: Fahrgaeste, zug: number, bahnhof: string, wagen: number[], plaetzeJe: number): { aus: number[]; ein: number[] } {
+  const drin = f.imZug[zug] ?? [], wo = drin.map((_, k) => f.imWagen[zug]?.[k] ?? -1)
+  const hier = new Set(wagen)
+  const ausK = drin.map((z, k) => (z === bahnhof && (hier.has(wo[k]) || wo[k] < 0) ? k : -1)).filter((k) => k >= 0)
+  const aus = ausK.map((k) => wo[k])
+  const bleibZ = drin.filter((_, k) => !ausK.includes(k)), bleibW = wo.filter((_, k) => !ausK.includes(k))
+  const wartend = [...(f.warten[bahnhof] ?? [])], ein: number[] = []
+  for (const w of wagen) {
+    let frei = plaetzeJe - bleibW.filter((x) => x === w).length
+    while (frei > 0 && wartend.length) { bleibZ.push(wartend.shift()!); bleibW.push(w); ein.push(w); frei-- }
+  }
+  f.imZug[zug] = bleibZ; f.imWagen[zug] = bleibW
+  f.warten[bahnhof] = wartend
+  f.gebracht += aus.length
   return { aus, ein }
 }

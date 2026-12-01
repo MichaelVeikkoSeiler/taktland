@@ -32,7 +32,7 @@ export interface Gueter {
   schuppen: string[]
   routen: Route[] | null
   /** je Güterzug, der am Schuppen auf Ladungen wartet: wie lange schon und bis zur nächsten */
-  laden: Map<Zug, { s: number; bisNeu: number; wagen?: number }>
+  laden: Map<Zug, { s: number; bisNeu: number; je: Array<{ wagen: number; schuppen: string }> | null; schuppen: string }>
 }
 
 const zufallAus = <T,>(l: T[]) => l[Math.floor(Math.random() * l.length)]
@@ -96,19 +96,24 @@ function ladetHier(g: Gueter, zug: Zug, schuppen: string, wagen?: number): boole
   return frei.some((w) => gueter.some((x) => passt(w.typ as WagenTyp, x)))
 }
 
-/** nach dem Ab- und Aufladen: ob der Zug weiter am Schuppen wartet; je Bild aufrufen, lädt, was dazukommt; gibt die Zahl neu geladener zurück */
-export function gueterWarten(g: Gueter, zug: Zug, schuppen: string, dt: number, neu: boolean, wagen?: number): number {
-  if (neu) g.laden.set(zug, { s: 0, bisNeu: LADEN_NEU_S, wagen })
+/**
+ * nach dem Ab- und Aufladen: ob der Zug weiter am Schuppen wartet; je Bild aufrufen, lädt, was dazukommt; gibt die Zahl neu geladener zurück. je: die Wagen,
+ * die an einem Schuppen stehen, mit ihrem Schuppen (seit 2026-12-01 nur diese); null: alle Wagen am Schuppen schuppen (am Gleisende)
+ */
+export function gueterWarten(g: Gueter, zug: Zug, schuppen: string, dt: number, neu: boolean, je: Array<{ wagen: number; schuppen: string }> | null = null): number {
+  if (neu) g.laden.set(zug, { s: 0, bisNeu: LADEN_NEU_S, je, schuppen })
   const w = g.laden.get(zug)
   if (!w) return 0
   w.s += dt
-  if (w.s > (w.wagen === undefined ? LADEN_HOECHSTENS_S : LADEN_JE_WAGEN_S) || !ladetHier(g, zug, schuppen, w.wagen)) { g.laden.delete(zug); return 0 }
+  const offen = w.je ? w.je.filter((x) => ladetHier(g, zug, x.schuppen, x.wagen)) : ladetHier(g, zug, w.schuppen) ? [null] : []
+  if (w.s > LADEN_HOECHSTENS_S || !offen.length) { g.laden.delete(zug); return 0 }
   if (!zug.haltVerlaengern(0.4)) { g.laden.delete(zug); return 0 }
   w.bisNeu -= dt
   if (w.bisNeu > 0) return 0
   w.bisNeu = LADEN_NEU_S
-  neueLadung(g, schuppen)
-  return (w.wagen === undefined ? gueterHalt(g, zug, schuppen) : gueterWagen(g, zug, schuppen, w.wagen)).auf
+  const x = offen[0]
+  neueLadung(g, x ? x.schuppen : w.schuppen)
+  return (x ? gueterWagen(g, zug, x.schuppen, x.wagen) : gueterHalt(g, zug, w.schuppen)).auf
 }
 
 /** Wagen für Wagen (seit 2026-11-27): nur dieser Wagen lädt ab, was hierher soll, und lädt auf, was wartet und auf ihn passt */

@@ -1085,8 +1085,9 @@ export const strasseAlsBruecke = (f?: Feld) => !!f?.strasse && (f.grund === 'was
 
 // ——— der Zug: Lok, zwei Wagen, Steuerwagen wie in der Virtuellen Schweiz ———
 
-export const WAGEN_LAENGE = 0.5
-export const WAGEN_LUECKE = 0.06
+/** genau zwei Wagen je Feld (Michael, 2026-12-01: «pro kachel haben genau 2x wagen platz»; vorher 0,5 und 0,06) */
+export const WAGEN_LAENGE = 0.45
+export const WAGEN_LUECKE = 0.05
 /** wo die Drehgestelle sitzen, als Anteil der Wagenlänge von jedem Ende (gewählt, bei echten Wagen etwa ein Siebtel) */
 const DREHGESTELL = 0.17
 /** Fahrzeuge am Zug samt Lok und Steuerwagen, wählbar im Menü (Michael, 2026-11-24: «Den Zug soll man in der Länge wählen können, wie viele Wagen dranhängen») */
@@ -1207,7 +1208,29 @@ export class Zug {
    * weiterfahren, halten»): nach dem Halt fährt der Zug je Güterwagen eine Wagenlänge im Schritttempo und hält kurz; ladeSchritte zählt die Halte, die
    * Darstellung lädt dann den Wagen, der dem Schuppen am nächsten ist. Endet das Gleis hinter dem Schuppen, kehrt er zuerst um. Tempo und Halte gewählt
    */
-  kriechen: { rest: number; weg: number; wenden: boolean } | null = null
+  kriechen: { rest: number; weg: number; wenden: boolean; schritt: number } | null = null
+  /**
+   * geladen wird nur, wo ein Wagen steht (Michael, 2026-12-01: «Material und Personen können nur auf und eingeladen werden wenn der entsprechende Wagen beim
+   * Gebäude resp Bahnhof hält. Bei mehrfachem Aufladen hält er mehrmals. U.u kann er bei mehreren Gebäuden mehrere Wagen laden. pro kachel haben genau 2x wagen
+   * platz»): die Felder des jetzigen Halts (der Bahnhof oder die Güterschuppen hintereinander); ladeAlle, wenn der Zug die Wagen nicht davor stellen kann
+   * (Gleisende, Endbahnhof), dann laden alle wie bisher
+   */
+  ladeFelder = new Set<string>()
+  ladeAlle = true
+  private ladePlan: { schritte: number; schritt: number } | null = null
+  /** was an diesem Feld geladen wird: Fahrgäste am Bahnhof, Güter am Schuppen, je nach Zug */
+  private ladeArt(f?: Feld): 'p' | 'g' | null {
+    if (!f) return null
+    if (istBahnhof(f.gleis) && this.art !== 'gueter') return 'p'
+    if (gueterGilt(f) && this.art !== 'person') return 'g'
+    return null
+  }
+  /** die Stellen der Wagen, die dort laden, von der Spitze an */
+  private ladeWagen(a: 'p' | 'g'): number[] {
+    return this.fz.flatMap((v, k) => ((a === 'p' ? (v.typ ? v.typ === 'person' : this.art !== 'gueter' && v.t !== 'lok') : v.t === 'wagen' && v.typ !== 'person') ? [k] : []))
+  }
+  /** die festen Nummern der Personenwagen */
+  personenIds(): number[] { this.ids(); return this.ladeWagen('p').map((k) => this.fz[k].id!) }
   /** im Bahnbetrieb: an einem offenen Gleisende ohne Prellbock entgleist der Zug, statt umzukehren */
   entgleisenAnEnde = false
   entgleist = false
@@ -1308,7 +1331,7 @@ export class Zug {
       erstes = umgekehrt(davor)
       z.stuecke.unshift(erstes)
     }
-    if (art === 'gueter' ? gueterGilt(b[start.j][start.i]) : istBahnhof(b[start.j][start.i].gleis)) { z.halt = HALT_S; z.amBahnhof = true; z.halte++; z.haltFeld = `${start.i},${start.j}` }
+    if (art === 'gueter' ? gueterGilt(b[start.j][start.i]) : istBahnhof(b[start.j][start.i].gleis)) { z.halt = HALT_S; z.amBahnhof = true; z.halte++; z.haltFeld = `${start.i},${start.j}`; z.ladeFelder = new Set([z.haltFeld]); z.ladeAlle = true }
     // im Depot wartet er vor der Abfahrt wie am Bahnhof
     else if (bauGilt(b[start.j][start.i]) && b[start.j][start.i].bau === 'depot') { z.halt = HALT_S; z.amBahnhof = true }
     if (ohneStromBei(b, start)) z.stromlos = true
@@ -1465,7 +1488,7 @@ export class Zug {
       if (this.halt <= 0 && this.wendenNachHalt) { this.wendenNachHalt = false; this.umkehren(); this.halt = 0 }
       if (this.halt <= 0 && this.kriechen) {
         if (this.kriechen.wenden) { this.kriechen.wenden = false; this.umkehren(); this.halt = 0 }
-        this.kriechen.weg = WAGEN_LAENGE + WAGEN_LUECKE
+        this.kriechen.weg = this.kriechen.schritt
       }
       return
     }
@@ -1475,7 +1498,7 @@ export class Zug {
       this.tempo = KRIECH_TEMPO
       if (!this.vorwaerts(b, d, frei)) { this.kriechen = null; return }
       k.weg -= d
-      if (k.weg <= 1e-6) { k.weg = 0; k.rest--; this.ladeSchritte++; this.tempo = 0; this.halt = KRIECH_HALT_S; this.amBahnhof = true; if (k.rest <= 0) this.kriechen = null }
+      if (k.weg <= 1e-6) { k.weg = 0; k.rest--; this.ladeSchritte++; this.tempo = 0; this.halt = this.kriechHalt; this.amBahnhof = true; if (k.rest <= 0) this.kriechen = null }
       return
     }
     // ohne Fahrleitung rollt ein Stromzug aus und bleibt stehen
@@ -1492,8 +1515,8 @@ export class Zug {
       nl.rest -= d
       if (!ok || nl.rest <= 1e-4) {
         this.nachlauf = null
-        this.halt = Math.max(HALT_S, this.taktWarten?.(nl.feld) ?? 0); this.amBahnhof = true; this.tempo = 0; this.halte++; this.haltFeld = nl.feld
-        this.wendenNachHalt = this.sackgasse(b, this.stuecke[this.stuecke.length - 1])
+        if (!ok) { this.ladeAlle = true; this.ladePlan = null }
+        this.ankommen(b, nl.feld)
       }
       return
     }
@@ -1501,26 +1524,38 @@ export class Zug {
       const s = this.stuecke[this.stuecke.length - 1], l = stueckLaenge(s)
       const mitte = l / 2, vorher = this.kopf
       // am Bahnhof in der Mitte des Felds halten
-      // in einem Bahnhof aus mehreren Feldern nur einmal, im letzten Feld in Fahrtrichtung
-      const weiterImBahnhof = () => { const n = naechstes(b, s); return !!n && !n.gross && istBahnhof(b[n.j][n.i].gleis) }
-      // auch am Güterschuppen hält der Zug (laden), ohne Fahrgäste
-      // seit 2026-11-25 hält der Personenzug nur an Bahnhöfen, der Güterzug nur am Güterschuppen
-      const amBf = istBahnhof(b[s.j][s.i].gleis)
-      const haltHier = this.art === 'gueter' ? gueterGilt(b[s.j][s.i]) : this.art === 'mix' ? amBf || gueterGilt(b[s.j][s.i]) : amBf
-      if (!s.gross && haltHier && vorher < mitte && vorher + rest >= mitte && (!amBf || !weiterImBahnhof())) {
-        // ein Personenwagen hinter der Lok: noch so weit fahren, dass er am Perron hält, soweit das Gleis reicht (Michael, 2026-11-27: «Wenn ein Personenwagen
-        // angehängt ist, sollen die Personen dort einsteigen, entsprechend muss der Zug etwas weiter fahren, damit dieser Personenwagen beim Perron hält»)
-        const v = amBf && this.art !== 'gueter' ? Math.min(this.personenVersatz(), this.laengeVoraus(b, s, l - mitte, 3) - 0.05) : 0
-        if (v > 0.02) { this.kopf = mitte; this.nachlauf = { rest: v, feld: `${s.i},${s.j}` }; return }
-        this.kopf = mitte; this.halt = Math.max(HALT_S, this.taktWarten?.(`${s.i},${s.j}`) ?? 0); this.amBahnhof = true; this.tempo = 0; this.halte++; this.haltFeld = `${s.i},${s.j}`
-        this.wendenNachHalt = this.sackgasse(b, s)
-        // Wagen für Wagen nur, wenn das Gleis hinter dem Schuppen lang genug ist, dass jeder Wagen direkt davor halten kann; sonst (etwa am Gleisende) alles
-        // auf einmal (Michael, 2026-11-27: «Die Einzelwagen-Abfertigung soll nur stattfinden, wenn die Züge mit ihren entsprechenden Wagen direkt am Haus vorbei
-        // und direkt davor anhalten können. Sonst in einmal auf resp. abladen»)
-        const n = this.art !== 'person' && gueterGilt(b[s.j][s.i]) ? this.gueterwagen().length : 0
-        if (n && !this.wendenNachHalt && this.vorausFrei(b, s, stueckLaenge(s) - this.kopf, this.letzterGueterwagen() * (WAGEN_LAENGE + WAGEN_LUECKE))) {
-          this.kriechen = { rest: n, weg: 0, wenden: false }; this.halt = KRIECH_HALT_S
+      const hier = this.ladeArt(b[s.j][s.i])
+      // in einem Bahnhof oder einer Reihe Güterschuppen aus mehreren Feldern nur einmal, im letzten Feld in Fahrtrichtung
+      const weiterGleich = () => { const n = naechstes(b, s); return !!n && !n.gross && this.ladeArt(b[n.j][n.i]) === hier }
+      if (!s.gross && hier && vorher < mitte && vorher + rest >= mitte && !weiterGleich()) {
+        // die Felder des Halts: dieses und die gleichen davor, durch die der Zug gekommen ist
+        const felder = [`${s.i},${s.j}`]
+        for (let k = this.stuecke.length - 2; k >= 0; k--) {
+          const x = this.stuecke[k], key = `${x.i},${x.j}`
+          if (x.gross) break
+          if (felder.includes(key)) continue
+          if (this.ladeArt(b[x.j][x.i]) !== hier) break
+          felder.push(key)
         }
+        this.ladeFelder = new Set(felder); this.ladeAlle = false; this.ladePlan = null
+        // der Zug fährt so weit, dass der erste Wagen, der hier lädt, vorne am Ende des Halts steht; je Feld zwei Wagen. Stehen danach noch Wagen dahinter, fährt
+        // er je so viele Wagen vor, wie Platz haben, und hält wieder. Reicht das Gleis dafür nicht, laden alle auf einmal (wie bisher am Gleisende)
+        const wl = this.ladeWagen(hier), P = WAGEN_LAENGE + WAGEN_LUECKE
+        let v = 0
+        if (wl.length) {
+          const block = 2 * felder.length, schritte = Math.ceil((wl[wl.length - 1] - wl[0] + 1) / block) - 1
+          const soll = l - mitte + wl[0] * P, da = this.laengeVoraus(b, s, l - mitte, soll + 1) - 0.05
+          if (da >= soll - 0.02) {
+            v = soll
+            if (schritte > 0) {
+              if (this.vorausFrei(b, s, l - mitte, soll + schritte * block * P + 0.05)) this.ladePlan = { schritte, schritt: block * P }
+              else this.ladeAlle = true
+            }
+          } else { v = Math.max(0, da); this.ladeAlle = true }
+        }
+        this.kopf = mitte
+        if (v > 0.02) { this.nachlauf = { rest: v, feld: `${s.i},${s.j}` }; return }
+        this.ankommen(b, `${s.i},${s.j}`)
         return
       }
       if (vorher + rest <= l) { this.kopf += rest; rest = 0; break }
@@ -1557,13 +1592,22 @@ export class Zug {
     }
   }
 
+  /** am Halt angekommen: stehen, zählen, dann allenfalls Schritt für Schritt weiter, damit jeder Wagen am Bahnhof oder Schuppen steht */
+  private ankommen(b: Brett, feld: string) {
+    const [i, j] = feld.split(',').map(Number), a = this.ladeArt(b[j]?.[i])
+    this.halt = Math.max(HALT_S, this.taktWarten?.(feld) ?? 0); this.amBahnhof = true; this.tempo = 0; this.halte++; this.haltFeld = feld
+    this.wendenNachHalt = this.sackgasse(b, this.stuecke[this.stuecke.length - 1])
+    const p = this.ladePlan
+    this.ladePlan = null
+    if (p && this.wendenNachHalt) this.ladeAlle = true
+    else if (p) this.kriechen = { rest: p.schritte, weg: 0, wenden: false, schritt: p.schritt }
+    this.kriechHalt = a === 'p' ? HALT_S : KRIECH_HALT_S
+  }
+  /** wie lange er bei jedem weiteren Schritt hält: am Bahnhof wie an einem Halt, am Schuppen kurz */
+  private kriechHalt = KRIECH_HALT_S
+
   /** im Nachlauf nach der Mitte eines Bahnhofs: wie weit noch und welcher Bahnhof */
   nachlauf: { rest: number; feld: string } | null = null
-  /** wie weit die Mitte des ersten Fahrzeugs mit Fahrgästen hinter der Spitze liegt; 0, wenn die Lok selbst vorne Fahrgäste hat oder keines */
-  private personenVersatz(): number {
-    const k = this.fz.findIndex((v) => v.t !== 'lok' && !(v.typ && v.typ !== 'person'))
-    return k > 0 ? k * (WAGEN_LAENGE + WAGEN_LUECKE) + WAGEN_LAENGE / 2 : 0
-  }
   /** wie viel Gleis hinter der Stelle folgt (im Stück s noch rest), höchstens bis max */
   private laengeVoraus(b: Brett, s: Stueck, rest: number, max: number): number {
     let x = s
@@ -1576,8 +1620,6 @@ export class Zug {
     for (let k = 0; k < 40 && rest < d; k++) { const n = naechstes(b, x); if (!n) return false; rest += stueckLaenge(n); x = n }
     return rest >= d
   }
-  /** die Stelle des hintersten Güterwagens, von der Spitze an gezählt */
-  private letzterGueterwagen(): number { let m = 0; this.fz.forEach((v, k) => { if (v.t === 'wagen' && v.typ !== 'person') m = k }); return m }
   /** ein Stück vorwärts ohne Halte (Schritt am Güterschuppen); false am Gleisende, vor Rot oder einem anderen Zug */
   private vorwaerts(b: Brett, d: number, frei?: (felder: Set<string>) => boolean): boolean {
     let rest = d
@@ -1611,10 +1653,11 @@ export class Zug {
   /** ob der Zug an diesem Stück hält (wie in schritt): Personenzug am Bahnhof, Güterzug am Güterschuppen, im Bahnhof aus mehreren Feldern im letzten */
   private haltAuf(b: Brett, s: Stueck): boolean {
     if (s.gross) return false
-    const f = b[s.j][s.i], bf = istBahnhof(f.gleis)
-    if (!(this.art === 'gueter' ? gueterGilt(f) : this.art === 'mix' ? bf || gueterGilt(f) : bf)) return false
-    if (bf) { const n = naechstes(b, s); if (n && !n.gross && istBahnhof(b[n.j][n.i].gleis)) return false }
-    return true
+    const f = b[s.j][s.i]
+    const a = this.ladeArt(f)
+    if (!a) return false
+    const n = naechstes(b, s)
+    return !(n && !n.gross && this.ladeArt(b[n.j][n.i]) === a)
   }
   /** wie weit bis zur nächsten Stelle, an der der Zug stehen bleibt; Infinity, wenn keine in Sicht */
   private bisHalt(b: Brett): number {
