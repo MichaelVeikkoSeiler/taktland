@@ -377,7 +377,8 @@ export function Duell(_: { index: BahnhofIndex | null }) {
             {runde.eintraege.length > 2 ? k.frage_mehrere : k.frage}
           </p>
 
-          <ul className="mt-4 space-y-2">
+          {/* die Duellierenden nebeneinander (Michael, 2026-12-01: «Beim Duell-Spiel sollen die beiden Duellierenden nebeneinander stehen») */}
+          <ul className={`mt-4 grid gap-2 ${runde.eintraege.length === 2 ? 'grid-cols-2' : runde.eintraege.length === 3 ? 'grid-cols-2 md:grid-cols-3' : 'grid-cols-2 md:grid-cols-4'}`}>
             {runde.eintraege.map((b, i) => {
               const istRichtig = i === runde.richtig
               const rahmen = !aufgeloest
@@ -391,11 +392,11 @@ export function Duell(_: { index: BahnhofIndex | null }) {
                 <li key={b.schluessel}>
                   <button
                     type="button" onClick={() => waehlen(i)} disabled={aufgeloest}
-                    className={`flex w-full items-center justify-between gap-3 rounded-lg border px-4 py-4
+                    className={`flex size-full min-h-24 flex-col justify-between gap-2 rounded-lg border px-4 py-4
                                 text-left transition ${rahmen}`}
                   >
                     <span className="min-w-0">
-                      <span className="block truncate font-medium">{b.name}</span>
+                      <span className="block font-medium [overflow-wrap:anywhere]">{b.name}</span>
                       {b.unterzeile && (
                         <span className="block text-sm text-sbb-metal dark:text-sbb-storm">
                           {b.unterzeile}
@@ -403,8 +404,8 @@ export function Duell(_: { index: BahnhofIndex | null }) {
                       )}
                     </span>
                     {aufgeloest && (
-                      <span className="shrink-0 text-right tabular-nums">
-                        <span className="block font-bold">{zahl(wertVon(b, k), k)}</span>
+                      <span className="tabular-nums">
+                        <span className="block text-lg font-bold">{zahl(wertVon(b, k), k)}</span>
                       </span>
                     )}
                   </button>
@@ -455,13 +456,15 @@ export function Duell(_: { index: BahnhofIndex | null }) {
                 </p>
               </div>
 
-              <button
-                type="button" onClick={() => naechste(serie)}
-                className="mt-4 w-full rounded-lg bg-sbb-red px-4 py-3 font-bold text-white
-                           hover:bg-sbb-red125"
-              >
-                Nächste Frage
-              </button>
+              {/* unten rechts (Michael, 2026-12-01: «Der Button «Nächste Frage» dann unten rechts») */}
+              <div className="mt-4 flex justify-end">
+                <button
+                  type="button" onClick={() => naechste(serie)}
+                  className="rounded-lg bg-sbb-red px-6 py-3 font-bold text-white hover:bg-sbb-red125"
+                >
+                  Nächste Frage
+                </button>
+              </div>
             </>
           )}
         </>
