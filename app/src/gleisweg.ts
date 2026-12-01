@@ -25,7 +25,9 @@ const GLEIS_SCHRITT_M = 10, GLEIS_NEBEN_M = 25, GLEIS_LUECKE_M = 1500, GLEIS_EIN
 /** links fahren (Michael, 2026-11-07: «dass ein Zug, wenn zwei Gleise vorhanden sind, stets auf der linken Seite fährt»): liegt links neben einer
  *  Achse eine zweite gleich hohe im Abstand eines Nachbargleises (GLEIS_NACHBAR_M), kostet die rechte je Schritt so viel wie GLEIS_RECHTS_KOSTEN m
  *  Abstand zum Weg; welches Gleis ein Zug wirklich nimmt, steht in keiner Quelle, in der Schweiz fahren die Züge in der Regel links */
-const GLEIS_RECHTS_KOSTEN = 4, GLEIS_NACHBAR_M: [number, number] = [3, 6.5]
+// bis 9 m statt 6,5 m (Michael, 2026-12-01, Gümmenen: «Eigentlich fahren wir hier auch links»: im Bahnhof liegen die beiden Gleise laut swissTLM3D
+// 7,7 m auseinander, die Regel griff dort nicht; gewählt)
+const GLEIS_RECHTS_KOSTEN = 4, GLEIS_NACHBAR_M: [number, number] = [3, 9]
 /** z: Höhe, d: Abstand der Achse quer zum Weg (positiv nach links, q = (-tn, te)), je GLEIS_SCHRITT_M ab m0, NaN ohne Achse;
  *  tunnel: 1, wo die Achse laut swissTLM3D in einem Tunnel liegt */
 export interface GleisHoehen { m0: number; z: Float32Array; d: Float32Array; tunnel: Uint8Array }
