@@ -5,6 +5,7 @@ import {
   type Brett, brettAusCode, brettCode, bretterLesen, bretterMerken, type GespeichertesBrett, neueId, type Gleis, bahnhofGruppen, bahnhofNamen, bahnhofTitel, type Dreh, type Feld, type GleisArt, groesseAendern, type Grund, leer,
   anfangZumGriff, grossAnfang, grosseEntfernen, grosseKurve, grosseLegen, grossGeometrie, ampelGilt, istBahnhof, istWeiche, kanteVon, stellungen, linieLegen, bauGleis, type Bauart, type Objektart, feldOhneStrom, endenWeg, strassenNachbarn, strasseVerbinden, DXY, offeneEnden, strasseMoeglich, spalten, type Stueck, stueckLaenge, stueckPunkt, tunnelWeiter, tunnelWeiterAnKante, verschieben, type WagenLage, WAGEN_LAENGE, wege, wegPunkte, zeilen, Zug, zufallsBeispiel,
   WAGEN, WAGEN_MIN, WAGEN_MAX, bauGilt, gueterGilt, zugStartGilt, ohneStrasse, strasseGerade, ueberWasser, wagenGilt, knotenGruppen, HALT_S, brettRand, MIN_SEITE, MAX_BREITE, MAX_HOEHE,
+  fahrCheck, versucheLesen, versuchBrauchen, VERSUCHE, VERSUCH_PAUSE_MS,
 } from '../gleisbau'
 import { Zurueck } from './Zurueck'
 import { Klappe } from './Klappe'
@@ -593,17 +594,25 @@ function OhneStromBild({ brett }: { brett: Brett }) {
 
 /**
  * die Fahrleitung (Michael, 2026-11-25: «Elektrifizierte Gleise mit einer Oberleitung und die anderen ohne Oberleitung»): über jedem Gleis mit Strom ein
- * dünner Fahrdraht über der Mitte, im Tunnel und ohne Strom nichts; über den Zügen gezeichnet. Seit 2026-11-25 ohne Masten (Michael: «Die elektrifizierten
- * Trassen brauchen keine Strommasten. Die Mittellinie reicht, damit man erkennt, dass dort Strom fließt»). Masse und Farbe gewählt
+ * dünner Fahrdraht über der Mitte, im Tunnel und ohne Strom nichts; über den Zügen gezeichnet. Seit 2026-12-01 wieder Masten, nah am Schotter und je Feld
+ * einer (Michael: «Bitte bei elektrifizierten Gleisen die Masten wieder integrieren. Aber diesmal fast beim Schotter und pro Kachel 1 Masten»): in der Mitte
+ * des ersten Wegs, an Kurven aussen, an Geraden auf der Seite ohne Nachbargleis (mit Gleisen auf beiden Seiten keiner), auf grossen Kurven je Feld einer
+ * aussen, an Bahnhöfen und Überführungen keiner, nicht im Wasser. Masse und Farben gewählt
  */
-const DRAHT = '#2f2f2f'
+const DRAHT = '#2f2f2f', MAST = '#5a5a5a', MAST_AB = 0.19, SCHOTTER_RAND = '#a8a195'
 function OberleitungBild({ brett }: { brett: Brett }) {
-  const draht: string[] = []
+  const draht: string[] = [], mast: string[] = [], arm: string[] = []
   const mitStrom = (x: number, y: number) => !feldOhneStrom(brett, Math.floor(x), Math.floor(y)) && !imTunnel(brett, x, y)
   const linie = (pts: Array<{ x: number; y: number }>) => {
     let d = ''
     pts.forEach((q, k) => { const an = mitStrom(q.x, q.y); d += an ? `${d && k && mitStrom(pts[k - 1].x, pts[k - 1].y) ? 'L' : 'M'}${q.x.toFixed(3)},${q.y.toFixed(3)} ` : '' })
     if (d) draht.push(d)
+  }
+  const mastSetzen = (q: { x: number; y: number }, nx: number, ny: number) => {
+    const mx = q.x + nx * MAST_AB, my = q.y + ny * MAST_AB, unter = brett[Math.floor(my)]?.[Math.floor(mx)]
+    if (!mitStrom(q.x, q.y) || !unter || (unter.grund === 'wasser' && !unter.gleis)) return
+    mast.push(`M${(mx - 0.022).toFixed(3)},${(my - 0.022).toFixed(3)} h0.044 v0.044 h-0.044 Z`)
+    arm.push(`M${mx.toFixed(3)},${my.toFixed(3)} L${q.x.toFixed(3)},${q.y.toFixed(3)}`)
   }
   for (let j = 0; j < zeilen(brett); j++) for (let i = 0; i < spalten(brett); i++) {
     const f = brett[j][i], g = f.gleis
@@ -611,13 +620,35 @@ function OberleitungBild({ brett }: { brett: Brett }) {
     if (grosseKurve(g)) {
       const G = grossGeometrie(i, j, g), n = grosseKurve(g)
       linie(Array.from({ length: 12 * n + 1 }, (_, k) => { const a = G.a0 + (G.da * k) / (12 * n); return { x: G.cx + G.r * Math.cos(a), y: G.cy + G.r * Math.sin(a) } }))
+      for (let k = 0; k < n; k++) { const a = G.a0 + (G.da * (k + 0.5)) / n; mastSetzen({ x: G.cx + G.r * Math.cos(a), y: G.cy + G.r * Math.sin(a) }, Math.cos(a), Math.sin(a)) }
       continue
     }
     // über der Drehscheibe kein Fahrdraht (die Bühne dreht)
-    if (g.art !== 'drehscheibe') for (const [a, c] of wege(g)) linie(wegPunkte({ i, j, ein: a, aus: c } as Stueck, 10))
+    if (g.art === 'drehscheibe') continue
+    wege(g).forEach(([a, c], k) => {
+      const pts = wegPunkte({ i, j, ein: a, aus: c } as Stueck, 10)
+      linie(pts)
+      if (k || istBahnhof(g) || g.art === 'ueberfuehrung' || f.bau || f.strasse) return
+      // ein Mast in der Mitte des ersten Wegs: an Kurven aussen, sonst auf der Seite ohne Nachbargleis
+      const q = pts[5], v = pts[6], u = pts[4], l = Math.hypot(v.x - u.x, v.y - u.y) || 1
+      let nx = -(v.y - u.y) / l, ny = (v.x - u.x) / l
+      if (c >= 0 && (a + c) % 2 === 1) { if ((q.x + nx * 0.3 - i - 0.5) ** 2 + (q.y + ny * 0.3 - j - 0.5) ** 2 > (q.x - nx * 0.3 - i - 0.5) ** 2 + (q.y - ny * 0.3 - j - 0.5) ** 2) { nx = -nx; ny = -ny } }
+      else {
+        const nb = (sx: number) => brett[j + Math.round(ny * sx)]?.[i + Math.round(nx * sx)]?.gleis
+        if (nb(1) && !nb(-1)) { nx = -nx; ny = -ny } else if (nb(1) && nb(-1)) return
+      }
+      mastSetzen(q, nx, ny)
+    })
   }
   if (!draht.length) return null
-  return <path d={draht.join(' ')} stroke={DRAHT} strokeWidth={0.012} fill="none" opacity={0.75} pointerEvents="none" />
+  return (
+    <g pointerEvents="none">
+      <path d={arm.join(' ')} stroke={MAST} strokeWidth={0.012} fill="none" />
+      <path d={mast.join(' ')} fill="#000000" transform="translate(0.008 0.01)" opacity={0.22} />
+      <path d={mast.join(' ')} fill={MAST} />
+      <path d={draht.join(' ')} stroke={DRAHT} strokeWidth={0.012} fill="none" opacity={0.75} />
+    </g>
+  )
 }
 
 /** ein Wagen auf dem unteren Gleis einer Überführung, nahe der Mitte: blass wie im Tunnel */
@@ -745,7 +776,8 @@ function GleisBild({ f, i, j, name, weiter = [false, false, false, false], wasse
       {g.art === 'bahnhof' && <image href={bild('gb_bau_perron_gerade_01')} x={i} y={j} width={1} height={1} preserveAspectRatio="none" transform={`rotate(${g.dreh * 90} ${cx} ${cy})`} />}
       {g.art !== 'drehscheibe' && punkte.map(({ p, aktiv }, k) => (
         <g key={k} opacity={aktiv ? 1 : 0.45}>
-          <path d={linie(p)} fill="none" stroke={ueberWasser(f) ? 'none' : F.schotter} strokeWidth={0.3} />
+          {!ueberWasser(f) && <path d={linie(p)} fill="none" stroke={SCHOTTER_RAND} strokeWidth={0.3} />}
+          {!ueberWasser(f) && <path d={linie(p)} fill="none" stroke="url(#gb-schotter)" strokeWidth={0.27} />}
           <path d={linie(p)} fill="none" stroke={F.schwelle} strokeWidth={0.22} {...schwellen(p)} />
           <path d={linie(versetzt(p, 0.065))} fill="none" stroke={F.schiene} strokeWidth={0.028} />
           <path d={linie(versetzt(p, -0.065))} fill="none" stroke={F.schiene} strokeWidth={0.028} />
@@ -893,7 +925,8 @@ function BogenBild({ i, j, g, wasser, brett }: { i: number; j: number; g: Gleis;
           <path d={linie(versetzt(t.p, -0.2))} fill="none" stroke={F.gelaender} strokeWidth={0.025} />
         </g>
       ))}
-      {stuecke.filter((t) => !t.nass).map((t, k) => <path key={`s${k}`} d={linie(t.p)} fill="none" stroke={F.schotter} strokeWidth={0.3} />)}
+      {stuecke.filter((t) => !t.nass).map((t, k) => <g key={`s${k}`}><path d={linie(t.p)} fill="none" stroke={SCHOTTER_RAND} strokeWidth={0.3} />
+        <path d={linie(t.p)} fill="none" stroke="url(#gb-schotter)" strokeWidth={0.27} /></g>)}
       <path d={linie(p)} fill="none" stroke={F.schwelle} strokeWidth={0.22} {...schwellen(p)} />
       <path d={linie(versetzt(p, 0.065))} fill="none" stroke={F.schiene} strokeWidth={0.028} />
       <path d={linie(versetzt(p, -0.065))} fill="none" stroke={F.schiene} strokeWidth={0.028} />
@@ -2503,7 +2536,33 @@ export function Gleisbau() {
     if (auftrag) setBetrieb((b) => { const m = { ...(b.zuege[auftrag.id] ?? {}) }; delete m[`${i},${j}`]; return { ...b, zuege: { ...b.zuege, [auftrag.id]: m } } })
     const { zugStart: _, zusammen: _z, ...o } = brett[j][i]; neu(i, j, o)
   }
+  // Checkliste vor der Fahrt und drei Versuche (fahrCheck, versucheLesen in gleisbau.ts)
+  const [checkOffen, setCheckOffen] = useState(false)
+  const [, setTick] = useState(0)
+  useEffect(() => {
+    if (!checkOffen) return
+    const t = window.setInterval(() => setTick((x) => x + 1), 1000)
+    return () => window.clearInterval(t)
+  }, [checkOffen])
+  function zugIstGesetzt() {
+    const starts = brett.flatMap((zz, j) => zz.flatMap((f, i) => (f.zugStart && zugStartGilt(f) ? [`${i},${j}`] : [])))
+    if (!auftrag) return starts.length > 0
+    const zs = betrieb.zuege[auftrag.id] ?? {}
+    return starts.some((k) => zs[k])
+  }
   function fahren() {
+    if (faehrt) { fahrenJetzt(); return }
+    if (uhrBelegt) { setMeldung('Zuerst entscheiden: oben links Platz für die Uhr machen oder den Takt ausschalten.'); return }
+    knopfTon(true)
+    setCheckOffen(true)
+  }
+  function checkFahren() {
+    if (fahrCheck(brett, zugIstGesetzt()).some((x) => !x.ok) || versucheLesen().length >= VERSUCHE) return
+    versuchBrauchen()
+    setCheckOffen(false)
+    fahrenJetzt()
+  }
+  function fahrenJetzt() {
     if (faehrt) { setFaehrt(false); setWagen([]); zuege.current = []; busse.current = []; setBusLagen([]); fgRef.current = null; setFahrgaeste(null); wagenZurueck(); return }
     if (uhrBelegt) { setMeldung('Zuerst entscheiden: oben links Platz für die Uhr machen oder den Takt ausschalten.'); return }
     // gesetzte Züge (Werkzeuge «Personenzug» und «Güterzug») fahren genau so; sonst wie bisher Personenzüge nach «Anzahl Züge»
@@ -2975,6 +3034,41 @@ export function Gleisbau() {
                 : <span className="hidden sm:inline">{faehrt ? 'Anhalten' : 'Fahren'}</span>}
             </button>
           </div>
+          {checkOffen && (() => {
+            const liste = fahrCheck(brett, zugIstGesetzt()), alleOk = liste.every((x) => x.ok)
+            const v = versucheLesen(), uebrig = VERSUCHE - v.length
+            const warten = uebrig <= 0 ? Math.max(0, v[VERSUCHE - 1] + VERSUCH_PAUSE_MS - Date.now()) : 0
+            const mmss = `${Math.floor(warten / 60000)}:${String(Math.floor((warten % 60000) / 1000)).padStart(2, '0')}`
+            return (
+              <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/40 p-3 sm:items-center" onClick={() => setCheckOffen(false)}>
+                <div role="dialog" aria-label="Checkliste vor der Fahrt" onClick={(e) => e.stopPropagation()}
+                     className="w-full max-w-sm rounded-lg bg-white p-4 shadow-lg dark:bg-sbb-charcoal">
+                  <h2 className="text-lg font-bold">Checkliste vor der Fahrt</h2>
+                  {liste.length === 0
+                    ? <p className="mt-2 text-sm">Kein Gleis, es fahren nur die Busse.</p>
+                    : (
+                      <ul className="mt-3 space-y-2">
+                        {liste.map((x) => (
+                          <li key={x.text} className="flex gap-2">
+                            <span aria-hidden="true" className={`mt-0.5 flex size-5 flex-none items-center justify-center rounded-full text-xs font-bold text-white ${x.ok ? 'bg-[#2e7d32]' : 'bg-sbb-red'}`}>{x.ok ? '✓' : '✗'}</span>
+                            <span><span className="font-medium">{x.text}</span><span className="sr-only">{x.ok ? ': erfüllt' : ': fehlt'}</span>
+                              {!x.ok && <span className="block text-sm text-sbb-metal dark:text-sbb-silver">{x.hilfe}</span>}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  <p className="mt-4 text-sm">
+                    {uebrig > 0 ? `Noch ${uebrig} von ${VERSUCHE} Versuchen.` : `Alle ${VERSUCHE} Versuche gebraucht. Neue Versuche in ${mmss}.`}
+                  </p>
+                  <div className="mt-4 flex justify-end gap-2">
+                    <button type="button" onClick={() => setCheckOffen(false)} className="rounded-lg border border-sbb-cloud px-4 py-2.5 font-medium dark:border-sbb-iron">Weiterbauen</button>
+                    <button type="button" onClick={checkFahren} disabled={!alleOk || uebrig <= 0}
+                            className="rounded-lg bg-sbb-red px-5 py-2.5 font-bold text-white hover:bg-sbb-red125 disabled:opacity-40">Fahren</button>
+                  </div>
+                </div>
+              </div>
+            )
+          })()}
           <div className={`flex-none border-t border-sbb-cloud bg-white dark:border-sbb-iron dark:bg-sbb-charcoal ${gross ? 'hidden' : ''}`}
                style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 6px)', paddingLeft: 'env(safe-area-inset-left)', paddingRight: 'env(safe-area-inset-right)' }}>
             {faehrt ? (

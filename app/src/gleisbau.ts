@@ -1681,3 +1681,77 @@ export class Zug {
     })
   }
 }
+
+/**
+ * Wie viele zusammenhängende Gleisnetze auf dem Brett liegen: Felder mit Gleis, verbunden, wo ein Weg über die Kante ins Nachbarfeld weiterführt
+ * (grosse Kurven als ein Stück mit ihrem Anfangsfeld)
+ */
+export function netzZahl(b: Brett): number {
+  const kopf = (i: number, j: number) => { const t = b[j][i].teil; return t ? `${t[0]},${t[1]}` : `${i},${j}` }
+  const nachbarn = new Map<string, Set<string>>()
+  const add = (a: string, c: string) => { if (!nachbarn.has(a)) nachbarn.set(a, new Set()); if (!nachbarn.has(c)) nachbarn.set(c, new Set()); nachbarn.get(a)!.add(c); nachbarn.get(c)!.add(a) }
+  const verbinden = (i: number, j: number, p: number, von: string) => {
+    const k = kanteVon(p), u = i + DX[k], v = j + DY[k]
+    if (u < 0 || v < 0 || u >= spalten(b) || v >= zeilen(b)) return
+    const ein = gegenueber(p), n = b[v][u]
+    const ok = n.teil || grosseKurve(n.gleis) ? ein < 4 && grossStueck(b, n, u, v, ein) !== null : ausgang(n.gleis, ein) !== null
+    if (ok) add(von, kopf(u, v))
+  }
+  for (let j = 0; j < zeilen(b); j++) for (let i = 0; i < spalten(b); i++) {
+    const f = b[j][i], g = f.gleis
+    if (!g || f.teil) continue
+    const ich = `${i},${j}`
+    if (!nachbarn.has(ich)) nachbarn.set(ich, new Set())
+    if (grosseKurve(g)) { const G = grossGeometrie(i, j, g); verbinden(G.anfang.i, G.anfang.j, G.anfang.kante, ich); verbinden(G.ende.i, G.ende.j, G.ende.kante, ich); continue }
+    for (const p of new Set(wege(g).flat())) if (p >= 0) verbinden(i, j, p, ich)
+  }
+  const gesehen = new Set<string>()
+  let n = 0
+  for (const s of nachbarn.keys()) {
+    if (gesehen.has(s)) continue
+    n++
+    const offen = [s]; gesehen.add(s)
+    while (offen.length) for (const x of nachbarn.get(offen.pop()!)!) if (!gesehen.has(x)) { gesehen.add(x); offen.push(x) }
+  }
+  return n
+}
+
+/**
+ * Checkliste vor der Fahrt (Michael, 2026-12-01: «Beim Gleisbau muss es vor dem Testen, also Fahren, wie eine kleine Checkliste geben. Gleis Layout Check, das
+ * heißt, dass alles verbunden ist. Zug aufgesetzt. Vielleicht kommt dir sonst noch was in den Sinn, das vollständig sein muss. Erst dann kann man fahren»):
+ * Gleis gelegt, keine offenen Enden, ein einziges Netz, ein Zug aufgesetzt, für Personenzüge ein Bahnhof, für Güterzüge zwei Güterschuppen. Ohne jedes Gleis,
+ * aber mit Strassen, fahren nur Busse, dann gilt die Liste nicht (leer)
+ */
+export interface Pruefpunkt { text: string; ok: boolean; hilfe: string }
+export function fahrCheck(b: Brett, zugGesetzt: boolean): Pruefpunkt[] {
+  const gleise = b.some((z) => z.some((f) => f.gleis))
+  if (!gleise && b.some((z) => z.some((f) => f.strasse))) return []
+  const starts = b.flatMap((z) => z.filter((f) => f.zugStart && zugStartGilt(f)))
+  const offen = gleise ? offeneEnden(b).length : 0, netze = gleise ? netzZahl(b) : 0
+  const bahnhoefe = b.some((z) => z.some((f) => istBahnhof(f.gleis)))
+  const schuppen = b.reduce((n, z) => n + z.filter((f) => gueterGilt(f)).length, 0)
+  const l: Pruefpunkt[] = [
+    { text: 'Gleis gelegt', ok: gleise, hilfe: 'Leg zuerst ein Gleis.' },
+    { text: 'Keine offenen Gleisenden', ok: gleise && offen === 0, hilfe: offen === 1 ? 'Ein Gleis endet offen (roter Punkt). Schliess es an oder setz einen Prellbock.' : `${offen} Gleise enden offen (rote Punkte). Schliess sie an oder setz Prellböcke.` },
+    { text: 'Alles zu einem Netz verbunden', ok: netze === 1, hilfe: `Es liegen ${netze} Gleisnetze auf dem Brett, die nicht miteinander verbunden sind.` },
+    { text: 'Zug aufgesetzt', ok: zugGesetzt, hilfe: 'Setz unter «Züge» einen Zug aufs Gleis.' },
+  ]
+  if (starts.some((f) => f.zugStart === 'p')) l.push({ text: 'Bahnhof für den Personenzug', ok: bahnhoefe, hilfe: 'Der Personenzug braucht mindestens einen Bahnhof.' })
+  if (starts.some((f) => f.zugStart === 'g')) l.push({ text: 'Zwei Güterschuppen für den Güterzug', ok: schuppen >= 2, hilfe: 'Der Güterzug braucht zwei Güterschuppen (unter Bauwerke «Güter»).' })
+  return l
+}
+
+/** drei Fahrten, dann fünf Minuten Pause (Michael, 2026-12-01: «Man hat 3 Versuche. Dann muss man 5 Minuten warten, bevor man wieder 3 Versuche hat»); auf dem Gerät gemerkt */
+export const VERSUCHE = 3, VERSUCH_PAUSE_MS = 5 * 60 * 1000
+const VERSUCHE_SCHLUESSEL = 'taktland-gleisbau-versuche'
+export function versucheLesen(jetzt = Date.now()): number[] {
+  let l: number[] = []
+  try { const x = JSON.parse(localStorage.getItem(VERSUCHE_SCHLUESSEL) ?? '[]'); if (Array.isArray(x)) l = x.filter((t) => typeof t === 'number') } catch { /* ohne Speicher von vorn */ }
+  // nach der Pause wieder drei
+  if (l.length >= VERSUCHE && jetzt - l[VERSUCHE - 1] >= VERSUCH_PAUSE_MS) l = []
+  return l.slice(0, VERSUCHE)
+}
+export function versuchBrauchen(jetzt = Date.now()) {
+  const l = [...versucheLesen(jetzt), jetzt]
+  try { localStorage.setItem(VERSUCHE_SCHLUESSEL, JSON.stringify(l)) } catch { /* gilt bis zum Neuladen nicht */ }
+}

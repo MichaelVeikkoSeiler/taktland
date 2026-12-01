@@ -24,6 +24,27 @@ export function zufall(i: number, j: number, k: number) {
 const KACHEL_H = 0.935
 
 /** die Texturen als Muster über das ganze Brett, je Bild zwei Felder breit; ausserhalb von display:none, sonst zeichnet Chrome sie nicht */
+/**
+ * Schotter mit Körnung (Michael, 2026-12-01: «Schotter zudem etwas strukturiert»): auf dem Grundton viele kleine Steine in drei Tönen nach festem
+ * Zufall, als Muster von 0,5 Feldern, damit das Bild der Gleise gleich bleibt; Grösse, Dichte und Farben gewählt
+ */
+const SCHOTTER_STEINE = (() => {
+  let z = 12345
+  const r = () => { z = (z * 16807) % 2147483647; return z / 2147483647 }
+  const toene = ['#a59d91', '#d4cec4', '#8f887e', '#bdb5a8']
+  return Array.from({ length: 140 }, () => ({ x: r() * 0.5, y: r() * 0.5, rx: 0.006 + r() * 0.008, ry: 0.005 + r() * 0.006, w: r() * 180, f: toene[Math.floor(r() * toene.length)] }))
+})()
+function SchotterMuster() {
+  return (
+    <pattern id="gb-schotter" patternUnits="userSpaceOnUse" width={0.5} height={0.5}>
+      <rect width={0.5} height={0.5} fill="#c2bbb0" />
+      {SCHOTTER_STEINE.map((s, k) => [-0.5, 0, 0.5].flatMap((dx) => [-0.5, 0, 0.5].map((dy) => (
+        <ellipse key={`${k},${dx},${dy}`} cx={s.x + dx} cy={s.y + dy} rx={s.rx} ry={s.ry} fill={s.f} transform={`rotate(${s.w} ${s.x + dx} ${s.y + dy})`} />
+      ))).filter((_, n) => { const dx = [-0.5, 0, 0.5][Math.floor(n / 3)], dy = [-0.5, 0, 0.5][n % 3]; const x = s.x + dx, y = s.y + dy; return x > -0.02 && x < 0.52 && y > -0.02 && y < 0.52 }))}
+    </pattern>
+  )
+}
+
 export function MusterDefs() {
   const muster = (id: string, name: string) => (
     <pattern key={id} id={id} patternUnits="userSpaceOnUse" width={2} height={2}>
@@ -39,6 +60,7 @@ export function MusterDefs() {
         {muster('gb-reben', 'gb_textur_rebberg_01')}
         {muster('gb-schnee', 'gb_textur_schnee_01')}
         {muster('gb-acker', 'gb_textur_acker_01')}
+        <SchotterMuster />
       </defs>
     </svg>
   )
