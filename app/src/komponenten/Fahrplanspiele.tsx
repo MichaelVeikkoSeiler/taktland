@@ -155,9 +155,15 @@ function PuzzleWahl({ runde, name, gewaehlt, setGewaehlt, gewertet, knopf }: {
   }
   const KARTE = 'flex min-h-12 touch-none select-none items-center rounded-lg px-3 font-medium'
   // breiter Pfeil zwischen den Feldern (Michael, 2026-11-29: «Pfeile wesentlich breiter»; Masse gewählt)
+  // am Desktop (ab xl) läuft die Kette waagrecht über die ganze Breite, zwischen den Feldern ein einfaches Dreieck (Michael, 2026-12-01: «Auf dem
+  // Desktop soll das Spiel horizontal laufen und die Pfeile durch einfache Dreiecke ersetzen. Das Spiel soll über die ganze Breite abgebildet werden»)
   const pfeil = (
-    <svg viewBox="0 0 64 14" className="mx-auto block h-5 w-16 text-sbb-metal dark:text-sbb-storm" aria-hidden="true" fill="none" stroke="currentColor"
-         strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M4 3l28 8 28-8" /></svg>
+    <>
+      <svg viewBox="0 0 64 14" className="mx-auto block h-5 w-16 text-sbb-metal xl:hidden dark:text-sbb-storm" aria-hidden="true" fill="none" stroke="currentColor"
+           strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M4 3l28 8 28-8" /></svg>
+      <svg viewBox="0 0 10 12" className="hidden h-4 w-3.5 shrink-0 text-sbb-metal xl:block dark:text-sbb-storm" aria-hidden="true" fill="currentColor">
+        <path d="M0 0L10 6L0 12Z" /></svg>
+    </>
   )
   return (
     <>
@@ -171,23 +177,23 @@ function PuzzleWahl({ runde, name, gewaehlt, setGewaehlt, gewertet, knopf }: {
           ))}
         </div>
       )}
-      <div className="mt-3 max-w-md">
-        <div className={`${KARTE} bg-[#ebebeb] font-bold dark:bg-sbb-iron`}>{name(runde.f.h[0][0])}</div>
+      <div className="mt-3 max-w-md xl:flex xl:max-w-none xl:items-center xl:gap-2">
+        <div className={`${KARTE} bg-[#ebebeb] font-bold xl:min-w-0 xl:flex-1 dark:bg-sbb-iron`}>{name(runde.f.h[0][0])}</div>
         {felder.map((i, k) => {
           const richtig = gewertet && i >= 0 && runde.richtig[k] === i
           return (
-            <div key={k}>
+            <div key={k} className="xl:flex xl:min-w-0 xl:flex-[1.3] xl:items-center xl:gap-2">
               {pfeil}
               {i >= 0 ? (
                 <button type="button" data-puzzlefeld={k} disabled={gewertet} onPointerDown={greifen(i, k)} onPointerMove={bewegen} onPointerUp={loslassen}
                         onPointerCancel={() => { setZug(null); setUeber(null) }}
-                        className={`${KARTE} w-full gap-3 text-left text-white ${gewertet ? (richtig ? 'bg-[#2e7d32]' : 'bg-sbb-red') : 'cursor-grab bg-sbb-anthracite'}
+                        className={`${KARTE} w-full gap-3 text-left text-white xl:min-w-0 xl:flex-1 ${gewertet ? (richtig ? 'bg-[#2e7d32]' : 'bg-sbb-red') : 'cursor-grab bg-sbb-anthracite'}
                                     ${ueber === k ? 'ring-2 ring-sbb-red ring-offset-2' : ''} ${zug?.i === i && zug.los ? 'opacity-30' : ''}`}>
                   <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-full border border-current text-sm font-bold">{k + 1}</span>
                   {name(runde.f.h[i][0])}
                 </button>
               ) : (
-                <div data-puzzlefeld={k} className={`${KARTE} gap-3 border-2 border-dashed ${ueber === k ? 'border-sbb-red bg-sbb-red/10' : 'border-sbb-cloud dark:border-sbb-iron'} ${LEISE}`}>
+                <div data-puzzlefeld={k} className={`${KARTE} gap-3 border-2 border-dashed xl:min-w-0 xl:flex-1 ${ueber === k ? 'border-sbb-red bg-sbb-red/10' : 'border-sbb-cloud dark:border-sbb-iron'} ${LEISE}`}>
                   <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-full border border-current text-sm font-bold">{k + 1}</span>
                   Halt hierher ziehen
                 </div>
@@ -196,7 +202,7 @@ function PuzzleWahl({ runde, name, gewaehlt, setGewaehlt, gewertet, knopf }: {
           )
         })}
         {pfeil}
-        <div className={`${KARTE} bg-[#ebebeb] font-bold dark:bg-sbb-iron`}>{name(runde.f.h[runde.f.h.length - 1][0])}</div>
+        <div className={`${KARTE} bg-[#ebebeb] font-bold xl:min-w-0 xl:flex-1 dark:bg-sbb-iron`}>{name(runde.f.h[runde.f.h.length - 1][0])}</div>
       </div>
       {knopf}
       {!gewertet && <p className={`mt-2 ${LEISE}`}>Ziehe die Halte in die Felder oder tippe sie an. Ein Tipp auf ein Feld nimmt den Halt zurück.</p>}
@@ -736,6 +742,12 @@ export function Fahrzeit({ index }: { index: BahnhofIndex | null }) {
     setRunde(r); setTipp(0); setHinweise(0)
     if (r) setLinien(new Set([...schon, `${r.f.g}|${r.f.l}`]))
   }
+  // ohne Knopf «Spielen»: sobald Fahrplan und Bahnhöfe da sind, gleich die erste Runde mit dem Zifferblatt (Michael, 2026-12-01: «Und beim Spiel
+  // «Reisedauer» soll nicht zuerst ein Button «Spielen» kommen, es soll direkt zur kurzen Anleitung … kommen und das Zifferblatt erscheinen»)
+  useEffect(() => {
+    if (vorrat && index && nr < 0) { setNr(0); setPunkte([]); setNeu(false); ziehen(new Set()) }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [vorrat, index, nr])
   const gewertet = punkte.length > nr && nr >= 0
   const summe = punkte.reduce((a, b) => a + b, 0)
 
@@ -745,10 +757,6 @@ export function Fahrzeit({ index }: { index: BahnhofIndex | null }) {
             text="Wie viele Minuten braucht der Zug laut Fahrplan von der Abfahrt im einen Bahnhof bis zur Ankunft im anderen? Dreh den Zeiger auf dem Zifferblatt. Fünf Runden, je bis 100 Punkte." />
       {fehler && <div className="mt-4"><Ladefehler was="Der Fahrplan für das Spiel konnte nicht geladen werden." fehler={fehler} /></div>}
       {!fehler && !vorrat && <p className={`mt-4 ${LEISE}`}>Wird geladen …</p>}
-      {vorrat && nr < 0 && (
-        <button type="button" disabled={!index} className={`mt-5 ${ROT}`}
-                onClick={() => { setNr(0); setPunkte([]); setNeu(false); ziehen(new Set()) }}>Spielen</button>
-      )}
       {vorrat && nr >= 0 && nr < RUNDEN && !runde && <p className="mt-4">Es liess sich keine passende Fahrt finden.</p>}
       {vorrat && nr >= 0 && nr < RUNDEN && runde && (
         <div className="mt-5">
