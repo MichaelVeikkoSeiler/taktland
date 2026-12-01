@@ -138,7 +138,7 @@ export const SPIELE: Spiel[] = [
     bild: { hell: quartettHell, dunkel: quartettDunkel, alt: 'Illustration: Zwei Personen spielen in einem Bahnhofscafé Quartett mit karminroten Karten.' },
     beschreibung: 'Bahnhöfe als Karten: Wähle auf deiner obersten Karte eine Zahl und ob die höhere oder die tiefere gewinnt; wer gewinnt, bekommt beide Karten. Gegen Taktland oder zu zweit.',
   },
-  // Michael, 2026-11-29: «Bitte beides bauen. Wie bisher darf nur ich sie sehen» (Fahrt-Bingo steckt in «Mitfahren»)
+  // Michael, 2026-11-29: «Bitte beides bauen. Wie bisher darf nur ich sie sehen» (das Fahrt-Bingo dazu seit 2026-12-01 wieder weg)
   {
     id: 'domino', titel: 'Linien-Domino', status: 'im-bau', adresse: '#/domino', nurEigene: true,
     kurz: 'Von A nach B, Stein an Stein durchs Netz.',

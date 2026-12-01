@@ -1,5 +1,3 @@
-import { FahrtBingo } from './FahrtBingo'
-import { nichtGezaehlt } from '../zaehlen'
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { type PlanHalt, planStelle, von3dland, zurueckNach } from '../mitfahren'
 import type { MeldeArt, PultAussen } from './Fuehrerpult'
@@ -1007,8 +1005,6 @@ export function Fahrtmodus({ fahrweg, text, probefahrt, piepen, titel, beenden, 
           </button>
         </div>
 
-        {/* Fahrt-Bingo, vorerst nur auf den eigenen Geräten (Michael, 2026-11-29: «Bitte beides bauen. Wie bisher darf nur ich sie sehen») */}
-        {nichtGezaehlt() && <FahrtBingo fahrweg={fahrweg} sJetzt={sJetzt} name={(o) => textVon(o)?.name ?? ''} />}
         {/* Karte und Band ganz oben, über Zeitraffer, Tempo und Meldungen: Diese
             wechseln ihre Höhe, Karte und Band sollen nicht springen (Michael,
             2026-09-26: «Karte noch weiter oben. Oberhalb der Geschwindigkeit»); auf dem Desktop links und
