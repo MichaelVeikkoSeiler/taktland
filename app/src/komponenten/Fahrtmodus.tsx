@@ -1,7 +1,6 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { type PlanHalt, planStelle, planZeitBei, probePlan, von3dland, zurueckNach } from '../mitfahren'
 import { probeZuegeSuchen, type ProbeZug } from '../fahrplan'
-import { nichtGezaehlt } from '../zaehlen'
 import type { MeldeArt, PultAussen } from './Fuehrerpult'
 import { neuLadenSperren } from '../serviceWorker'
 import { useAudio } from '../audio'
@@ -203,11 +202,11 @@ export function Fahrtmodus({ fahrweg, text, probefahrt, piepen, titel, beenden, 
   const steuerbar = probefahrt && !nachPlan
   // Probefahrt nach dem Fahrplan eines Zugs (Michael, 2026-12-01: «Normale Fahrtgeschwindigkeit rechnet dies durch den Fahrplan, wie lange der Zug sonst
   // brauchen würde», «Baue es bitte so um»): der schnellste Zug oder der mit den meisten Halten; 1× ist dann «wie im Fahrplan», der Zug hält, wo er laut
-  // Fahrplan hält, und fährt an und bremst (fahrtProfil); ohne solchen Zug wie bisher gleichmässig; vorerst nur auf den eigenen Geräten
+  // Fahrplan hält, und fährt an und bremst (fahrtProfil); ohne solchen Zug wie bisher gleichmässig; seit 2026-12-01 für alle
   const [probeZuege, setProbeZuege] = useState<ProbeZug[] | null>(null)
   const [probeWahl, setProbeWahl] = useState(0)
   useEffect(() => {
-    if (!steuerbar || !probeStrecke || !nichtGezaehlt()) return
+    if (!steuerbar || !probeStrecke) return
     let ab = false
     void probeZuegeSuchen(probeStrecke.von, probeStrecke.nach).then((z) => { if (!ab) setProbeZuege(z) })
     return () => { ab = true }
