@@ -4,7 +4,7 @@
  * gesäubert und verkleinert), ihre Masse in src/assets/gleisbau-masse.json. Lage, Auswahl und Grösse der Objekte nach festem Zufall je Feld.
  * Ein Baukasten, keine Wirklichkeit: alle Masse und Regeln gewählt.
  */
-import { type Brett, type Feld, flussKanten, strasseAlsBruecke, strasseGerade, strasseUeberGleis, grosseKurve, grossGeometrie, istBahnhof, spalten, strassenKanten, type Stueck, tunnelWeiter, kanteVon, wege, wegPunkte, zeilen, type Grundboden, grundboden } from '../gleisbau'
+import { type Brett, type Feld, flussKanten, strasseAlsBruecke, strasseGerade, strasseUeberGleis, grosseKurve, grossGeometrie, istBahnhof, spalten, strassenKanten, type Stueck, tunnelWeiter, kanteVon, wege, wegPunkte, zeilen, type Grundboden, grundboden, grossLinien } from '../gleisbau'
 import type { ReactElement } from 'react'
 import MASSE from '../assets/gleisbau-masse.json'
 
@@ -170,7 +170,7 @@ export function GelaendeBild({ brett }: { brett: Brett }) {
         const n = grosseKurve(f.gleis)
         if (n) {
           const G = grossGeometrie(i, j, f.gleis)
-          if (G.zellen.some(([u, v]) => nahSet.has(`${u},${v}`))) linie(Array.from({ length: 31 }, (_, k) => { const a = G.a0 + (G.da * k) / 30; return { x: G.cx + G.r * Math.cos(a), y: G.cy + G.r * Math.sin(a) } }), true)
+          if (G.zellen.some(([u, v]) => nahSet.has(`${u},${v}`))) for (const l of grossLinien(G)) linie(l, true)
         } else if (nahSet.has(`${i},${j}`)) for (const [a, c] of wege(f.gleis)) linie(wegPunkte({ i, j, ein: a, aus: c } as Stueck, 10), true)
       }
       if (f.strasse && nahSet.has(`${i},${j}`)) for (const k of strassenKanten(brett, i, j)) linie([{ x: i + 0.5, y: j + 0.5 }, { x: i + 0.5 + [0, 0.5, 0, -0.5][k], y: j + 0.5 + [-0.5, 0, 0.5, 0][k] }])
@@ -551,7 +551,7 @@ function gleisPunkte(b: Brett, imTunnel: (b: Brett, x: number, y: number) => boo
     const pts: Array<{ x: number; y: number; w: number }> = []
     if (grosseKurve(g)) {
       const G = grossGeometrie(i, j, g)
-      for (let k = 0; k <= 40; k++) { const a = G.a0 + (G.da * k) / 40; pts.push({ x: G.cx + G.r * Math.cos(a), y: G.cy + G.r * Math.sin(a), w: 0 }) }
+      for (const l of grossLinien(G)) pts.push(...l)
     } else {
       for (const [a, c] of wege(g)) pts.push(...wegPunkte({ i, j, ein: a, aus: c } as Stueck, 10))
     }

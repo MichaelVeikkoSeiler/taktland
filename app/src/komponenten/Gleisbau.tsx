@@ -3,7 +3,7 @@ import { useEchtesVollbild } from './Netzkarte'
 import { abfahrtsPfiff, antwortTon, kirchenSchlag, knopfTon, zuggeraeuschAus, zuggeraeuschTempo } from '../audio'
 import {
   type Brett, brettAusCode, brettCode, bretterLesen, bretterMerken, type GespeichertesBrett, neueId, type Gleis, bahnhofGruppen, bahnhofNamen, bahnhofTitel, type Dreh, type Feld, type GleisArt, groesseAendern, type Grund, leer,
-  anfangZumGriff, grossAnfang, grosseEntfernen, grosseKurve, grosseLegen, grossGeometrie, ampelGilt, istBahnhof, istWeiche, kanteVon, stellungen, linieLegen, bauGleis, type Bauart, type Objektart, feldOhneStrom, endenWeg, strassenNachbarn, strasseVerbinden, DXY, offeneEnden, strasseMoeglich, spalten, type Stueck, stueckLaenge, stueckPunkt, tunnelWeiter, tunnelWeiterAnKante, verschieben, type WagenLage, WAGEN_LAENGE, wege, wegPunkte, zeilen, Zug, zufallsBeispiel,
+  anfangZumGriff, grossAnfang, grosseEntfernen, grosseKurve, grosseLegen, grossGeometrie, grossLinien, ampelGilt, istBahnhof, istWeiche, kanteVon, stellungen, linieLegen, bauGleis, type Bauart, type Objektart, feldOhneStrom, endenWeg, strassenNachbarn, strasseVerbinden, DXY, offeneEnden, strasseMoeglich, spalten, type Stueck, stueckLaenge, stueckPunkt, tunnelWeiter, tunnelWeiterAnKante, verschieben, type WagenLage, WAGEN_LAENGE, wege, wegPunkte, zeilen, Zug, zufallsBeispiel,
   WAGEN, WAGEN_MIN, WAGEN_MAX, bauGilt, gueterGilt, zugStartGilt, ohneStrasse, strasseGerade, ueberWasser, wagenGilt, knotenGruppen, HALT_S, brettRand, MIN_SEITE, MAX_BREITE, MAX_HOEHE,
   fahrCheck, versucheLesen, versuchBrauchen, VERSUCHE, VERSUCH_PAUSE_MS,
   grundboden, type Grundboden,
@@ -78,6 +78,7 @@ const GLEISE: Array<{ w: Werkzeug; text: string }> = [
   { w: { art: 'gleis', gleis: 'yweiche' }, text: 'Y-Weiche' },
   { w: { art: 'gleis', gleis: 'ykurve' }, text: 'Y-Kurve R' },
   { w: { art: 'gleis', gleis: 'ykurve_l' }, text: 'Y-Kurve L' },
+  { w: { art: 'gleis', gleis: 'bogenweiche' }, text: 'Kurvenweiche' },
   { w: { art: 'gleis', gleis: 'prellbock' }, text: 'Prellbock' },
   { w: { art: 'zug', zug: 'p' }, text: 'Personenzug' },
   { w: { art: 'zug', zug: 'g' }, text: 'Güterzug' },
@@ -625,7 +626,7 @@ function OberleitungBild({ brett }: { brett: Brett }) {
     if (!g || f.teil) continue
     if (grosseKurve(g)) {
       const G = grossGeometrie(i, j, g), n = grosseKurve(g)
-      linie(Array.from({ length: 12 * n + 1 }, (_, k) => { const a = G.a0 + (G.da * k) / (12 * n); return { x: G.cx + G.r * Math.cos(a), y: G.cy + G.r * Math.sin(a) } }))
+      for (const l of grossLinien(G)) linie(l)
       for (let k = 0; k < n; k++) { const a = G.a0 + (G.da * (k + 0.5)) / n; mastSetzen({ x: G.cx + G.r * Math.cos(a), y: G.cy + G.r * Math.sin(a) }, Math.cos(a), Math.sin(a)) }
       continue
     }
@@ -712,6 +713,12 @@ function imTunnel(b: Brett, x: number, y: number) {
     const [hi, hj] = f.teil ?? [i, j], g = b[hj]?.[hi]?.gleis
     if (!grosseKurve(g)) return false
     const G = grossGeometrie(hi, hj, g!)
+    if (G.aeste) {
+      // Kurvenweiche: der nächste Punkt eines Asts
+      let best = { d: Infinity, ast: 0, k: 0 }
+      grossLinien(G).forEach((l, ast) => l.forEach((q, k) => { const d = Math.hypot(q.x - x, q.y - y); if (d < best.d) best = { d, ast, k } }))
+      return bogenTunnel(b, G, best.ast).some((a) => best.k >= a.k0 && best.k <= a.k1)
+    }
     let t = Math.atan2(y - G.cy, x - G.cx) - G.a0
     t = ((t % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)
     const k = (t / G.da) * 40
@@ -723,29 +730,24 @@ function imTunnel(b: Brett, x: number, y: number) {
   return [0, 1, 2, 3].every((k) => !kanten.has(k) || tunnelWeiter(b, i, j, k) || abstand[k] > PORTAL)
 }
 
-/** die Punkte einer grossen Kurve, 41 gleichmässig verteilt */
-function bogenPunkte(G: ReturnType<typeof grossGeometrie>) {
-  return Array.from({ length: 41 }, (_, k) => {
-    const a = G.a0 + (G.da * k) / 40
-    return { x: G.cx + G.r * Math.cos(a), y: G.cy + G.r * Math.sin(a), w: a + Math.PI / 2 }
-  })
-}
 
 /**
  * Wo eine grosse Kurve im Tunnel liegt (Michael, 2026-11-22: «Ja, Tunnel bei grossen Kurven auch einbauen»): die Abschnitte über Bergfeldern,
  * in Teilstücken von 0 bis 40; ein Portal PORTAL nach dem Übergang vom Land in den Berg, an einem Ende der Kurve nur, wenn dort kein Tunnel im
  * Nachbarfeld weiterführt
  */
-function bogenTunnel(b: Brett, G: ReturnType<typeof grossGeometrie>) {
-  const p = bogenPunkte(G)
+function bogenTunnel(b: Brett, G: ReturnType<typeof grossGeometrie>, ast = 0) {
+  const p = grossLinien(G)[ast], ende = G.aeste ? G.aeste[ast].ende : G.ende
   const berg = Array.from({ length: 40 }, (_, k) => b[Math.floor((p[k].y + p[k + 1].y) / 2)]?.[Math.floor((p[k].x + p[k + 1].x) / 2)]?.grund === 'berg')
-  const schritt = (G.r * G.da) / 40, ab = PORTAL / schritt
+  let laenge = 0
+  for (let k = 1; k < p.length; k++) laenge += Math.hypot(p[k].x - p[k - 1].x, p[k].y - p[k - 1].y)
+  const schritt = laenge / 40, ab = PORTAL / schritt
   const raus: Array<{ k0: number; k1: number; portal0: boolean; portal1: boolean }> = []
   for (let k = 0; k < 40;) {
     if (!berg[k]) { k++; continue }
     let e = k
     while (e < 40 && berg[e]) e++
-    const portal0 = !(k === 0 && tunnelWeiterAnKante(b, G.anfang)), portal1 = !(e === 40 && tunnelWeiterAnKante(b, G.ende))
+    const portal0 = !(k === 0 && tunnelWeiterAnKante(b, G.anfang)), portal1 = !(e === 40 && tunnelWeiterAnKante(b, ende))
     const k0 = k + (portal0 ? ab : 0), k1 = e - (portal1 ? ab : 0)
     if (k1 > k0) raus.push({ k0, k1, portal0, portal1 })
     k = e
@@ -966,7 +968,7 @@ function GleisSchatten({ brett }: { brett: Brett }) {
   brett.forEach((z, j) => z.forEach((f, i) => {
     const g = f.gleis
     if (!g || f.grund === 'berg' || ueberWasser(f) || g.art === 'drehscheibe') return
-    if (grosseKurve(g)) { d.push(linie(bogenPunkte(grossGeometrie(i, j, g)))); return }
+    if (grosseKurve(g)) { for (const l of grossLinien(grossGeometrie(i, j, g))) d.push(linie(l)); return }
     for (const [a, b] of wege(g)) d.push(linie(wegPunkte({ i, j, ein: a, aus: b }, a >= 0 && b >= 0 && (a + 2) % 4 !== b ? 14 : 2)))
   }))
   return (
@@ -978,11 +980,20 @@ function GleisSchatten({ brett }: { brett: Brett }) {
 
 function BogenBild({ i, j, g, wasser, brett }: { i: number; j: number; g: Gleis; wasser?: (u: number, v: number) => boolean; brett?: Brett }) {
   const G = grossGeometrie(i, j, g)
-  const p = bogenPunkte(G)
-  const tunnel = brett ? bogenTunnel(brett, G) : []
+  // die Kurvenweiche: der Ast, der nicht gestellt ist, zuerst und blasser
+  if (G.aeste) {
+    const st = Math.min(g.stellung ?? 0, 1)
+    return <g>{[1 - st, st].map((ast) => <g key={ast} opacity={ast === st ? 1 : 0.45}><BogenAst G={G} ast={ast} wasser={wasser} brett={brett} /></g>)}</g>
+  }
+  return <BogenAst G={G} ast={0} wasser={wasser} brett={brett} />
+}
+
+function BogenAst({ G, ast, wasser, brett }: { G: ReturnType<typeof grossGeometrie>; ast: number; wasser?: (u: number, v: number) => boolean; brett?: Brett }) {
+  const p = grossLinien(G)[ast]
+  const tunnel = brett ? bogenTunnel(brett, G, ast) : []
   const bei = (k: number) => {
-    const a = G.a0 + (G.da * k) / 40
-    return { x: G.cx + G.r * Math.cos(a), y: G.cy + G.r * Math.sin(a), w: a + Math.PI / 2 }
+    const n = Math.max(0, Math.min(39, Math.floor(k))), f = k - n, a = p[n], c = p[n + 1]
+    return { x: a.x + (c.x - a.x) * f, y: a.y + (c.y - a.y) * f, w: a.w + (c.w - a.w) * f }
   }
   // über Wasser eine Brücke wie bei den kleinen Stücken (Michael, 2026-11-22: «Bei den großen Kurven macht es keine Brücke automatisch, wenn sie auf
   // Wasser gesetzt wird»): der Bogen in Stücke über Wasser und über Land geteilt, je Stück ein Punkt Überlappung
@@ -2343,6 +2354,10 @@ export function Gleisbau() {
       if (bus) { setBusWahl(bus); knopfTon(true); return }
       if (naechster) { setZugWahl(naechster); knopfTon(true); return }
       if (ampelGilt(f)) { neu(i, j, { ...f, ampel: f.ampel === 'rot' ? 'gruen' : 'rot' }, false); knopfTon(true); return }
+      if (f.teil && brett[f.teil[1]]?.[f.teil[0]]?.gleis?.art === 'bogenweiche') {
+        const [hi, hj] = f.teil, h = brett[hj][hi]
+        neu(hi, hj, { ...h, gleis: { ...h.gleis!, stellung: (((h.gleis!.stellung ?? 0) + 1) % 2) as 0 | 1 } }, false); knopfTon(true); return
+      }
       if (!istWeiche(f.gleis)) { setMeldung('Während der Fahrt lassen sich nur Weichen, Ampeln und Züge antippen. Zum Bauen anhalten.'); return }
       neu(i, j, { ...f, gleis: { ...f.gleis!, stellung: (((f.gleis!.stellung ?? 0) + 1) % stellungen(f.gleis)) as 0 | 1 | 2 } }, false)
       knopfTon(true)
@@ -2761,7 +2776,11 @@ export function Gleisbau() {
   // Gleise, Züge und sonst nichts»); Bahnhöfe und Schuppen gibt der Auftrag vor, Tunnel und Brücken entstehen mit «Linie» von selbst
   // die Ampel im Bahnbetrieb vorne nach Linie, Gerade und Kurve, sonst lag sie hinter allen Weichen ausser Sicht (Michael, 2026-11-27: «Bei den Aufträgen muss man
   // eine Ampel einbauen können»)
-  const gruppen = auftrag ? [{ titel: 'Gleise', l: [...GRUPPEN[0].l.slice(0, 3), ...GRUPPEN[2].l.filter((x) => x.w.art === 'ampel'), ...GRUPPEN[0].l.slice(3)] }] : GRUPPEN.filter((g) => g.titel !== 'Züge')
+  // im Winterland ohne Rebberg, Schnee, Acker und Industrie (Michael, 2026-12-02: «Elemente Schnee, Industrie, Acker und rebberg braucht es im Winterland nicht»)
+  const winterOhne = (l: typeof LANDSCHAFT) => (grundboden(brett) === 'winter'
+    ? l.filter((x) => !(x.w.art === 'grund' && ['rebberg', 'schnee', 'acker', 'industrie'].includes(x.w.grund))) : l)
+  const gruppen = (auftrag ? [{ titel: 'Gleise', l: [...GRUPPEN[0].l.slice(0, 3), ...GRUPPEN[2].l.filter((x) => x.w.art === 'ampel'), ...GRUPPEN[0].l.slice(3)] }] : GRUPPEN.filter((g) => g.titel !== 'Züge'))
+    .map((g) => (g.titel === 'Landschaft' ? { ...g, l: winterOhne(g.l) } : g))
   useEffect(() => { if (!gruppen.some((g) => g.titel === reiter)) setReiter(gruppen[0].titel) }, [gruppen, reiter])
   // im Tutorial der jetzige Hinweis: der erste, der noch nicht erledigt ist; sein Werkzeug und seine Felder leuchten
   const werkzeugName = GRUPPEN.flatMap((g) => g.l).find((x) => gleich(x.w, werkzeug))?.text ?? ''

@@ -26,7 +26,7 @@ export const zeilen = (b: Brett) => b.length
 
 export type Grund = 'wiese' | 'wald' | 'wasser' | 'berg' | 'dorf' | 'rebberg' | 'schnee' | 'acker' | 'industrie' | 'winter' | 'stadt'
 export type GleisArt = 'gerade' | 'kurve' | 'weiche' | 'kreuzung' | 'prellbock' | 'bahnhof' | 'kurvenbahnhof' | 'dreiweg' | 'bogen2' | 'bogen3' | 'weiche_l' | 'doppelkurve' | 'ueberfuehrung' | 'tweiche'
-  | 'doppel' | 'doppelbogen' | 'gleiswechsel' | 'xweiche' | 'yweiche' | 'ykurve' | 'drehscheibe' | 'ykurve_l' | 'gleiswechsel_l'
+  | 'doppel' | 'doppelbogen' | 'gleiswechsel' | 'xweiche' | 'yweiche' | 'ykurve' | 'drehscheibe' | 'ykurve_l' | 'gleiswechsel_l' | 'bogenweiche'
 
 /** Bahnhof auf einer Geraden oder in einer Kurve (seit 2026-11-22; Michael: «Bahnhof darf auch in einer Kurve sein») */
 /** wo eine Ampel stehen kann: an einer Geraden, Kurve oder einem Bahnhof */
@@ -55,13 +55,13 @@ export const bauGleis = (b: Bauart): GleisArt => (b === 'depot' ? 'prellbock' : 
 // seit 2026-11-23 auch gespiegelt, der Abzweig nach links (Michael: «Weichen muss man spiegeln können»)
 // seit 2026-11-27 die T-Weiche: von unten nach links oder rechts, ohne Gerade (Michael: «Wir benötigen noch eine T Weiche»)
 export const istWeiche = (g?: Gleis) => g?.art === 'weiche' || g?.art === 'weiche_l' || g?.art === 'dreiweg' || g?.art === 'tweiche'
-  || g?.art === 'yweiche' || g?.art === 'ykurve' || g?.art === 'gleiswechsel' || g?.art === 'xweiche' || g?.art === 'drehscheibe' || g?.art === 'ykurve_l' || g?.art === 'gleiswechsel_l'
+  || g?.art === 'yweiche' || g?.art === 'ykurve' || g?.art === 'gleiswechsel' || g?.art === 'xweiche' || g?.art === 'drehscheibe' || g?.art === 'ykurve_l' || g?.art === 'gleiswechsel_l' || g?.art === 'bogenweiche'
 /** wie viele Stellungen eine Weiche hat */
 export const stellungen = (g?: Gleis) => (g?.art === 'dreiweg' || g?.art === 'drehscheibe' ? 3 : 2)
 /** Doppelspur: Stücke mit zwei Spuren in einem Feld (seit 2026-11-27) */
 export const istDoppelspur = (g?: Gleis) => !!g && ['doppel', 'doppelbogen', 'gleiswechsel', 'gleiswechsel_l', 'xweiche', 'yweiche', 'ykurve', 'ykurve_l'].includes(g.art)
 /** Kurve über 2 × 2 oder 3 × 3 Felder (seit 2026-11-22; Michael: «Kurvenelemente auch in 2x2 und 3x3 Kacheln»); n, sonst 0 */
-export const grosseKurve = (g?: Gleis) => (g?.art === 'bogen2' ? 2 : g?.art === 'bogen3' ? 3 : 0)
+export const grosseKurve = (g?: Gleis) => (g?.art === 'bogen2' || g?.art === 'bogenweiche' ? 2 : g?.art === 'bogen3' ? 3 : 0)
 
 export interface Gleis { art: GleisArt; dreh: Dreh; /** nur Weiche: 0 gerade, 1 und 2 abzweigend */ stellung?: 0 | 1 | 2 }
 /** teil: das Feld liegt unter einer grossen Kurve, die im Feld [i, j] (ihrem Anfang) steht */
@@ -135,6 +135,8 @@ const WEGE: Record<GleisArt, Array<[number, number]>> = {
   // gespiegelt: von S1 hinüber nach N0 (Michael, 2026-12-02: «Beim Gleiswechsel muss es durch nochmaliges Klicken nicht drehen sondern den andersmöglichen
   // Gleiswechsel anbieten. Beim nochmaligen Klicken drehen und auch dort wieder beim weiterklicken spiegeln»)
   gleiswechsel_l: [[6, 4], [10, 8], [10, 4]],
+  // die Kurvenweiche liegt über 2 × 2 Felder wie die grossen Kurven (grossGeometrie)
+  bogenweiche: [],
   // X-Weiche (doppelter Gleiswechsel): dazu von S1 hinüber nach N0
   xweiche: [[6, 4], [10, 8], [6, 8], [10, 4]],
   // Y-Weiche: das einfache Gleis von Süd teilt sich in die zwei Spuren im Norden
@@ -487,7 +489,7 @@ export function zufallsBeispiel(sp = SPALTEN, ze = ZEILEN): Brett {
 
 const SPEICHER = 'taktland.gleisbau.v1'
 const GRUENDE: Grund[] = ['wiese', 'wald', 'wasser', 'berg', 'dorf', 'rebberg', 'schnee', 'acker', 'industrie', 'winter', 'stadt']
-const ARTEN: GleisArt[] = ['gerade', 'kurve', 'weiche', 'kreuzung', 'prellbock', 'bahnhof', 'kurvenbahnhof', 'dreiweg', 'bogen2', 'bogen3', 'weiche_l', 'doppelkurve', 'ueberfuehrung', 'tweiche', 'doppel', 'doppelbogen', 'gleiswechsel', 'xweiche', 'yweiche', 'ykurve', 'drehscheibe', 'ykurve_l', 'gleiswechsel_l']
+const ARTEN: GleisArt[] = ['gerade', 'kurve', 'weiche', 'kreuzung', 'prellbock', 'bahnhof', 'kurvenbahnhof', 'dreiweg', 'bogen2', 'bogen3', 'weiche_l', 'doppelkurve', 'ueberfuehrung', 'tweiche', 'doppel', 'doppelbogen', 'gleiswechsel', 'xweiche', 'yweiche', 'ykurve', 'drehscheibe', 'ykurve_l', 'gleiswechsel_l', 'bogenweiche']
 
 /** das gemerkte Brett, nur wenn es heil ist */
 export function brettLesen(): Brett | null {
@@ -507,7 +509,7 @@ export function brettLesen(): Brett | null {
  * Zeile, getrennt mit «-», je Feld der Grund (w f s b d) und das Gleis als Zeichen (Art × 4 + Drehung) oder «.». Weitere Teile kommen nach einem
  * weiteren «~» dazu
  */
-const GRUND_Z = 'wfsbdrnaixu', STRASSE_Z = 'WFSBDRNAIXU', GLEIS_Z = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!*()àáâãäåæçèéêëìíîïðñòóôõöø'
+const GRUND_Z = 'wfsbdrnaixu', STRASSE_Z = 'WFSBDRNAIXU', GLEIS_Z = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!*()àáâãäåæçèéêëìíîïðñòóôõöøùúûüýþÿĀ'
 const namenEsc = (n: string) => encodeURIComponent(n).replace(/[.\-_~!*'()]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`)
 export function brettCode(b: Brett): string {
   // Namen der Bahnhöfe als weiterer Teil: «n», dann je Feld Spalte.Zeile.Name, getrennt mit «_»
@@ -841,7 +843,15 @@ const mitSpur = (s: Stueck) => !s.gross && (s.ein >= 4 || s.aus >= 4)
  */
 export interface Stueck {
   i: number; j: number; ein: number; aus: number
-  gross?: { i: number; j: number; kante: number; cx: number; cy: number; r: number; a0: number; da: number }
+  gross?: { i: number; j: number; kante: number; cx: number; cy: number; r: number; a0: number; da: number; p?: Linie }
+}
+/** ein Weg als Punkte mit Richtung und der Länge bis dorthin (die Äste der Kurvenweiche) */
+export interface Linie { x: number[]; y: number[]; w: number[]; d: number[] }
+/** ein Ast der Kurvenweiche: sein Ende als Spur und der Weg vom Anfang dorthin */
+export interface KurvenAst { ende: KurvenEnde; p: Linie }
+const linieUmkehren = (p: Linie): Linie => {
+  const l = p.d[p.d.length - 1]
+  return { x: [...p.x].reverse(), y: [...p.y].reverse(), w: [...p.w].reverse().map((w) => w + Math.PI), d: [...p.d].reverse().map((d) => l - d) }
 }
 
 /** Ende einer grossen Kurve: Feld und Kante */
@@ -874,7 +884,38 @@ export function grossGeometrie(i: number, j: number, g: Gleis) {
   // dort kann man auch … eine Wiese setzen, und so ist die Kurve dann gelöscht»); er gehört zur Kurve, auch wo der Bogen ihn nicht berührt
   const [gx, gy] = zelle(0, 0), griff: [number, number] = [ox + gx, oy + gy]
   if (!zellen.some(([u, v]) => u === griff[0] && v === griff[1])) zellen.push(griff)
-  return { n, anfang, ende, cx: ox + cx, cy: oy + cy, r: n - 0.5, a0, da, zellen, griff }
+  /*
+   * Kurvenweiche (Michael, 2026-12-02: «Gibt es noch ein Gleiselement als Kurvenweiche?», «Es muss ein 2x2 Feld sein. Zb unten links kommt ein gleis und oben
+   * recht laufen zwei gleise raus auf die gleiche linie. Dort muss man also eine doppelspur platzieren»): wie die grosse Kurve über 2 × 2, aber ab dem Anfang
+   * zwei Äste, je eine kubische Kurve zu einer der beiden Spuren am Ende (oben und unten an der Ostkante ohne Drehung); Stellung 0 der äussere Ast
+   */
+  let aeste: KurvenAst[] | undefined
+  if (g.art === 'bogenweiche') {
+    const [qx, qy] = kante(anfang.kante), x0 = i + 0.5 + qx, y0 = j + 0.5 + qy, ex = -DX[anfang.kante], ey = -DY[anfang.kante]
+    aeste = [5, 9].map((sp) => {
+      const k = drehen(sp, d), e = kanteVon(k), [kx, ky] = kante(k)
+      const x3 = ende.i + 0.5 + kx, y3 = ende.j + 0.5 + ky, r3 = Math.hypot(x3 - (ox + cx), y3 - (oy + cy))
+      const c = 0.5523 * (n - 0.5 + r3) / 2
+      const x1 = x0 + ex * c, y1 = y0 + ey * c, x2 = x3 - DX[e] * c, y2 = y3 - DY[e] * c
+      const p: Linie = { x: [], y: [], w: [], d: [] }
+      for (let m = 0; m <= 40; m++) {
+        const u = m / 40, v = 1 - u
+        const x = v * v * v * x0 + 3 * v * v * u * x1 + 3 * v * u * u * x2 + u * u * u * x3, y = v * v * v * y0 + 3 * v * v * u * y1 + 3 * v * u * u * y2 + u * u * u * y3
+        const dx = 3 * v * v * (x1 - x0) + 6 * v * u * (x2 - x1) + 3 * u * u * (x3 - x2), dy = 3 * v * v * (y1 - y0) + 6 * v * u * (y2 - y1) + 3 * u * u * (y3 - y2)
+        p.d.push(m ? p.d[m - 1] + Math.hypot(x - p.x[m - 1], y - p.y[m - 1]) : 0); p.x.push(x); p.y.push(y); p.w.push(Math.atan2(dy, dx))
+        const z: [number, number] = [Math.floor(x), Math.floor(y)]
+        if (m > 0 && m < 40 && !zellen.some(([zu, zv]) => zu === z[0] && zv === z[1])) zellen.push(z)
+      }
+      return { ende: { i: ende.i, j: ende.j, kante: k }, p }
+    })
+  }
+  return { n, anfang, ende, cx: ox + cx, cy: oy + cy, r: n - 0.5, a0, da, zellen, griff, aeste }
+}
+
+/** die Linien einer grossen Kurve zum Zeichnen, je 41 Punkte vom Anfang an: eine, bei der Kurvenweiche die beiden Äste */
+export function grossLinien(G: ReturnType<typeof grossGeometrie>): Array<Array<{ x: number; y: number; w: number }>> {
+  if (G.aeste) return G.aeste.map((a) => a.p.x.map((x, k) => ({ x, y: a.p.y[k], w: a.p.w[k] })))
+  return [Array.from({ length: 41 }, (_, k) => { const a = G.a0 + (G.da * k) / 40; return { x: G.cx + G.r * Math.cos(a), y: G.cy + G.r * Math.sin(a), w: a + Math.PI / 2 } })]
 }
 
 /** das Feld des Anfangs einer grossen Kurve mit n Feldern und Drehung d, deren Griff im Feld (i, j) liegt */
@@ -891,6 +932,14 @@ function grossStueck(b: Brett, f: Feld, i: number, j: number, ein: number): Stue
   if (!grosseKurve(halter)) return null
   const G = grossGeometrie(hi, hj, halter!)
   const passt = (e: KurvenEnde) => e.i === i && e.j === j && e.kante === ein
+  if (G.aeste) {
+    // Kurvenweiche: vom Anfang auf den Ast der Stellung, von einem Ast zurück zum Anfang (wie eine Weiche von hinten)
+    const mit = (a: KurvenAst, zurueck: boolean, k: KurvenEnde): Stueck => ({ i: k.i, j: k.j, ein: -2, aus: k.kante,
+      gross: { i, j, kante: ein, cx: G.cx, cy: G.cy, r: G.r, a0: 0, da: 1, p: zurueck ? linieUmkehren(a.p) : a.p } })
+    if (passt(G.anfang)) { const a = G.aeste[Math.min(halter!.stellung ?? 0, 1)]; return mit(a, false, a.ende) }
+    const a = G.aeste.find((x) => passt(x.ende))
+    return a ? mit(a, true, G.anfang) : null
+  }
   if (passt(G.anfang)) {
     return { i: G.ende.i, j: G.ende.j, ein: -2, aus: G.ende.kante, gross: { i, j, kante: ein, cx: G.cx, cy: G.cy, r: G.r, a0: G.a0, da: G.da } }
   }
@@ -903,6 +952,7 @@ function grossStueck(b: Brett, f: Feld, i: number, j: number, ein: number): Stue
 const bogen = (s: Stueck) => s.ein >= 0 && s.aus >= 0 && (s.ein + 2) % 4 !== s.aus
 
 export function stueckLaenge(s: Stueck) {
+  if (s.gross?.p) return s.gross.p.d[s.gross.p.d.length - 1]
   if (s.gross) return s.gross.r * Math.abs(s.gross.da)
   if (mitSpur(s)) return spurGerade(s) ? 1 : spurKurve(s.ein, s.aus).l
   if (s.ein < 0 || s.aus < 0) return 0.5
@@ -911,6 +961,13 @@ export function stueckLaenge(s: Stueck) {
 
 /** Punkt und Richtung (Bogenmass) nach d Einheiten auf dem Stück */
 export function stueckPunkt(s: Stueck, d: number): { x: number; y: number; w: number } {
+  if (s.gross?.p) {
+    const p = s.gross.p, dd = Math.max(0, Math.min(p.d[p.d.length - 1], d))
+    let n = 1
+    while (n < p.d.length - 1 && p.d[n] < dd) n++
+    const f = (dd - p.d[n - 1]) / Math.max(1e-9, p.d[n] - p.d[n - 1])
+    return { x: p.x[n - 1] + (p.x[n] - p.x[n - 1]) * f, y: p.y[n - 1] + (p.y[n] - p.y[n - 1]) * f, w: p.w[n - 1] + (p.w[n] - p.w[n - 1]) * f }
+  }
   if (s.gross) {
     const G = s.gross, a = G.a0 + G.da * Math.max(0, Math.min(1, d / stueckLaenge(s)))
     return { x: G.cx + G.r * Math.cos(a), y: G.cy + G.r * Math.sin(a), w: a + Math.sign(G.da) * Math.PI / 2 }
@@ -977,7 +1034,8 @@ function stueckFelder(s: Stueck): Set<string> {
 
 const umgekehrt = (s: Stueck): Stueck => (s.gross
   ? { i: s.gross.i, j: s.gross.j, ein: -2, aus: s.gross.kante,
-      gross: { i: s.i, j: s.j, kante: s.aus, cx: s.gross.cx, cy: s.gross.cy, r: s.gross.r, a0: s.gross.a0 + s.gross.da, da: -s.gross.da } }
+      gross: { i: s.i, j: s.j, kante: s.aus, cx: s.gross.cx, cy: s.gross.cy, r: s.gross.r, a0: s.gross.a0 + s.gross.da, da: -s.gross.da,
+        ...(s.gross.p ? { p: linieUmkehren(s.gross.p) } : {}) } }
   : { i: s.i, j: s.j, ein: s.aus, aus: s.ein })
 
 /** das Stück, das an das Ende von s anschliesst, oder null */
@@ -987,7 +1045,7 @@ export function naechstes(b: Brett, s: Stueck): Stueck | null {
   if (i < 0 || j < 0 || i >= spalten(b) || j >= zeilen(b)) return null
   const ein = gegenueber(s.aus)
   const f = b[j][i]
-  if (f.teil || grosseKurve(f.gleis)) return ein < 4 ? grossStueck(b, f, i, j, ein) : null
+  if (f.teil || grosseKurve(f.gleis)) return grossStueck(b, f, i, j, ein)
   const aus = ausgang(f.gleis, ein)
   return aus === null ? null : { i, j, ein, aus }
 }
@@ -1023,14 +1081,14 @@ export function offeneEnden(b: Brett): Array<{ x: number; y: number; k: number }
     const k = kanteVon(p), u = i + DX[k], v = j + DY[k]
     if (u < 0 || v < 0 || u >= spalten(b) || v >= zeilen(b)) return false
     const ein = gegenueber(p), n = b[v][u]
-    if (n.teil || grosseKurve(n.gleis)) return ein < 4 && grossStueck(b, n, u, v, ein) !== null
+    if (n.teil || grosseKurve(n.gleis)) return grossStueck(b, n, u, v, ein) !== null
     return ausgang(n.gleis, ein) !== null
   }
   const dazu = (i: number, j: number, p: number) => { if (!verbunden(i, j, p)) { const [x, y] = kante(p); raus.push({ x: i + 0.5 + x, y: j + 0.5 + y, k: kanteVon(p) }) } }
   for (let j = 0; j < zeilen(b); j++) for (let i = 0; i < spalten(b); i++) {
     const g = b[j][i].gleis
     if (!g) continue
-    if (grosseKurve(g)) { const G = grossGeometrie(i, j, g); dazu(G.anfang.i, G.anfang.j, G.anfang.kante); dazu(G.ende.i, G.ende.j, G.ende.kante); continue }
+    if (grosseKurve(g)) { const G = grossGeometrie(i, j, g); dazu(G.anfang.i, G.anfang.j, G.anfang.kante); for (const e of G.aeste ? G.aeste.map((a) => a.ende) : [G.ende]) dazu(e.i, e.j, e.kante); continue }
     for (const k of new Set(wege(g).flat())) if (k >= 0) dazu(i, j, k)
   }
   return raus
@@ -1785,7 +1843,7 @@ export function netzZahl(b: Brett): number {
     const k = kanteVon(p), u = i + DX[k], v = j + DY[k]
     if (u < 0 || v < 0 || u >= spalten(b) || v >= zeilen(b)) return
     const ein = gegenueber(p), n = b[v][u]
-    const ok = n.teil || grosseKurve(n.gleis) ? ein < 4 && grossStueck(b, n, u, v, ein) !== null : ausgang(n.gleis, ein) !== null
+    const ok = n.teil || grosseKurve(n.gleis) ? grossStueck(b, n, u, v, ein) !== null : ausgang(n.gleis, ein) !== null
     if (ok) add(von, kopf(u, v))
   }
   for (let j = 0; j < zeilen(b); j++) for (let i = 0; i < spalten(b); i++) {
@@ -1793,7 +1851,7 @@ export function netzZahl(b: Brett): number {
     if (!g || f.teil) continue
     const ich = `${i},${j}`
     if (!nachbarn.has(ich)) nachbarn.set(ich, new Set())
-    if (grosseKurve(g)) { const G = grossGeometrie(i, j, g); verbinden(G.anfang.i, G.anfang.j, G.anfang.kante, ich); verbinden(G.ende.i, G.ende.j, G.ende.kante, ich); continue }
+    if (grosseKurve(g)) { const G = grossGeometrie(i, j, g); verbinden(G.anfang.i, G.anfang.j, G.anfang.kante, ich); for (const e of G.aeste ? G.aeste.map((a) => a.ende) : [G.ende]) verbinden(e.i, e.j, e.kante, ich); continue }
     for (const p of new Set(wege(g).flat())) if (p >= 0) verbinden(i, j, p, ich)
   }
   const gesehen = new Set<string>()
