@@ -89,6 +89,15 @@ export const GELAENDE_NAMEN = ['Kante, oben im Norden', 'Kante, oben im Nordoste
  */
 export const GELAENDE_FOLGE = [18, 19]
 const SCHATTEN = '#3c5a28'
+/**
+ * Schatten und Licht der Böschung je Boden des Bretts (Michael, 2026-12-02: «Hochebene und Täler haben eine grünen Schatten. Bitte anpassen der Umgebung»):
+ * im Schnee blaugrau, in der Stadt grau, Farben gewählt
+ */
+const BOESCHUNG_FARBEN: Record<Grundboden, { schatten: string; licht: string }> = {
+  wiese: { schatten: SCHATTEN, licht: '#eaf7a8' },
+  winter: { schatten: '#4f6684', licht: '#ffffff' },
+  stadt: { schatten: '#33363b', licht: '#f4f5f7' },
+}
 /** Stufen von tief (t 0) nach hoch (t 1): tiefe Seite leicht, Fuss der Böschung am dunkelsten, oben nichts */
 const STUFEN: Array<[number, number]> = [[0, 0.16], [0.34, 0.16], [0.38, 0.5], [0.66, 0.06], [0.7, 0], [1, 0]]
 const stops = (umgekehrt: boolean) => (umgekehrt ? [...STUFEN].reverse().map(([t, a]) => [1 - t, a] as [number, number]) : STUFEN)
@@ -121,7 +130,7 @@ export function GelaendeVerlaeufe() {
 const BOESCHUNG_BREIT = 0.16, BOESCHUNG_WEICH = 0.09, BOESCHUNG_LICHT = 0.12, BOESCHUNG_STAERKE = 0.75, LICHT_STAERKE = 0.22, KANTE_WEICH = 0
 const EBENE_EINZUG = 0.2, EBENE_RUND = 0.3, EBENE_WEICH = 0.3, RAMPE_BREIT = 0.38, DAMM_FARBE = '#5a5a5a'
 export function GelaendeBild({ brett }: { brett: Brett }) {
-  const raus: ReactElement[] = []
+  const raus: ReactElement[] = [], farben = BOESCHUNG_FARBEN[grundboden(brett)]
   // Hochebene und Tal als Gebiet: die Hochebene wirft ausserhalb ihres Rands eine Böschung, im Tal liegt sie innerhalb
   // seit 2026-11-26 die Kante im Feld eingerückt und stärker gerundet, nicht auf den Fugen (Michael: «bitte mehr abgerundet und nicht so strikt den Fugen entlang»)
   // seit 2026-12-02 mit natürlichen Rändern wie die Seen (natuerlich)
@@ -202,10 +211,10 @@ export function GelaendeBild({ brett }: { brett: Brett }) {
         </defs>
         <g clipPath="url(#gb-ebene-kacheln)">
           <g opacity={BOESCHUNG_STAERKE} style={{ mixBlendMode: 'multiply' }}>
-            {hoch && flaeche('gb-hoch-dunkel', SCHATTEN)}{tal && flaeche('gb-tal-dunkel', SCHATTEN)}
+            {hoch && flaeche('gb-hoch-dunkel', farben.schatten)}{tal && flaeche('gb-tal-dunkel', farben.schatten)}
           </g>
           <g opacity={LICHT_STAERKE}>
-            {hoch && flaeche('gb-hoch-hell', '#eaf7a8')}{tal && flaeche('gb-tal-hell', '#eaf7a8')}
+            {hoch && flaeche('gb-hoch-hell', farben.licht)}{tal && flaeche('gb-tal-hell', farben.licht)}
           </g>
           {damm}
         </g>
@@ -411,7 +420,8 @@ export function Landschaft({ brett, boden = 'wiese' }: { brett: Brett; boden?: G
         <path d={gebietPfad(brett, 'rebberg', EINZUG.rebberg)} fill={fl.rebberg} />
         <path d={gebietPfad(brett, 'schnee', EINZUG.schnee)} fill={fl.schnee} />
         <path d={gebietPfad(brett, 'acker', EINZUG.acker)} fill={fl.acker} />
-        <path d={gebietPfad(brett, 'berg', EINZUG.berg)} fill={fl.berg} />
+        {/* Berge ohne graue Fläche, die Gipfel stehen auf dem Boden des Bretts (Michael, 2026-12-02: «Berge sollen … auf dem Untergrund transparent sein. Keine graue
+            Fläche also») */}
         {/* Seen und Flüsse als eine Fläche (seit 2026-12-02, Michael: «die Flüsse verfliessen mit den Seen noch nicht schön»): Ufer und Wasser je eine Maske,
             darin der See weichgezeichnet und bei der Hälfte wieder scharf geschnitten, so ohne Ecken (Michael, 2026-12-02: «Was ich nicht so gern sehe sind
             ecken»; SEE_WEICH gewählt), die Flüsse als Linien dazu, an jeder Mündung ein breiteres Stück, das im Weichzeichnen mit dem See zu einem runden
@@ -594,6 +604,28 @@ export function objekteBauen(b: Brett, imTunnel: (b: Brett, x: number, y: number
     if (pruefen && !frei(x, y, bb, hoehe(name, bb))) return
     raus.push({ name, x, y, b: bb, spiegeln: z < 0.5 })
   }
+  /**
+   * Tiefe im Gebirge: 1 am Rand, je Feld weiter innen 1 mehr (auch über Eck); innen grössere Gipfel (Michael, 2026-12-02: «Berge sollen sich wenn über mehrere
+   * Kacheln in der Mitte vergrössern»; Massstab je Stufe gewählt)
+   */
+  const tiefe = new Map<string, number>()
+  {
+    let rand: Array<[number, number]> = []
+    for (let j = 0; j < ze; j++) for (let i = 0; i < sp; i++) {
+      if (grund(i, j) !== 'berg') continue
+      let aussen = false
+      for (let v = j - 1; v <= j + 1; v++) for (let u = i - 1; u <= i + 1; u++) { const g = grund(u, v); if (g !== null && g !== 'berg') aussen = true }
+      if (aussen) { tiefe.set(`${i},${j}`, 1); rand.push([i, j]) }
+    }
+    for (let t = 2; rand.length; t++) {
+      const neu: Array<[number, number]> = []
+      for (const [i, j] of rand) for (let v = j - 1; v <= j + 1; v++) for (let u = i - 1; u <= i + 1; u++) {
+        if (grund(u, v) === 'berg' && !tiefe.has(`${u},${v}`)) { tiefe.set(`${u},${v}`, t); neu.push([u, v]) }
+      }
+      rand = neu
+    }
+  }
+  const BERG_GROESSER = 0.4, BERG_HOECHSTENS = 2
   // je Dorf (zusammenhängende Dorffelder) das Feld mit der Kapelle
   const kapelle = new Set<string>()
   const gesehen = new Set<string>()
@@ -640,7 +672,9 @@ export function objekteBauen(b: Brett, imTunnel: (b: Brett, x: number, y: number
         const kanten = f.gleis && !grosseKurve(f.gleis) ? [...new Set(wege(f.gleis).flat().map(kanteVon))].filter((k) => k >= 0) : []
         if (!f.teil && !grosseKurve(f.gleis) && kanten.every((k) => tunnelWeiter(b, i, j, k))) setze(waehle(KLEIN, z(1)), i + 0.5 + (z(2) - 0.5) * 0.1, j + 0.52, 0.85, z(3))
       } else {
-        setze(z(1) < 0.65 ? waehle(GROSS, z(2)) : waehle(KLEIN, z(2)), i + 0.5 + (z(3) - 0.5) * 0.16, j + 0.8, 0.9 + z(4) * 0.15, z(5))
+        // ein Brett nur aus Berg hat keinen Rand: dort gilt die Mitte als 1
+        const t = tiefe.get(`${i},${j}`) ?? 1, gross = Math.min(BERG_HOECHSTENS, 1 + (t - 1) * BERG_GROESSER)
+        setze(t > 1 || z(1) < 0.65 ? waehle(GROSS, z(2)) : waehle(KLEIN, z(2)), i + 0.5 + (z(3) - 0.5) * 0.16, j + 0.8, (0.9 + z(4) * 0.15) * gross, z(5), t === 1)
         if (grund(i + 1, j) === 'berg' && !b[j][i + 1].gleis && z(6) < 0.6) setze(waehle(KLEIN, z(7)), i + 1, j + 0.45, 0.8, z(8))
       }
       if (z(9) < 0.5) setze(waehle(FELS, z(10)), i + 0.15 + z(11) * 0.7, j + 0.9, 0.9 + z(12) * 0.3, z(13))
