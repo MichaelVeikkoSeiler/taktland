@@ -268,6 +268,28 @@ export function natuerlich(d: string, sp: number, ze: number, gebiet = true): st
   return raus.join(' ')
 }
 
+/**
+ * ein Fluss als Fläche, deren Breite leicht schwankt (Michael, 2026-12-02: «Fluss darf von der Breite her leicht variieren»): um jede Linie (aus natuerlich, nur M
+ * und L) beidseits die halbe Breite mal 1 ± FLUSS_SCHWANKUNG nach dem Rauschen an der Stelle; gleiche Stelle gleiche Breite, so passen die Stücke aneinander
+ */
+const FLUSS_SCHWANKUNG = 0.22, FLUSS_FREQ = 0.9
+export const flussFaktor = (x: number, y: number) => 1 + FLUSS_SCHWANKUNG * rauschen(x * FLUSS_FREQ, y * FLUSS_FREQ, 11)
+export function flussBand(d: string, breit: number): string {
+  const raus: string[] = []
+  for (const teil of d.split('M').filter((t) => t.trim())) {
+    const p = teil.split('L').map((q) => q.trim().split(',').map(Number) as [number, number])
+    if (p.length < 2) continue
+    const links: string[] = [], rechts: string[] = []
+    p.forEach(([x, y], k) => {
+      const [ax, ay] = p[Math.max(0, k - 1)], [bx, by] = p[Math.min(p.length - 1, k + 1)], l = Math.hypot(bx - ax, by - ay) || 1
+      const h = (breit / 2) * flussFaktor(x, y), nx = -(by - ay) / l * h, ny = (bx - ax) / l * h
+      links.push(`${(x + nx).toFixed(3)},${(y + ny).toFixed(3)}`); rechts.unshift(`${(x - nx).toFixed(3)},${(y - ny).toFixed(3)}`)
+    })
+    raus.push(`M${links.join(' L')} L${rechts.join(' L')} Z`)
+  }
+  return raus.join(' ')
+}
+
 /** Einzug der Gebiete vom Rand der Felder, an denen kein gleicher Grund anschliesst, und Rundung der Ecken (gewählt) */
 const EINZUG: Record<string, number> = { wald: 0.07, berg: 0.07, ufer: 0.06, wasser: 0.13, rebberg: 0.07, schnee: 0.05, acker: 0.07 }
 const RUND = 0.2, SEE_RUND = 0.37, SEE_WEICH = 0.3, MUENDUNG_AUS = 0.32, MUENDUNG_EIN = 0.2, MUENDUNG_UFER = 0.8, MUENDUNG_WASSER = 0.66
@@ -432,13 +454,13 @@ export function Landschaft({ brett, boden = 'wiese' }: { brett: Brett; boden?: G
           }
           if (!seeD && !d.length) return null
           const dn = natuerlich(d.join(' '), sp, ze, false), mundN = natuerlich(mund.join(' '), sp, ze, false)
-          const mn = m.map((x) => { const [cx, cy] = x.slice(1).split(' ')[0].split(',').map(Number), [a2, c] = verschieben(cx, cy, sp, ze); return `M${a2.toFixed(3)},${c.toFixed(3)} l0,0` }).join(' ')
           const ufer = natuerlich(gebietPfadWenn(brett, see, EINZUG.ufer, SEE_RUND + EINZUG.wasser - EINZUG.ufer), sp, ze) + ' ' + raus.join(' ')
           const wasser = natuerlich(gebietPfadWenn(brett, see, EINZUG.wasser, SEE_RUND), sp, ze) + ' ' + raus.join(' ')
           const r = { x: -2, y: -2, width: sp + 4, height: ze + 4 }
+          const kreise = m.map((x) => { const [cx, cy] = x.slice(1).split(' ')[0].split(',').map(Number); return verschieben(cx, cy, sp, ze) })
           const linien = (breit: number) => <>
-            <path d={dn} fill="none" stroke="#fff" strokeWidth={breit} strokeLinejoin="round" />
-            <path d={mn} fill="none" stroke="#fff" strokeWidth={breit} strokeLinecap="round" />
+            <path d={flussBand(dn, breit)} fill="#fff" />
+            {kreise.map(([x, y], k) => <circle key={k} cx={x} cy={y} r={(breit / 2) * flussFaktor(x, y)} fill="#fff" />)}
           </>
           return <>
             <defs>
