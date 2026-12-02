@@ -210,7 +210,7 @@ export function GelaendeBild({ brett }: { brett: Brett }) {
  * verschoben, bis NATUR_WEIT Felder; gleiche Punkte gleich, so passen Ufer und Wasser und die Viertel der Gebiete weiter genau aneinander; am Rand des Bretts
  * nimmt die Verschiebung bis NATUR_RAND ab, damit Seen und Täler dort bis an die Kante reichen (Werte gewählt)
  */
-const NATUR_WEIT = 0.18, NATUR_FREQ = 0.6, NATUR_RAND = 0.35, NATUR_SCHRITT = 0.04
+const NATUR_WEIT = 0.1, NATUR_FREQ = 0.6, NATUR_RAND = 0.35, NATUR_SCHRITT = 0.04
 const gitter = (i: number, j: number, s: number) => { let h = (i * 374761393 + j * 668265263 + s * 2147483647) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967295 * 2 - 1 }
 function rauschen(x: number, y: number, s: number) {
   const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, a = u * u * u * (u * (u * 6 - 15) + 10), c = v * v * v * (v * (v * 6 - 15) + 10)
@@ -254,7 +254,7 @@ export function natuerlich(d: string, sp: number, ze: number, gebiet = true): st
 
 /** Einzug der Gebiete vom Rand der Felder, an denen kein gleicher Grund anschliesst, und Rundung der Ecken (gewählt) */
 const EINZUG: Record<string, number> = { wald: 0.07, berg: 0.07, ufer: 0.06, wasser: 0.13, rebberg: 0.07, schnee: 0.05, acker: 0.07 }
-const RUND = 0.2, SEE_RUND = 0.37
+const RUND = 0.2, SEE_RUND = 0.37, SEE_WEICH = 0.3
 /** wie breit der Waldboden in die Wiese verläuft, in Feldern (gewählt) */
 const WALD_VERLAUF = 0.3
 const FUELLUNG: Record<string, string> = { wald: 'url(#gb-wald)', berg: 'url(#gb-fels)', ufer: '#d8cf9a', wasser: 'url(#gb-wasser)', rebberg: 'url(#gb-reben)', schnee: 'url(#gb-schnee)', acker: 'url(#gb-acker)' }
@@ -374,9 +374,38 @@ export function Landschaft({ brett, boden = 'wiese' }: { brett: Brett; boden?: G
         <path d={gebietPfad(brett, 'schnee', EINZUG.schnee)} fill={fl.schnee} />
         <path d={gebietPfad(brett, 'acker', EINZUG.acker)} fill={fl.acker} />
         <path d={gebietPfad(brett, 'berg', EINZUG.berg)} fill={fl.berg} />
-        {/* Seen mit runden Ecken, Ufer und Wasser um denselben Mittelpunkt (SEE_RUND, gewählt) */}
-        <path d={natuerlich(gebietPfadWenn(brett, (f) => f.grund === 'wasser', EINZUG.ufer, SEE_RUND + EINZUG.wasser - EINZUG.ufer), spalten(brett), zeilen(brett))} fill={fl.ufer} />
-        <path d={natuerlich(gebietPfadWenn(brett, (f) => f.grund === 'wasser', EINZUG.wasser, SEE_RUND), spalten(brett), zeilen(brett))} fill={fl.wasser} />
+        {/* Seen ohne Ecken (Michael, 2026-12-02: «wenn zb vier kacheln im quadrat seen haben kann dieser dafür runder werden. Was ich nicht so gern sehe sind
+            ecken»): der Umriss weichgezeichnet und bei der Hälfte wieder scharf geschnitten, so werden alle Ecken rund, grosse Seen runder; am Rand des Bretts
+            läuft der See ein Feld weiter, damit er dort nicht zurückweicht (SEE_WEICH gewählt) */}
+        {(() => {
+          const sp = spalten(brett), ze = zeilen(brett), see = (f: Feld) => f.grund === 'wasser'
+          const raus: string[] = []
+          brett.forEach((z, j) => z.forEach((f, i) => {
+            if (!see(f)) return
+            // nur ausserhalb des Bretts, je Seite ein Feld weit
+            const q = (x0: number, y0: number, x1: number, y1: number) => raus.push(`M${x0},${y0} L${x1},${y0} L${x1},${y1} L${x0},${y1} Z`)
+            if (i === 0) q(-1, j, 0, j + 1)
+            if (i === sp - 1) q(sp, j, sp + 1, j + 1)
+            if (j === 0) q(i, -1, i + 1, 0)
+            if (j === ze - 1) q(i, ze, i + 1, ze + 1)
+          }))
+          const ufer = natuerlich(gebietPfadWenn(brett, see, EINZUG.ufer, SEE_RUND + EINZUG.wasser - EINZUG.ufer), sp, ze) + ' ' + raus.join(' ')
+          const wasser = natuerlich(gebietPfadWenn(brett, see, EINZUG.wasser, SEE_RUND), sp, ze) + ' ' + raus.join(' ')
+          if (!ufer.trim()) return null
+          const r = { x: -2, y: -2, width: sp + 4, height: ze + 4 }
+          return <>
+            <defs>
+              <filter id="gb-see-rund" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" {...r}>
+                <feGaussianBlur stdDeviation={SEE_WEICH} />
+                <feComponentTransfer><feFuncA type="linear" slope={24} intercept={-11.5} /></feComponentTransfer>
+              </filter>
+              <mask id="gb-see-ufer" maskUnits="userSpaceOnUse" {...r}><path d={ufer} fill="#fff" filter="url(#gb-see-rund)" /></mask>
+              <mask id="gb-see-wasser" maskUnits="userSpaceOnUse" {...r}><path d={wasser} fill="#fff" filter="url(#gb-see-rund)" /></mask>
+            </defs>
+            <rect {...r} fill={fl.ufer} mask="url(#gb-see-ufer)" />
+            <rect {...r} fill={fl.wasser} mask="url(#gb-see-wasser)" />
+          </>
+        })()}
         {/* Flüsse: von der Mitte zu jeder Kante, an der Fluss oder Wasser anschliesst, mit Ufer (Breiten gewählt) */}
         {(() => {
           const d: string[] = [], dw: string[] = [], m: string[] = []
