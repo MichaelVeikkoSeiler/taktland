@@ -24,7 +24,7 @@ const groesseNeuOk = (sp: number, ze: number, nsp: number, nze: number) => groes
 export const spalten = (b: Brett) => b[0]?.length ?? 0
 export const zeilen = (b: Brett) => b.length
 
-export type Grund = 'wiese' | 'wald' | 'wasser' | 'berg' | 'dorf' | 'rebberg' | 'schnee' | 'acker' | 'industrie'
+export type Grund = 'wiese' | 'wald' | 'wasser' | 'berg' | 'dorf' | 'rebberg' | 'schnee' | 'acker' | 'industrie' | 'winter' | 'stadt'
 export type GleisArt = 'gerade' | 'kurve' | 'weiche' | 'kreuzung' | 'prellbock' | 'bahnhof' | 'kurvenbahnhof' | 'dreiweg' | 'bogen2' | 'bogen3' | 'weiche_l' | 'doppelkurve' | 'ueberfuehrung' | 'tweiche'
   | 'doppel' | 'doppelbogen' | 'gleiswechsel' | 'xweiche' | 'yweiche' | 'ykurve' | 'drehscheibe' | 'ykurve_l'
 
@@ -451,7 +451,7 @@ export function zufallsBeispiel(sp = SPALTEN, ze = ZEILEN): Brett {
 }
 
 const SPEICHER = 'taktland.gleisbau.v1'
-const GRUENDE: Grund[] = ['wiese', 'wald', 'wasser', 'berg', 'dorf', 'rebberg', 'schnee', 'acker', 'industrie']
+const GRUENDE: Grund[] = ['wiese', 'wald', 'wasser', 'berg', 'dorf', 'rebberg', 'schnee', 'acker', 'industrie', 'winter', 'stadt']
 const ARTEN: GleisArt[] = ['gerade', 'kurve', 'weiche', 'kreuzung', 'prellbock', 'bahnhof', 'kurvenbahnhof', 'dreiweg', 'bogen2', 'bogen3', 'weiche_l', 'doppelkurve', 'ueberfuehrung', 'tweiche', 'doppel', 'doppelbogen', 'gleiswechsel', 'xweiche', 'yweiche', 'ykurve', 'drehscheibe', 'ykurve_l']
 
 /** das gemerkte Brett, nur wenn es heil ist */
@@ -472,7 +472,7 @@ export function brettLesen(): Brett | null {
  * Zeile, getrennt mit «-», je Feld der Grund (w f s b d) und das Gleis als Zeichen (Art × 4 + Drehung) oder «.». Weitere Teile kommen nach einem
  * weiteren «~» dazu
  */
-const GRUND_Z = 'wfsbdrnai', STRASSE_Z = 'WFSBDRNAI', GLEIS_Z = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!*()àáâãäåæçèéêëìíîïðñòóôõöø'
+const GRUND_Z = 'wfsbdrnaixu', STRASSE_Z = 'WFSBDRNAIXU', GLEIS_Z = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!*()àáâãäåæçèéêëìíîïðñòóôõöø'
 const namenEsc = (n: string) => encodeURIComponent(n).replace(/[.\-_~!*'()]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`)
 export function brettCode(b: Brett): string {
   // Namen der Bahnhöfe als weiterer Teil: «n», dann je Feld Spalte.Zeile.Name, getrennt mit «_»

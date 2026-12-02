@@ -42,7 +42,7 @@ const F = {
   wand: '#f4f1ea', ziegel: ['#d4583e', '#c94a32', '#b8452f'], ziegelSchatten: '#9e3a27',
 }
 /** die Unterkante jeder Kachel, damit sie leicht erhaben wirkt (gewählt) */
-const KANTE = { wiese: '#9fc47a', wald: '#89b56a', wasser: '#336fb0', berg: '#a9b19d', dorf: '#9fc47a', rebberg: '#86ad4c', schnee: '#b7c7e2', acker: '#8a5530', industrie: '#9fc47a' }
+const KANTE = { wiese: '#9fc47a', wald: '#89b56a', wasser: '#336fb0', berg: '#a9b19d', dorf: '#9fc47a', rebberg: '#86ad4c', schnee: '#b7c7e2', acker: '#8a5530', industrie: '#9fc47a', winter: '#c3d1e6', stadt: '#8d9199' }
 const KACHEL_H = 0.935
 /** Breite des dunkelgrauen Rands um das Brett in Feldern; seit 2026-11-27 0,24 statt 0,15 (Michael: «Der dunkelgraue Rand muss etwas breiter sein, damit die
  * weissen Dreieck-Pfeile besser Platz haben»; gewählt) */
@@ -115,6 +115,9 @@ const LANDSCHAFT: Array<{ w: Werkzeug; text: string }> = [
   { w: { art: 'grund', grund: 'acker' }, text: 'Acker' },
   // seit 2026-11-27 (Michael: «Industriegebäude anzeigen statt Wohnhäuser»): Hallen und Silos, gezeichnet
   { w: { art: 'grund', grund: 'industrie' }, text: 'Industrie' },
+  // seit 2026-12-02 (Michael: «mehr Landschafts Bilder wie die Wiese. Und zwar Winter, Urban … und zudem urbane Gebäude»)
+  { w: { art: 'grund', grund: 'winter' }, text: 'Winter' },
+  { w: { art: 'grund', grund: 'stadt' }, text: 'Stadt' },
   { w: { art: 'objekt', objekt: 'kirche' }, text: 'Kirche' },
   { w: { art: 'objekt', objekt: 'bauernhof' }, text: 'Bauernhof' },
   { w: { art: 'strasse' }, text: 'Strasse' },
@@ -713,13 +716,15 @@ function KnopfLandschaft({ f, i, j }: { f: Feld; i: number; j: number }) {
   const objekte: Objekt[] = f.grund === 'wald' ? [o('gb_obj_nadelbaum_02', 0.3, 0.6, 0.3), o('gb_obj_laubbaum_02', 0.65, 0.85, 0.42)]
     : f.grund === 'berg' && !f.gleis ? [o('gb_obj_gipfel_klein_01', 0.5, 0.82, 0.85)]
     : f.grund === 'dorf' ? [o('gb_obj_haus_02', 0.3, 0.5, 0.38), o('gb_obj_haus_05', 0.66, 0.85, 0.4)]
-    : f.grund === 'schnee' ? [o('gb_obj_nadelbaum_schnee_01', 0.5, 0.88, 0.45)] : []
+    : f.grund === 'schnee' ? [o('gb_obj_nadelbaum_schnee_01', 0.5, 0.88, 0.45)]
+    : f.grund === 'winter' ? [o('gb_obj_laubbaum_winter_01', 0.35, 0.7, 0.45), o('gb_obj_busch_winter_01', 0.72, 0.9, 0.3)]
+    : f.grund === 'stadt' ? [o('gb_obj_stadt_altstadt_02', 0.27, 0.62, 0.3), o('gb_obj_stadt_block_01', 0.65, 0.95, 0.55)] : []
   const gebiet = (fill: string, e: number) => <rect x={i + e} y={j + e} width={1 - 2 * e} height={KACHEL_H - 2 * e} rx={0.18} fill={fill} />
   return (
     <g>
       <clipPath id={`gb-knopf-${f.grund}`}><rect x={i + 0.015} y={j + 0.015} width={0.97} height={KACHEL_H} rx={0.05} /></clipPath>
       <g clipPath={`url(#gb-knopf-${f.grund})`}>
-        <image href={bild('gb_grund_wiese_01')} x={i} y={j} width={1} height={1} preserveAspectRatio="none" />
+        <image href={bild(f.grund === 'winter' ? 'gb_grund_winter_01' : f.grund === 'stadt' ? 'gb_grund_stadt_01' : 'gb_grund_wiese_01')} x={i} y={j} width={1} height={1} preserveAspectRatio="none" />
         {f.grund === 'wald' && gebiet('url(#gb-wald)', 0.07)}
         {f.grund === 'berg' && gebiet('url(#gb-fels)', 0.07)}
         {f.grund === 'wasser' && <>{gebiet('#d8cf9a', 0.06)}{gebiet('url(#gb-wasser)', 0.12)}</>}
@@ -735,7 +740,7 @@ function KnopfLandschaft({ f, i, j }: { f: Feld; i: number; j: number }) {
 
 /** ein Feld: die Fläche und, ohne «nurFlaeche», seine Landschaft für sich allein (auf den Knöpfen) */
 function GrundBild({ f, i, j, nurFlaeche = false }: { f: Feld; i: number; j: number; nurFlaeche?: boolean }) {
-  const grundFarbe = f.grund === 'wald' ? F.wald : f.grund === 'wasser' ? F.wasser : f.grund === 'berg' ? F.berg : f.grund === 'schnee' ? '#e8eff9' : f.grund === 'acker' ? '#b06a3e' : F.wiese
+  const grundFarbe = f.grund === 'wald' ? F.wald : f.grund === 'wasser' ? F.wasser : f.grund === 'berg' ? F.berg : f.grund === 'schnee' || f.grund === 'winter' ? '#e8eff9' : f.grund === 'stadt' ? '#a9adb4' : f.grund === 'acker' ? '#b06a3e' : F.wiese
   return (
     <g>
       <rect x={i + 0.015} y={j + 0.015} width={0.97} height={0.97} rx={0.05} fill={KANTE[f.grund]} />

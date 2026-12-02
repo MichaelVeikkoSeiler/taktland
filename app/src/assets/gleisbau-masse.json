@@ -64,7 +64,15 @@
 ],
 "w": 512
 },
+"gb_grund_stadt_01": {
+"h": 512,
+"w": 512
+},
 "gb_grund_wiese_01": {
+"h": 512,
+"w": 512
+},
+"gb_grund_winter_01": {
 "h": 512,
 "w": 512
 },
@@ -78,6 +86,10 @@
 },
 "gb_obj_busch_02": {
 "h": 274,
+"w": 320
+},
+"gb_obj_busch_winter_01": {
+"h": 235,
 "w": 320
 },
 "gb_obj_fels_01": {
@@ -156,6 +168,10 @@
 "h": 245,
 "w": 320
 },
+"gb_obj_laubbaum_winter_01": {
+"h": 320,
+"w": 250
+},
 "gb_obj_nadelbaum_01": {
 "h": 320,
 "w": 220
@@ -175,6 +191,34 @@
 "gb_obj_nadelbaum_schnee_01": {
 "h": 320,
 "w": 198
+},
+"gb_obj_scheune_01": {
+"h": 305,
+"w": 320
+},
+"gb_obj_stadt_altstadt_01": {
+"h": 320,
+"w": 147
+},
+"gb_obj_stadt_altstadt_02": {
+"h": 320,
+"w": 148
+},
+"gb_obj_stadt_block_01": {
+"h": 318,
+"w": 320
+},
+"gb_obj_stadt_buero_01": {
+"h": 316,
+"w": 320
+},
+"gb_obj_stadt_ecke_01": {
+"h": 320,
+"w": 223
+},
+"gb_obj_stadt_hochhaus_01": {
+"h": 320,
+"w": 106
 },
 "gb_textur_acker_01": {
 "h": 512,
