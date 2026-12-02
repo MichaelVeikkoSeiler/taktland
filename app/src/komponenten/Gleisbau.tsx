@@ -740,11 +740,13 @@ function KnopfLandschaft({ f, i, j }: { f: Feld; i: number; j: number }) {
 }
 
 /** ein Feld: die Fläche und, ohne «nurFlaeche», seine Landschaft für sich allein (auf den Knöpfen) */
-function GrundBild({ f, i, j, nurFlaeche = false }: { f: Feld; i: number; j: number; nurFlaeche?: boolean }) {
+function GrundBild({ f, i, j, nurFlaeche = false, boden = 'wiese' }: { f: Feld; i: number; j: number; nurFlaeche?: boolean; boden?: Grundboden }) {
+  // die Kante wie der Boden des Bretts, wo der Grund selbst keine eigene hat (Dorf, Industrie, Wald, Berg im Winter)
+  const kante = boden !== 'wiese' && ['dorf', 'industrie', 'wald', 'berg', 'rebberg', 'acker'].includes(f.grund) ? KANTE[boden] : KANTE[f.grund]
   const grundFarbe = f.grund === 'wald' ? F.wald : f.grund === 'wasser' ? F.wasser : f.grund === 'berg' ? F.berg : f.grund === 'schnee' || f.grund === 'winter' ? '#e8eff9' : f.grund === 'stadt' ? '#a9adb4' : f.grund === 'acker' ? '#b06a3e' : F.wiese
   return (
     <g>
-      <rect x={i + 0.015} y={j + 0.015} width={0.97} height={0.97} rx={0.05} fill={KANTE[f.grund]} />
+      <rect x={i + 0.015} y={j + 0.015} width={0.97} height={0.97} rx={0.05} fill={kante} />
       <rect x={i + 0.015} y={j + 0.015} width={0.97} height={KACHEL_H} rx={0.05} fill={grundFarbe} />
       {!nurFlaeche && <KnopfLandschaft f={f} i={i} j={j} />}
     </g>
@@ -1382,7 +1384,7 @@ export function Gleisbau() {
   const unten = useMemo(() => (
     <>
       <WiesenMuster sp={SP} ze={ZE} kante={KANTE[boden]} flaeche={boden === 'wiese' ? F.wiese : boden === 'winter' ? '#e8eff9' : '#a9adb4'} boden={boden} />
-      {brett.map((z, j) => z.map((f, i) => (f.grund === boden ? null : <GrundBild key={`g${i},${j}`} f={f} i={i} j={j} nurFlaeche />)))}
+      {brett.map((z, j) => z.map((f, i) => (f.grund === boden ? null : <GrundBild key={`g${i},${j}`} f={f} i={i} j={j} nurFlaeche boden={boden} />)))}
       <Landschaft brett={brett} boden={boden} />
       <GelaendeBild brett={brett} />
       <IndustrieBild brett={brett} />

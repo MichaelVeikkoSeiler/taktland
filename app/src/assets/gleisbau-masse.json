@@ -80,6 +80,22 @@
 "h": 193,
 "w": 320
 },
+"gb_obj_bauernhof_winter_01": {
+"h": 290,
+"w": 320
+},
+"gb_obj_baum_platz_winter_01": {
+"h": 320,
+"w": 239
+},
+"gb_obj_brunnen_winter_01": {
+"h": 320,
+"w": 279
+},
+"gb_obj_brunnen_winter_02": {
+"h": 320,
+"w": 281
+},
 "gb_obj_busch_01": {
 "h": 254,
 "w": 320
@@ -98,6 +114,10 @@
 },
 "gb_obj_fels_02": {
 "h": 151,
+"w": 320
+},
+"gb_obj_fels_winter_01": {
+"h": 294,
 "w": 320
 },
 "gb_obj_gipfel_gross_01": {
@@ -148,9 +168,29 @@
 "h": 320,
 "w": 255
 },
+"gb_obj_haus_winter_01": {
+"h": 320,
+"w": 263
+},
+"gb_obj_haus_winter_02": {
+"h": 320,
+"w": 274
+},
+"gb_obj_haus_winter_03": {
+"h": 320,
+"w": 277
+},
 "gb_obj_kirche_01": {
 "h": 320,
 "w": 283
+},
+"gb_obj_kirche_winter_01": {
+"h": 320,
+"w": 212
+},
+"gb_obj_laterne_winter_01": {
+"h": 320,
+"w": 205
 },
 "gb_obj_laubbaum_01": {
 "h": 320,
@@ -192,9 +232,21 @@
 "h": 320,
 "w": 198
 },
+"gb_obj_nadelbaum_schnee_02": {
+"h": 320,
+"w": 215
+},
 "gb_obj_scheune_01": {
 "h": 305,
 "w": 320
+},
+"gb_obj_scheune_winter_01": {
+"h": 320,
+"w": 317
+},
+"gb_obj_schneemann_01": {
+"h": 320,
+"w": 239
 },
 "gb_obj_stadt_altstadt_01": {
 "h": 320,
@@ -203,6 +255,10 @@
 "gb_obj_stadt_altstadt_02": {
 "h": 320,
 "w": 148
+},
+"gb_obj_stadt_bahnhof_01": {
+"h": 192,
+"w": 320
 },
 "gb_obj_stadt_block_01": {
 "h": 318,
@@ -220,7 +276,15 @@
 "h": 320,
 "w": 106
 },
+"gb_obj_stadt_parkhaus_01": {
+"h": 293,
+"w": 320
+},
 "gb_textur_acker_01": {
+"h": 512,
+"w": 512
+},
+"gb_textur_eis_01": {
 "h": 512,
 "w": 512
 },
@@ -237,6 +301,10 @@
 "w": 512
 },
 "gb_textur_waldboden_01": {
+"h": 512,
+"w": 512
+},
+"gb_textur_waldboden_winter_01": {
 "h": 512,
 "w": 512
 },

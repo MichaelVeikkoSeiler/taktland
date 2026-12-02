@@ -4,7 +4,7 @@
  * gesäubert und verkleinert), ihre Masse in src/assets/gleisbau-masse.json. Lage, Auswahl und Grösse der Objekte nach festem Zufall je Feld.
  * Ein Baukasten, keine Wirklichkeit: alle Masse und Regeln gewählt.
  */
-import { type Brett, type Feld, flussKanten, strasseAlsBruecke, strasseGerade, strasseUeberGleis, grosseKurve, grossGeometrie, istBahnhof, spalten, strassenKanten, type Stueck, tunnelWeiter, kanteVon, wege, wegPunkte, zeilen, type Grundboden } from '../gleisbau'
+import { type Brett, type Feld, flussKanten, strasseAlsBruecke, strasseGerade, strasseUeberGleis, grosseKurve, grossGeometrie, istBahnhof, spalten, strassenKanten, type Stueck, tunnelWeiter, kanteVon, wege, wegPunkte, zeilen, type Grundboden, grundboden } from '../gleisbau'
 import type { ReactElement } from 'react'
 import MASSE from '../assets/gleisbau-masse.json'
 
@@ -55,6 +55,8 @@ export function MusterDefs() {
     <svg width={0} height={0} aria-hidden="true" style={{ position: 'absolute' }}>
       <defs>
         {muster('gb-wald', 'gb_textur_waldboden_01')}
+        {muster('gb-wald-winter', 'gb_textur_waldboden_winter_01')}
+        {muster('gb-eis', 'gb_textur_eis_01')}
         {muster('gb-fels', 'gb_textur_fels_01')}
         {muster('gb-wasser', 'gb_textur_wasser_01')}
         {muster('gb-reben', 'gb_textur_rebberg_01')}
@@ -281,6 +283,8 @@ export function WiesenMuster({ sp, ze, kante, flaeche, boden = 'wiese' }: { sp: 
 }
 
 export function Landschaft({ brett, boden = 'wiese' }: { brett: Brett; boden?: Grundboden }) {
+  // im Winter Waldboden mit Schnee, Seen und Flüsse zugefroren, das Ufer verschneit (seit 2026-12-02, Bilder von Michael)
+  const fl = boden === 'winter' ? { ...FUELLUNG, wald: 'url(#gb-wald-winter)', wasser: 'url(#gb-eis)', ufer: '#dde5f0' } : FUELLUNG
   const wiese = bild('gb_grund_wiese_01')
   // nur die Felder mit anderem Grund oder einem Fluss; die Wiese kommt aus WiesenMuster
   const besondere: Array<[number, number]> = []
@@ -298,7 +302,9 @@ export function Landschaft({ brett, boden = 'wiese' }: { brett: Brett; boden?: G
         {besondere.map(([i, j]) => {
           const fx = (i + 2 * j) % 2 === 1, fy = (2 * i + j) % 3 === 0, g = brett[j][i].grund
           // Winter und Stadt als eigener Boden wie die Wiese (seit 2026-12-02)
-          return <image key={`w${i},${j}`} href={g === 'winter' ? bild('gb_grund_winter_01') : g === 'stadt' ? bild('gb_grund_stadt_01') : wiese} x={0} y={0} width={1} height={1} preserveAspectRatio="none"
+          // unter Dorf, Wald, Berg und Wasser der Boden des Bretts (im Winter Schnee statt Wiese)
+          const unter = g === 'winter' || g === 'stadt' || g === 'wiese' ? g : boden
+          return <image key={`w${i},${j}`} href={unter === 'wiese' ? wiese : bild(`gb_grund_${unter}_01`)} x={0} y={0} width={1} height={1} preserveAspectRatio="none"
                         transform={`translate(${fx ? i + 1 : i} ${fy ? j + 1 : j}) scale(${fx ? -1 : 1} ${fy ? -1 : 1})`} />
         })}
         {/* der Waldboden ohne Kante: innen voll, gegen aussen in die Wiese verlaufend (Michael, 2026-11-27: «Wald soll keinen dunkleren Boden haben oder wenn dann
@@ -312,14 +318,14 @@ export function Landschaft({ brett, boden = 'wiese' }: { brett: Brett; boden?: G
               <path d={waldD} fill="#fff" filter="url(#gb-wald-weich)" />
             </mask>
           </defs>
-          <rect x={-1} y={-1} width={spalten(brett) + 2} height={zeilen(brett) + 2} fill={FUELLUNG.wald} mask="url(#gb-wald-maske)" />
+          <rect x={-1} y={-1} width={spalten(brett) + 2} height={zeilen(brett) + 2} fill={fl.wald} mask="url(#gb-wald-maske)" />
         </>}
-        <path d={gebietPfad(brett, 'rebberg', EINZUG.rebberg)} fill={FUELLUNG.rebberg} />
-        <path d={gebietPfad(brett, 'schnee', EINZUG.schnee)} fill={FUELLUNG.schnee} />
-        <path d={gebietPfad(brett, 'acker', EINZUG.acker)} fill={FUELLUNG.acker} />
-        <path d={gebietPfad(brett, 'berg', EINZUG.berg)} fill={FUELLUNG.berg} />
-        <path d={gebietPfad(brett, 'wasser', EINZUG.ufer)} fill={FUELLUNG.ufer} />
-        <path d={gebietPfad(brett, 'wasser', EINZUG.wasser)} fill={FUELLUNG.wasser} />
+        <path d={gebietPfad(brett, 'rebberg', EINZUG.rebberg)} fill={fl.rebberg} />
+        <path d={gebietPfad(brett, 'schnee', EINZUG.schnee)} fill={fl.schnee} />
+        <path d={gebietPfad(brett, 'acker', EINZUG.acker)} fill={fl.acker} />
+        <path d={gebietPfad(brett, 'berg', EINZUG.berg)} fill={fl.berg} />
+        <path d={gebietPfad(brett, 'wasser', EINZUG.ufer)} fill={fl.ufer} />
+        <path d={gebietPfad(brett, 'wasser', EINZUG.wasser)} fill={fl.wasser} />
         {/* Flüsse: von der Mitte zu jeder Kante, an der Fluss oder Wasser anschliesst, mit Ufer (Breiten gewählt) */}
         {(() => {
           const d: string[] = [], dw: string[] = [], m: string[] = []
@@ -350,10 +356,10 @@ export function Landschaft({ brett, boden = 'wiese' }: { brett: Brett; boden?: G
             }
           }
           return d.length ? <>
-            <path d={d.join(' ')} fill="none" stroke={FUELLUNG.ufer} strokeWidth={0.46} />
-            <path d={m.join(' ')} fill="none" stroke={FUELLUNG.ufer} strokeWidth={0.46} strokeLinecap="round" />
-            <path d={dw.join(' ')} fill="none" stroke={FUELLUNG.wasser} strokeWidth={0.34} />
-            <path d={m.join(' ')} fill="none" stroke={FUELLUNG.wasser} strokeWidth={0.34} strokeLinecap="round" />
+            <path d={d.join(' ')} fill="none" stroke={fl.ufer} strokeWidth={0.46} />
+            <path d={m.join(' ')} fill="none" stroke={fl.ufer} strokeWidth={0.46} strokeLinecap="round" />
+            <path d={dw.join(' ')} fill="none" stroke={fl.wasser} strokeWidth={0.34} />
+            <path d={m.join(' ')} fill="none" stroke={fl.wasser} strokeWidth={0.34} strokeLinecap="round" />
           </> : null
         })()}
       </g>
@@ -376,6 +382,9 @@ const BREITE: Record<string, number> = {
   // Stadt, Winter und Scheune (Michael, 2026-12-02, mit ChatGPT; Breiten gewählt)
   gb_obj_stadt_block_01: 0.44, gb_obj_stadt_buero_01: 0.42, gb_obj_stadt_altstadt_01: 0.22, gb_obj_stadt_altstadt_02: 0.22,
   gb_obj_stadt_hochhaus_01: 0.2, gb_obj_stadt_ecke_01: 0.4, gb_obj_laubbaum_winter_01: 0.26, gb_obj_busch_winter_01: 0.14, gb_obj_scheune_01: 0.28,
+  gb_obj_haus_winter_01: 0.25, gb_obj_haus_winter_02: 0.26, gb_obj_haus_winter_03: 0.27, gb_obj_kirche_winter_01: 0.5, gb_obj_bauernhof_winter_01: 0.72,
+  gb_obj_scheune_winter_01: 0.28, gb_obj_nadelbaum_schnee_02: 0.2, gb_obj_fels_winter_01: 0.15, gb_obj_schneemann_01: 0.1, gb_obj_baum_platz_winter_01: 0.2,
+  gb_obj_brunnen_winter_01: 0.17, gb_obj_brunnen_winter_02: 0.17, gb_obj_laterne_winter_01: 0.12, gb_obj_stadt_bahnhof_01: 0.85, gb_obj_stadt_parkhaus_01: 0.42,
 }
 const LAUB = ['gb_obj_laubbaum_01', 'gb_obj_laubbaum_02', 'gb_obj_laubbaum_03', 'gb_obj_laubbaum_04']
 const NADEL = ['gb_obj_nadelbaum_01', 'gb_obj_nadelbaum_02', 'gb_obj_nadelbaum_03', 'gb_obj_nadelbaum_04']
@@ -384,7 +393,20 @@ const FELS = ['gb_obj_fels_01', 'gb_obj_fels_02']
 const GROSS = ['gb_obj_gipfel_gross_01', 'gb_obj_gipfel_gross_02', 'gb_obj_gipfel_gross_03']
 const KLEIN = ['gb_obj_gipfel_klein_01', 'gb_obj_gipfel_klein_02', 'gb_obj_gipfel_klein_03']
 const HAEUSER = ['gb_obj_haus_01', 'gb_obj_haus_02', 'gb_obj_haus_03', 'gb_obj_haus_05']
-const STADT = ['gb_obj_stadt_block_01', 'gb_obj_stadt_buero_01', 'gb_obj_stadt_altstadt_01', 'gb_obj_stadt_altstadt_02', 'gb_obj_stadt_hochhaus_01', 'gb_obj_stadt_ecke_01']
+const STADT = ['gb_obj_stadt_block_01', 'gb_obj_stadt_buero_01', 'gb_obj_stadt_altstadt_01', 'gb_obj_stadt_altstadt_02', 'gb_obj_stadt_hochhaus_01', 'gb_obj_stadt_ecke_01', 'gb_obj_stadt_parkhaus_01']
+/**
+ * im Winter die Winterfassung jedes Objekts (Michael, 2026-12-02: «Sommer oder Winter oder Urban», die Bilder mit ChatGPT): Häuser, Kirche, Bauernhof,
+ * Scheune, Bäume, Büsche und Felsen mit Schnee; die Zuordnung gewählt, die Kapelle bleibt ohne Schnee
+ */
+const WINTER: Record<string, string> = {
+  gb_obj_haus_01: 'gb_obj_haus_winter_01', gb_obj_haus_02: 'gb_obj_haus_winter_02', gb_obj_haus_03: 'gb_obj_haus_winter_03',
+  gb_obj_haus_04: 'gb_obj_haus_winter_03', gb_obj_haus_05: 'gb_obj_haus_winter_02', gb_obj_kirche_01: 'gb_obj_kirche_winter_01',
+  gb_obj_bauernhof_01: 'gb_obj_bauernhof_winter_01', gb_obj_scheune_01: 'gb_obj_scheune_winter_01',
+  gb_obj_laubbaum_01: 'gb_obj_laubbaum_winter_01', gb_obj_laubbaum_02: 'gb_obj_laubbaum_winter_01', gb_obj_laubbaum_03: 'gb_obj_laubbaum_winter_01', gb_obj_laubbaum_04: 'gb_obj_laubbaum_winter_01',
+  gb_obj_nadelbaum_01: 'gb_obj_nadelbaum_schnee_01', gb_obj_nadelbaum_02: 'gb_obj_nadelbaum_schnee_02', gb_obj_nadelbaum_03: 'gb_obj_nadelbaum_schnee_01', gb_obj_nadelbaum_04: 'gb_obj_nadelbaum_schnee_02',
+  gb_obj_busch_01: 'gb_obj_busch_winter_01', gb_obj_busch_02: 'gb_obj_busch_winter_01', gb_obj_fels_01: 'gb_obj_fels_winter_01', gb_obj_fels_02: 'gb_obj_fels_winter_01',
+}
+const DORFPLATZ_WINTER = ['gb_obj_brunnen_winter_01', 'gb_obj_brunnen_winter_02', 'gb_obj_baum_platz_winter_01', 'gb_obj_laterne_winter_01']
 const waehle = (l: string[], z: number) => l[Math.min(l.length - 1, Math.floor(z * l.length))]
 const hoehe = (name: string, b: number) => { const m = masse(name); return m ? (b * m.h) / m.w : b }
 
@@ -443,7 +465,9 @@ export function objekteBauen(b: Brett, imTunnel: (b: Brett, x: number, y: number
     }
     return true
   }
-  const setze = (name: string, x: number, y: number, s: number, z: number, pruefen = true) => {
+  const winter = grundboden(b) === 'winter', bahnhofGebaut = new Set<string>()
+  const setze = (name0: string, x: number, y: number, s: number, z: number, pruefen = true) => {
+    const name = winter ? WINTER[name0] ?? name0 : name0
     const bb = (BREITE[name] ?? 0.2) * s
     x = Math.max(bb / 2 + 0.03, Math.min(sp - bb / 2 - 0.03, x)) // nicht über den Rand des Bretts
     if (pruefen && !frei(x, y, bb, hoehe(name, bb))) return
@@ -508,9 +532,14 @@ export function objekteBauen(b: Brett, imTunnel: (b: Brett, x: number, y: number
         const name = mitKapelle && k === 1 ? 'gb_obj_haus_06' : rand && z(k + 30) < 0.25 ? (z(k + 35) < 0.5 ? 'gb_obj_haus_04' : 'gb_obj_scheune_01') : waehle(HAEUSER, z(k + 11))
         setze(name, x, y, 0.95 + z(k + 20) * 0.1, z(k + 40))
       }
-      if (z(60) < 0.5) setze(waehle(LAUB, z(61)), i + 0.12 + z(62) * 0.76, j + 0.93, 0.85, z(63))
+      // im Winter statt des Baums ab und zu ein Brunnen, ein Baum mit Gitter oder eine Laterne (gewählt)
+      if (z(60) < 0.5) setze(winter && z(64) < 0.6 ? waehle(DORFPLATZ_WINTER, z(65)) : waehle(LAUB, z(61)), i + 0.12 + z(62) * 0.76, j + 0.93, 0.85, z(63))
     } else if (f.grund === 'stadt') {
       // Stadt (Michael, 2026-12-02: «Urban … und zudem urbane Gebäude»): zwei Gebäude je Feld, schmale Altstadthäuser zu zweit (gewählt)
+      // neben einem Bahnhof das Bahnhofsgebäude, über das ganze Feld (seit 2026-12-02)
+      // je Bahnhof nur eines, auf dem ersten Stadtfeld daneben
+      const bf = [[0, -1], [1, 0], [0, 1], [-1, 0]].map(([di, dj]) => [i + di, j + dj]).find(([u, v]) => istBahnhof(b[v]?.[u]?.gleis))
+      if (bf && !bahnhofGebaut.has(`${bf[0]},${bf[1]}`)) { bahnhofGebaut.add(`${bf[0]},${bf[1]}`); setze('gb_obj_stadt_bahnhof_01', i + 0.5, j + 0.88, 1, z(1)); continue }
       for (let k = 0; k < 2; k++) {
         const name = waehle(STADT, z(k + 11)), schmal = name.includes('altstadt') || name.includes('hochhaus')
         const x = i + 0.3 + k * 0.4 + (z(k) - 0.5) * 0.06, y = j + 0.5 + k * 0.42
@@ -522,7 +551,8 @@ export function objekteBauen(b: Brett, imTunnel: (b: Brett, x: number, y: number
       if (z(18) > wieseDicht) continue
       if (z(1) < 0.3) setze('gb_obj_busch_winter_01', i + 0.15 + z(3) * 0.7, j + 0.25 + z(4) * 0.65, 0.9 + z(5) * 0.3, z(6))
       if (z(7) < 0.2) setze('gb_obj_laubbaum_winter_01', i + 0.15 + z(9) * 0.7, j + 0.35 + z(10) * 0.55, 0.9 + z(11) * 0.2, z(12))
-      if (z(13) < 0.12) setze('gb_obj_nadelbaum_schnee_01', i + 0.15 + z(15) * 0.7, j + 0.3 + z(16) * 0.6, 0.9, z(17))
+      if (z(13) < 0.12) setze(z(14) < 0.5 ? 'gb_obj_nadelbaum_schnee_01' : 'gb_obj_nadelbaum_schnee_02', i + 0.15 + z(15) * 0.7, j + 0.3 + z(16) * 0.6, 0.9, z(17))
+      if (z(19) < 0.04) setze('gb_obj_schneemann_01', i + 0.2 + z(21) * 0.6, j + 0.4 + z(22) * 0.5, 1, z(23))
     } else if (f.grund === 'wiese') {
       // auf grossen Brettern weniger Schmuck auf der Wiese, sonst wird das Bild zu langsam (bis 900 Felder wie bisher, gewählt)
       if (z(18) > wieseDicht) continue
