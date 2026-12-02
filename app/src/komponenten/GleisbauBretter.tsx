@@ -82,13 +82,18 @@ export default function GleisbauBretter({ bretter, setBretter, oeffnen, neu }: {
           <div role="radiogroup" aria-label="Landschaft" className="mt-2 flex flex-wrap gap-2">
             {([['wiese', 'Sommerland'], ['winter', 'Winterland'], ['stadt', 'Stadtleben']] as const).map(([b, t]) => (
               <button key={b} type="button" role="radio" aria-checked={boden === b} onClick={() => setBoden(b)}
-                      className={`flex flex-col items-center gap-1 rounded-lg p-1.5 text-sm font-medium ${boden === b ? 'bg-sbb-anthracite text-white' : 'bg-white dark:bg-sbb-iron'}`}>
+                      className={`relative flex flex-col items-center gap-1 rounded-lg p-1.5 text-sm ${boden === b
+                        ? 'bg-sbb-red font-bold text-white ring-2 ring-sbb-red ring-offset-2 ring-offset-sbb-milk dark:ring-offset-sbb-charcoal'
+                        : 'bg-white font-medium opacity-60 dark:bg-sbb-iron'}`}>
+                {/* gewählt deutlich (Michael, 2026-12-02: «Es ist zu wenig deutlich welches ausgewählt ist»): Karmin mit Ring und Haken, die anderen blasser */}
+                {boden === b && <span aria-hidden="true" className="absolute right-0.5 top-0.5 flex size-5 items-center justify-center rounded-full bg-white text-xs font-bold text-sbb-red">✓</span>}
                 <img src={bild(`gb_grund_${b}_01`)} alt="" className="size-14 rounded" />{t}
               </button>
             ))}
           </div>
           <p className="mt-3 text-sm">Wie viele Felder breit und hoch?</p>
-          <GroesseWahl sp={8} ze={6} text="Erstellen" waehlen={(sp, ze) => { setNeuOffen(false); neu(sp, ze, boden) }} />
+          {/* 10 × 16 Felder als Vorgabe (Michael, 2026-12-02: «Zudem soll das die Standardgrösse werden»; vorher 8 × 6) */}
+          <GroesseWahl sp={10} ze={16} text="Erstellen" waehlen={(sp, ze) => { setNeuOffen(false); neu(sp, ze, boden) }} />
         </div>
       )}
       <h2 className="mt-6 text-lg font-bold">Meine Bretter</h2>

@@ -3397,7 +3397,7 @@ export function Gleisbau() {
                     {([['wiese', 'Sommerland'], ['winter', 'Winterland'], ['stadt', 'Stadtleben']] as const).map(([b, t]) => (
                       <button key={b} type="button" role="radio" aria-checked={boden === b} disabled={faehrt}
                               onClick={() => { setBrett(brett.map((z) => z.map((f) => (f.grund === 'wiese' || f.grund === 'winter' || f.grund === 'stadt' ? { ...f, grund: b } : f)))); knopfTon(true) }}
-                              className={`min-h-11 rounded-lg px-4 font-bold disabled:opacity-40 ${boden === b ? 'bg-sbb-anthracite text-white' : 'border border-sbb-cloud bg-white hover:border-sbb-black dark:border-sbb-iron dark:bg-sbb-midnight'}`}>{t}</button>
+                              className={`min-h-11 rounded-lg px-4 font-bold disabled:opacity-40 ${boden === b ? 'bg-sbb-red text-white ring-2 ring-sbb-red ring-offset-2 ring-offset-white dark:ring-offset-sbb-charcoal' : 'border border-sbb-cloud bg-white text-sbb-metal hover:border-sbb-black dark:border-sbb-iron dark:bg-sbb-midnight dark:text-sbb-storm'}`}>{boden === b ? `✓ ${t}` : t}</button>
                     ))}
                   </div></>}
                 {!aufgabe && <><p className="mt-4 text-sm font-bold">Grösse des Bretts</p>
