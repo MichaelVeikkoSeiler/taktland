@@ -3,7 +3,7 @@ import { useEchtesVollbild } from './Netzkarte'
 import { abfahrtsPfiff, antwortTon, kirchenSchlag, knopfTon, zuggeraeuschAus, zuggeraeuschTempo } from '../audio'
 import {
   type Brett, brettAusCode, brettCode, bretterLesen, bretterMerken, type GespeichertesBrett, neueId, type Gleis, bahnhofGruppen, bahnhofNamen, bahnhofTitel, type Dreh, type Feld, type GleisArt, groesseAendern, type Grund, leer,
-  anfangZumGriff, grossAnfang, grosseEntfernen, grosseKurve, grosseLegen, grossGeometrie, grossLinien, ampelGilt, istBahnhof, istWeiche, kanteVon, stellungen, linieLegen, bauGleis, type Bauart, type Objektart, feldOhneStrom, endenWeg, strassenNachbarn, strasseVerbinden, DXY, offeneEnden, strasseMoeglich, spalten, type Stueck, stueckLaenge, stueckPunkt, tunnelWeiter, tunnelWeiterAnKante, verschieben, type WagenLage, WAGEN_LAENGE, wege, wegPunkte, zeilen, Zug, zufallsBeispiel,
+  anfangZumGriff, grossAnfang, grosseEntfernen, grosseKurve, grosseLegen, grossGeometrie, grossLinien, ampelGilt, istBahnhof, istWeiche, kanteVon, stellungen, linieLegen, bauGleis, type Bauart, type Objektart, feldOhneStrom, endenWeg, strassenNachbarn, strasseVerbinden, DXY, offeneEnden, strasseMoeglich, strassenKanten, spalten, type Stueck, stueckLaenge, stueckPunkt, tunnelWeiter, tunnelWeiterAnKante, verschieben, type WagenLage, WAGEN_LAENGE, wege, wegPunkte, zeilen, Zug, zufallsBeispiel,
   WAGEN, WAGEN_MIN, WAGEN_MAX, bauGilt, gueterGilt, zugStartGilt, ohneStrasse, strasseGerade, ueberWasser, wagenGilt, knotenGruppen, HALT_S, brettRand, MIN_SEITE, MAX_BREITE, MAX_HOEHE,
   fahrCheck, versucheLesen, versuchBrauchen, VERSUCHE, VERSUCH_PAUSE_MS,
   grundboden, type Grundboden,
@@ -53,7 +53,7 @@ type Werkzeug =
   | { art: 'linie' } | { art: 'name' } | { art: 'ampel' } | { art: 'gleis'; gleis: GleisArt } | { art: 'tunnel' } | { art: 'bruecke' } | { art: 'grund'; grund: Grund } | { art: 'strasse' } | { art: 'weg' }
   | { art: 'fluss' } | { art: 'wagen' } | { art: 'knoten' } | { art: 'hang'; hang?: 18 | 19 } | { art: 'strom' }
   | { art: 'haltestelle' } | { art: 'wende' } | { art: 'strbruecke' } | { art: 'strtunnel' } | { art: 'zug'; zug: 'p' | 'g' }
-  | { art: 'bau'; bau: Bauart } | { art: 'objekt'; objekt: Objektart } | { art: 'viadukt' }
+  | { art: 'bau'; bau: Bauart } | { art: 'objekt'; objekt: Objektart } | { art: 'viadukt' } | { art: 'gleisUnter' }
 
 const GLEISE: Array<{ w: Werkzeug; text: string }> = [
   { w: { art: 'linie' }, text: 'Linie' },
@@ -69,6 +69,8 @@ const GLEISE: Array<{ w: Werkzeug; text: string }> = [
   { w: { art: 'gleis', gleis: 'drehscheibe' }, text: 'Drehscheibe' },
   { w: { art: 'gleis', gleis: 'kreuzung' }, text: 'Kreuzung' },
   { w: { art: 'gleis', gleis: 'ueberfuehrung' }, text: 'Überführung' },
+  // Gleis unter einer Strasse durch (Michael, 2026-12-02: «Und es soll auch Unterführungen geben», gewählt: «Gleis unter Strasse»)
+  { w: { art: 'gleisUnter' }, text: 'Unterführung' },
   { w: { art: 'gleis', gleis: 'doppelkurve' }, text: 'Doppelkurve' },
   // Doppelspur (Michael, 2026-11-27): zwei Spuren in einem Feld, Wechsel zwischen ihnen und von einem Gleis auf zwei
   { w: { art: 'gleis', gleis: 'doppel' }, text: 'Doppelspur' },
@@ -138,7 +140,7 @@ const STRASSEN: Array<{ w: Werkzeug; text: string }> = [
 // am Schluss jeder Kategorie «Entfernen» (Michael, 2026-11-27: «es sollte unten bei jeder Element-Kategorie am Schluss ein «Entfernen» Element geben»)
 const ENTFERNEN = { w: { art: 'weg' } as Werkzeug, text: 'Entfernen' }
 const GRUPPEN = [
-  { titel: 'Gleise', l: [...GLEISE.filter((x) => x.w.art === 'linie' || x.w.art === 'strom' || (x.w.art === 'gleis' && x.w.gleis !== 'bahnhof')), ENTFERNEN] },
+  { titel: 'Gleise', l: [...GLEISE.filter((x) => x.w.art === 'linie' || x.w.art === 'strom' || x.w.art === 'gleisUnter' || (x.w.art === 'gleis' && x.w.gleis !== 'bahnhof')), ENTFERNEN] },
   { titel: 'Züge', l: GLEISE.filter((x) => x.w.art === 'zug' || x.w.art === 'wagen') },
   { titel: 'Bauwerke', l: [...GLEISE.filter((x) => (x.w.art === 'gleis' && x.w.gleis === 'bahnhof') || ['name', 'tunnel', 'bruecke', 'viadukt', 'ampel', 'bau', 'knoten', 'objekt'].includes(x.w.art)), ENTFERNEN] },
   { titel: 'Strasse', l: STRASSEN },
@@ -668,10 +670,22 @@ function UeberfuehrungRampen({ brett }: { brett: Brett }) {
   // seit 2026-12-02 halb so weit, der Bogen schwächer und der Untergrund verlaufend (Michael: «Nur halb so weit ins Nachbarfeld und etwas weniger abbiegen.
   // Untergrund verlaufend»): die Fläche der Brücke blendet zum Ende hin aus
   const teile: ReactElement[] = [], gelaender: string[] = []
+  /*
+   * seit 2026-12-02 auch das Gleis auf einer Brücke über eine Strasse oder an Land; liegen solche Brücken hintereinander, sind sie eine lange Brücke, Rampen
+   * und Geländer nur an ihren Enden (Michael: «Werden Über und Unterführungen gekoppelt schwenkt das Geländer erst an den Enden der nun längeren Überführung aus»)
+   */
+  const obenKanten = (f?: Feld): number[] => {
+    if (!f?.gleis || f.teil || grosseKurve(f.gleis)) return []
+    if (f.gleis.art === 'ueberfuehrung') return wege(f.gleis)[1]
+    if (ueberWasser(f) && f.grund !== 'berg') return [...new Set(wege(f.gleis).flat())].filter((k) => k >= 0 && k < 4)
+    return []
+  }
+  const mitRampe = (f: Feld) => f.gleis?.art === 'ueberfuehrung' || (!!f.bruecke && !f.viadukt && f.grund !== 'wasser' && !f.fluss)
   brett.forEach((z, j) => z.forEach((f, i) => {
-    if (f.gleis?.art !== 'ueberfuehrung' || f.teil) return
-    const [a, c] = wege(f.gleis)[1]
-    for (const k of [a, c]) {
+    if (!mitRampe(f)) return
+    for (const k of obenKanten(f)) {
+      const n = brett[j + [-1, 0, 1, 0][k]]?.[i + [0, 1, 0, -1][k]]
+      if (obenKanten(n).includes((k + 2) % 4)) continue
       const dx = [0, 1, 0, -1][k], dy = [-1, 0, 1, 0][k], nx = -dy, ny = dx
       const ex = i + 0.5 + dx * 0.5, ey = j + 0.5 + dy * 0.5, L = UEBER_RAMPE
       const P = (l: number, q: number) => `${(ex + dx * l + nx * q).toFixed(3)},${(ey + dy * l + ny * q).toFixed(3)}`
@@ -1307,16 +1321,16 @@ function WerkzeugBild({ w, dreh }: { w: Werkzeug; dreh: Dreh }) {
       </svg>
     )
   }
-  if (w.art === 'haltestelle' || w.art === 'wende' || w.art === 'strbruecke' || w.art === 'strtunnel') {
+  if (w.art === 'haltestelle' || w.art === 'wende' || w.art === 'strbruecke' || w.art === 'strtunnel' || w.art === 'gleisUnter') {
     const b: Brett = w.art === 'wende' ? [[{ grund: 'wiese' }, { grund: 'wiese', strasse: true }, { grund: 'wiese', strasse: true, wende: true }]]
       : w.art === 'strtunnel' ? [[{ grund: 'wiese', strasse: true }, { grund: 'berg', strasse: true }, { grund: 'berg', strasse: true }]]
-      : w.art === 'strbruecke' ? [[{ grund: 'wiese', strasse: true }, { grund: 'wiese', strasse: true, gleis: { art: 'gerade', dreh: 0 }, strBruecke: true }, { grund: 'wiese', strasse: true }]]
+      : w.art === 'strbruecke' || w.art === 'gleisUnter' ? [[{ grund: 'wiese', strasse: true }, { grund: 'wiese', strasse: true, gleis: { art: 'gerade', dreh: 0 }, strBruecke: true }, { grund: 'wiese', strasse: true }]]
       : [[{ grund: 'wiese', strasse: true }, { grund: 'wiese', strasse: true, haltestelle: true }, { grund: 'wiese', strasse: true }]]
     return (
       <svg viewBox="0.5 -0.5 2 2" className="size-11" aria-hidden="true">
         {b[0].map((f, i) => <GrundBild key={i} f={f} i={i} j={0} />)}
         <StrassenBild brett={b} />
-        {w.art === 'strbruecke' && <><GleisBild f={b[0][1]} i={1} j={0} /><StrassenUeberBild brett={b} /></>}
+        {(w.art === 'strbruecke' || w.art === 'gleisUnter') && <><GleisBild f={b[0][1]} i={1} j={0} /><StrassenUeberBild brett={b} /></>}
       </svg>
     )
   }
@@ -2566,6 +2580,33 @@ export function Gleisbau() {
         if (n?.strasse && !n.gleis && !n.teil && strassenNachbarn(brett, u, v).length <= 1) strasseVerbinden(b1, i, j, d)
       }
       setBrett(b1); knopfTon(true)
+      return
+    }
+    // die Strasse auf dem Feld führt quer: das Gleis liegt quer zu ihr
+    const querZurStrasse = (): Dreh => (f.gleis ? f.gleis.dreh : strassenKanten(brett, i, j).some((k) => k % 2 === 0) ? 1 : 0)
+    const landGerade = f.grund !== 'wasser' && f.grund !== 'berg' && !f.fluss && (!f.gleis || f.gleis.art === 'gerade') && !f.teil
+    /*
+     * Überführung über eine Strasse (Michael, 2026-12-02: «Überführungen sollen auch über Strassen funktionieren»): auf einem Feld mit Strasse liegt das Gleis
+     * gerade auf einer Brücke über ihr (wie strasseUnterBruecke), mit Rampen wie die Überführung
+     */
+    if (w.art === 'gleis' && w.gleis === 'ueberfuehrung' && f.strasse && !f.strBruecke && landGerade) {
+      if (f.bruecke && f.gleis) { setMeldung('Das Gleis führt hier schon über die Strasse.'); return }
+      const { ampel: _a, ...o } = f
+      neu(i, j, { ...o, bruecke: true, gleis: { art: 'gerade', dreh: querZurStrasse() } }); knopfTon(true)
+      setMeldung('Das Gleis führt auf einer Brücke über die Strasse.')
+      return
+    }
+    // Unterführung: das Gleis gerade unter einer Strasse durch, die Strasse als Brücke darüber; nochmals tippen macht einen Bahnübergang daraus
+    if (w.art === 'gleisUnter') {
+      if (!landGerade) { setMeldung('Eine Unterführung braucht ein Feld an Land, leer, mit Strasse oder mit einer Geraden.'); return }
+      if (f.strasse && f.strBruecke && f.gleis) { const { strBruecke: _, ...o } = f; neu(i, j, o); knopfTon(false); setMeldung('Jetzt ein Bahnübergang.'); return }
+      if (!f.strasse && !f.gleis) { setMeldung('Tippe auf eine Strasse oder ein gerades Gleis. Dort führt das Gleis dann unter der Strasse durch.'); return }
+      const { ampel: _a, wende: _w, haltestelle: _h, bruecke: _b, ...o } = f
+      const m: Feld = { ...o, strasse: true, strBruecke: true, gleis: { art: 'gerade', dreh: querZurStrasse() } }
+      const nein = strasseMoeglich(m)
+      if (nein) { setMeldung(nein); return }
+      neu(i, j, m); knopfTon(true)
+      setMeldung('Das Gleis führt unter der Strasse durch.')
       return
     }
     let n: Feld = f
