@@ -116,9 +116,8 @@ const LANDSCHAFT: Array<{ w: Werkzeug; text: string }> = [
   { w: { art: 'grund', grund: 'acker' }, text: 'Acker' },
   // seit 2026-11-27 (Michael: «Industriegebäude anzeigen statt Wohnhäuser»): Hallen und Silos, gezeichnet
   { w: { art: 'grund', grund: 'industrie' }, text: 'Industrie' },
-  // seit 2026-12-02 (Michael: «mehr Landschafts Bilder wie die Wiese. Und zwar Winter, Urban … und zudem urbane Gebäude»)
-  { w: { art: 'grund', grund: 'winter' }, text: 'Winter' },
-  { w: { art: 'grund', grund: 'stadt' }, text: 'Stadt' },
+  // Winter und Stadt gelten seit 2026-12-02 fürs ganze Brett, nicht mehr als Werkzeug je Feld (Michael: «Nur je Brett»): beim neuen Brett gewählt, im Menü
+  // unter «Landschaft» gewechselt; «Wiese» setzt den Boden des Bretts
   { w: { art: 'objekt', objekt: 'kirche' }, text: 'Kirche' },
   { w: { art: 'objekt', objekt: 'bauernhof' }, text: 'Bauernhof' },
   { w: { art: 'strasse' }, text: 'Strasse' },
@@ -160,6 +159,8 @@ const MAL_WERKZEUGE: Array<Werkzeug['art']> = ['grund', 'fluss', 'strasse', 'str
 function malenAnwenden(b: Brett, felder: Array<[number, number]>, w: Werkzeug): Brett {
   const neu = b.map((z) => z.map((f) => ({ ...f })))
   let geaendert = false
+  // «Wiese» setzt den Boden des Bretts (im Winter Schnee, in der Stadt Pflaster)
+  if (w.art === 'grund' && w.grund === 'wiese') w = { ...w, grund: grundboden(b) }
   // eine Strasse kreuzt ein Gleis nur quer: liegt die Gerade längs zum Weg, bleibt das Feld ohne Strasse
   const laengs = (k: number) => {
     const [i, j] = felder[k], g = neu[j]?.[i]?.gleis
@@ -2339,7 +2340,7 @@ export function Gleisbau() {
       if (w.art === 'strom') { if (f.ohneStrom) { const { ohneStrom: _, ...o } = f; neu(i, j, o) } else neu(i, j, { ...f, ohneStrom: true }); knopfTon(true); return }
       // auf einer grossen Kurve setzt nur Boden und Tunnel etwas, alles andere geht dort nicht (vorher wurde daraus Berg)
       if (w.art !== 'grund' && w.art !== 'tunnel') { setMeldung('Auf einer grossen Kurve geht das nicht.'); return }
-      const grund: Grund = w.art === 'grund' ? w.grund : 'berg'
+      const grund: Grund = w.art === 'grund' ? (w.grund === 'wiese' ? grundboden(brett) : w.grund) : 'berg'
       neu(i, j, { ...f, grund }); knopfTon(true)
       return
     }
@@ -2483,7 +2484,7 @@ export function Gleisbau() {
         const d = ((f.gleis.dreh + 1) % 4) as Dreh
         setDreh(d); n = { ...f, gleis: { ...f.gleis, dreh: d } }
       } else n = { grund: 'berg', gleis: f.gleis ?? { art: 'gerade', dreh } }
-    } else if (w.art === 'grund') { n = { ...f, grund: w.grund }; if (w.grund === 'wasser' || w.grund === 'berg') delete n.fluss }
+    } else if (w.art === 'grund') { n = { ...f, grund: w.grund === 'wiese' ? grundboden(brett) : w.grund }; if (w.grund === 'wasser' || w.grund === 'berg') delete n.fluss }
     // Entfernen: zuerst das Gleis (die Strasse bleibt), dann die Strasse, dann der Grund
     // Entfernen: zuerst die Ampel, dann das Gleis (samt Brücke; die Strasse bleibt), dann die Strasse, dann der Grund
     else if (f.ampel) { const { ampel: _, ...ohne } = f; n = ohne }
@@ -3377,6 +3378,15 @@ export function Gleisbau() {
                     </span>
                   </div>
                 </div>
+                {!aufgabe && !auftrag && <><p className="mt-4 text-sm font-bold">Landschaft</p>
+                  {/* Sommer, Winter oder Stadt fürs ganze Brett (Michael, 2026-12-02: «Nur je Brett»): der Boden aller Felder mit Wiese, Schnee oder Pflaster wechselt */}
+                  <div role="radiogroup" aria-label="Landschaft" className="mt-1 flex gap-2">
+                    {([['wiese', 'Sommer'], ['winter', 'Winter'], ['stadt', 'Stadt']] as const).map(([b, t]) => (
+                      <button key={b} type="button" role="radio" aria-checked={boden === b} disabled={faehrt}
+                              onClick={() => { setBrett(brett.map((z) => z.map((f) => (f.grund === 'wiese' || f.grund === 'winter' || f.grund === 'stadt' ? { ...f, grund: b } : f)))); knopfTon(true) }}
+                              className={`min-h-11 rounded-lg px-4 font-bold disabled:opacity-40 ${boden === b ? 'bg-sbb-anthracite text-white' : 'border border-sbb-cloud bg-white hover:border-sbb-black dark:border-sbb-iron dark:bg-sbb-midnight'}`}>{t}</button>
+                    ))}
+                  </div></>}
                 {!aufgabe && <><p className="mt-4 text-sm font-bold">Grösse des Bretts</p>
                   <GroesseWahl key={`${SP}x${ZE}`} sp={SP} ze={ZE} gesperrt={faehrt} text="Grösse ändern"
                                waehlen={(sp, ze) => { setBrett(groesseAendern(brett, sp, ze)); setMeldung(null); setMenu(false); setZoom({ s: 1, x: 0, y: 0 }) }} /></>}
