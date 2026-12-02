@@ -406,6 +406,8 @@ const WINTER: Record<string, string> = {
   gb_obj_nadelbaum_01: 'gb_obj_nadelbaum_schnee_01', gb_obj_nadelbaum_02: 'gb_obj_nadelbaum_schnee_02', gb_obj_nadelbaum_03: 'gb_obj_nadelbaum_schnee_01', gb_obj_nadelbaum_04: 'gb_obj_nadelbaum_schnee_02',
   gb_obj_busch_01: 'gb_obj_busch_winter_01', gb_obj_busch_02: 'gb_obj_busch_winter_01', gb_obj_fels_01: 'gb_obj_fels_winter_01', gb_obj_fels_02: 'gb_obj_fels_winter_01',
 }
+/** das Winterbild eines Objekts, sonst dasselbe */
+export const winterBild = (name: string) => WINTER[name] ?? name
 const DORFPLATZ_WINTER = ['gb_obj_brunnen_winter_01', 'gb_obj_brunnen_winter_02', 'gb_obj_baum_platz_winter_01', 'gb_obj_laterne_winter_01']
 const waehle = (l: string[], z: number) => l[Math.min(l.length - 1, Math.floor(z * l.length))]
 const hoehe = (name: string, b: number) => { const m = masse(name); return m ? (b * m.h) / m.w : b }

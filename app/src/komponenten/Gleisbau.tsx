@@ -1,4 +1,4 @@
-import { type ReactElement, useEffect, useMemo, useRef, useState } from 'react'
+import { createContext, type ReactElement, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { useEchtesVollbild } from './Netzkarte'
 import { abfahrtsPfiff, antwortTon, kirchenSchlag, knopfTon, zuggeraeuschAus, zuggeraeuschTempo } from '../audio'
 import {
@@ -17,7 +17,7 @@ import { indexLaden } from '../daten'
 import { type Fahrgaeste, fahrgaesteStart, fahrgaesteWagen, fahrgaesteZeit } from '../gleisbauFahrgaeste'
 import GleisbauBretter, { brettLink, GroesseWahl } from './GleisbauBretter'
 import { DrehscheibeBild, LaermBild, NeuesObjektBild, UnterfuehrungBild, ViaduktBild } from './GleisbauBauwerke'
-import { bild, GelaendeBild, IndustrieBild, IndustrieFeld, GELAENDE_NAMEN, GelaendeVerlaeufe, Landschaft, WiesenMuster, masse, MusterDefs, type Objekt, ObjektBild, objekteBauen, PortalBild, SchrankenBild, StrassenBild, StrassenUeberBild, BusBild } from './GleisbauBilder'
+import { winterBild, bild, GelaendeBild, IndustrieBild, IndustrieFeld, GELAENDE_NAMEN, GelaendeVerlaeufe, Landschaft, WiesenMuster, masse, MusterDefs, type Objekt, ObjektBild, objekteBauen, PortalBild, SchrankenBild, StrassenBild, StrassenUeberBild, BusBild } from './GleisbauBilder'
 import { Bus, type BusLage, strassenNetz } from '../gleisbauBus'
 import { type Gueter, gueterHalt, gueterStart, gueterWagen, gueterWarten, gueterZeit, type Ladung } from '../gleisbauGueter'
 import { GUETER, LOKS, type LokTyp, lokNamen, WAGEN_ARTEN, type Zusammenstellung, zugLok } from '../gleisbauFahrzeuge'
@@ -713,8 +713,16 @@ function bogenTunnel(b: Brett, G: ReturnType<typeof grossGeometrie>) {
 }
 
 /** die Landschaft eines Felds für sich allein, auf den Knöpfen: Wiese, darauf das Gebiet und ein, zwei Objekte */
+/**
+ * der Boden des Bretts für die Bilder der Werkzeuge (Michael, 2026-12-02: «Ja bitte deine zwei Inputs angleichen»): im Winterland und Stadtleben zeigen die
+ * Knöpfe Schnee oder Pflaster statt der Wiese und die Winterbilder; nur um den Werkzeugkasten gesetzt, das Brett selbst bekommt den Boden als Angabe
+ */
+const KnopfBoden = createContext<Grundboden>('wiese')
+const BODEN_NAME: Record<Grundboden, string> = { wiese: 'Wiese', winter: 'Schnee', stadt: 'Pflaster' }
+
 function KnopfLandschaft({ f, i, j }: { f: Feld; i: number; j: number }) {
-  const o = (name: string, x: number, y: number, b: number): Objekt => ({ name, x: i + x, y: j + y, b, spiegeln: false })
+  const kb = useContext(KnopfBoden)
+  const o = (name: string, x: number, y: number, b: number): Objekt => ({ name: kb === 'winter' ? winterBild(name) : name, x: i + x, y: j + y, b, spiegeln: false })
   const objekte: Objekt[] = f.grund === 'wald' ? [o('gb_obj_nadelbaum_02', 0.3, 0.6, 0.3), o('gb_obj_laubbaum_02', 0.65, 0.85, 0.42)]
     : f.grund === 'berg' && !f.gleis ? [o('gb_obj_gipfel_klein_01', 0.5, 0.82, 0.85)]
     : f.grund === 'dorf' ? [o('gb_obj_haus_02', 0.3, 0.5, 0.38), o('gb_obj_haus_05', 0.66, 0.85, 0.4)]
@@ -726,10 +734,10 @@ function KnopfLandschaft({ f, i, j }: { f: Feld; i: number; j: number }) {
     <g>
       <clipPath id={`gb-knopf-${f.grund}`}><rect x={i + 0.015} y={j + 0.015} width={0.97} height={KACHEL_H} rx={0.05} /></clipPath>
       <g clipPath={`url(#gb-knopf-${f.grund})`}>
-        <image href={bild(f.grund === 'winter' ? 'gb_grund_winter_01' : f.grund === 'stadt' ? 'gb_grund_stadt_01' : 'gb_grund_wiese_01')} x={i} y={j} width={1} height={1} preserveAspectRatio="none" />
-        {f.grund === 'wald' && gebiet('url(#gb-wald)', 0.07)}
+        <image href={bild(`gb_grund_${f.grund === 'winter' || f.grund === 'stadt' ? f.grund : kb}_01`)} x={i} y={j} width={1} height={1} preserveAspectRatio="none" />
+        {f.grund === 'wald' && gebiet(kb === 'winter' ? 'url(#gb-wald-winter)' : 'url(#gb-wald)', 0.07)}
         {f.grund === 'berg' && gebiet('url(#gb-fels)', 0.07)}
-        {f.grund === 'wasser' && <>{gebiet('#d8cf9a', 0.06)}{gebiet('url(#gb-wasser)', 0.12)}</>}
+        {f.grund === 'wasser' && <>{gebiet(kb === 'winter' ? '#dde5f0' : '#d8cf9a', 0.06)}{gebiet(kb === 'winter' ? 'url(#gb-eis)' : 'url(#gb-wasser)', 0.12)}</>}
         {f.grund === 'rebberg' && gebiet('url(#gb-reben)', 0.07)}
         {f.grund === 'schnee' && gebiet('url(#gb-schnee)', 0.05)}
         {f.grund === 'acker' && gebiet('url(#gb-acker)', 0.07)}
@@ -741,7 +749,9 @@ function KnopfLandschaft({ f, i, j }: { f: Feld; i: number; j: number }) {
 }
 
 /** ein Feld: die Fläche und, ohne «nurFlaeche», seine Landschaft für sich allein (auf den Knöpfen) */
-function GrundBild({ f, i, j, nurFlaeche = false, boden = 'wiese' }: { f: Feld; i: number; j: number; nurFlaeche?: boolean; boden?: Grundboden }) {
+function GrundBild({ f: f0, i, j, nurFlaeche = false, boden = 'wiese' }: { f: Feld; i: number; j: number; nurFlaeche?: boolean; boden?: Grundboden }) {
+  // in den Knöpfen der Boden des Bretts statt der Wiese
+  const kb = useContext(KnopfBoden), f = f0.grund === 'wiese' && kb !== 'wiese' ? { ...f0, grund: kb } : f0
   // die Kante wie der Boden des Bretts, wo der Grund selbst keine eigene hat (Dorf, Industrie, Wald, Berg im Winter)
   const kante = boden !== 'wiese' && ['dorf', 'industrie', 'wald', 'berg', 'rebberg', 'acker'].includes(f.grund) ? KANTE[boden] : KANTE[f.grund]
   const grundFarbe = f.grund === 'wald' ? F.wald : f.grund === 'wasser' ? F.wasser : f.grund === 'berg' ? F.berg : f.grund === 'schnee' || f.grund === 'winter' ? '#e8eff9' : f.grund === 'stadt' ? '#a9adb4' : f.grund === 'acker' ? '#b06a3e' : F.wiese
@@ -1063,6 +1073,7 @@ function WagenBild({ w, tunnel, farbe = F.karmin, nr = 0 }: { w: WagenLage; tunn
 
 /** ein Werkzeug als kleines Bild auf dem Knopf */
 function WerkzeugBild({ w, dreh }: { w: Werkzeug; dreh: Dreh }) {
+  const kb = useContext(KnopfBoden)
   const n = w.art === 'gleis' ? grosseKurve({ art: w.gleis, dreh }) : 0
   if (n) {
     const [ai, aj] = grossAnfang(0, 0, n, dreh)
@@ -1113,11 +1124,11 @@ function WerkzeugBild({ w, dreh }: { w: Werkzeug; dreh: Dreh }) {
     )
   }
   if (w.art === 'objekt') {
-    const name = w.objekt === 'kirche' ? 'gb_obj_kirche_01' : 'gb_obj_bauernhof_01'
+    const name0 = w.objekt === 'kirche' ? 'gb_obj_kirche_01' : 'gb_obj_bauernhof_01', name = kb === 'winter' ? winterBild(name0) : name0
     return (
       <svg viewBox="0 0 1 1" className="size-11" aria-hidden="true">
         <GrundBild f={{ grund: 'wiese' }} i={0} j={0} nurFlaeche />
-        <image href={bild('gb_grund_wiese_01')} x={0.025} y={0.025} width={0.95} height={0.89} preserveAspectRatio="none" />
+        <image href={bild(`gb_grund_${kb}_01`)} x={0.025} y={0.025} width={0.95} height={0.89} preserveAspectRatio="none" />
         <ObjektBild o={{ name, x: 0.5, y: 0.86, b: w.objekt === 'kirche' ? 0.62 : 0.85, spiegeln: false }} />
       </svg>
     )
@@ -3153,9 +3164,10 @@ export function Gleisbau() {
                             className={`${gk ? 'order-2' : ''} ${hinweisReiter === g.titel && reiter !== g.titel ? LEUCHTEN : ''} shrink-0 rounded-lg px-1.5 py-1 text-[13px] font-bold sm:px-3 sm:text-sm ${reiter === g.titel ? 'bg-sbb-milk dark:bg-sbb-midnight' : 'text-sbb-metal dark:text-sbb-storm'}`}>{g.titel}</button>
                   ))}
                 </div>
+                <KnopfBoden.Provider value={boden}>
                 <div className="flex gap-1.5 overflow-x-auto px-2 pb-1 pt-1.5 [scrollbar-width:none]">
                   {(gruppen.find((g) => g.titel === reiter) ?? gruppen[0]).l.filter(({ w }) => (takt > 0 || w.art !== 'knoten') && !(auftrag && ((w.art === 'zug' && w.zug === 'g') || w.art === 'wagen')) && !(!aufgabe && w.art === 'zug'))
-                    .map(({ w, text }) => ({ w, text: auftrag && w.art === 'zug' ? 'Zug einsetzen' : text })).map(({ w, text }) => (
+                    .map(({ w, text }) => ({ w, text: auftrag && w.art === 'zug' ? 'Zug einsetzen' : w.art === 'grund' && w.grund === 'wiese' ? BODEN_NAME[boden] : text })).map(({ w, text }) => (
                     <button key={`${text}${JSON.stringify(w)}`} type="button" aria-pressed={gleich(w, werkzeug)} title={gleich(w, werkzeug) ? 'Nochmals tippen dreht' : undefined}
                             onClick={() => { if (gleich(w, werkzeug)) { setDreh(((dreh + 1) % 4) as Dreh); knopfTon(true) } else setWerkzeug(w) }}
                             className={`${knopf(gleich(w, werkzeug))} ${hinweis?.werkzeug === text && !gleich(w, werkzeug) ? LEUCHTEN : ''}`}>
@@ -3164,6 +3176,7 @@ export function Gleisbau() {
                     </button>
                   ))}
                 </div>
+                </KnopfBoden.Provider>
                 {/* unter «Züge» in einem Satz, was ein Zug trägt und wie man ihn setzt (Michael, 2026-11-26: «Das Konzept mit dem Auswählen der richtigen Züge
                     mit Wagen muss klarer sein. Wieviele Personen passen in einen Personenwagen? Was heisst eine Ladung im Güterverkehr?») */}
               </>
