@@ -26,7 +26,7 @@ export const zeilen = (b: Brett) => b.length
 
 export type Grund = 'wiese' | 'wald' | 'wasser' | 'berg' | 'dorf' | 'rebberg' | 'schnee' | 'acker' | 'industrie' | 'winter' | 'stadt'
 export type GleisArt = 'gerade' | 'kurve' | 'weiche' | 'kreuzung' | 'prellbock' | 'bahnhof' | 'kurvenbahnhof' | 'dreiweg' | 'bogen2' | 'bogen3' | 'weiche_l' | 'doppelkurve' | 'ueberfuehrung' | 'tweiche'
-  | 'doppel' | 'doppelbogen' | 'gleiswechsel' | 'xweiche' | 'yweiche' | 'ykurve' | 'drehscheibe' | 'ykurve_l'
+  | 'doppel' | 'doppelbogen' | 'gleiswechsel' | 'xweiche' | 'yweiche' | 'ykurve' | 'drehscheibe' | 'ykurve_l' | 'gleiswechsel_l'
 
 /** Bahnhof auf einer Geraden oder in einer Kurve (seit 2026-11-22; Michael: «Bahnhof darf auch in einer Kurve sein») */
 /** wo eine Ampel stehen kann: an einer Geraden, Kurve oder einem Bahnhof */
@@ -55,11 +55,11 @@ export const bauGleis = (b: Bauart): GleisArt => (b === 'depot' ? 'prellbock' : 
 // seit 2026-11-23 auch gespiegelt, der Abzweig nach links (Michael: «Weichen muss man spiegeln können»)
 // seit 2026-11-27 die T-Weiche: von unten nach links oder rechts, ohne Gerade (Michael: «Wir benötigen noch eine T Weiche»)
 export const istWeiche = (g?: Gleis) => g?.art === 'weiche' || g?.art === 'weiche_l' || g?.art === 'dreiweg' || g?.art === 'tweiche'
-  || g?.art === 'yweiche' || g?.art === 'ykurve' || g?.art === 'gleiswechsel' || g?.art === 'xweiche' || g?.art === 'drehscheibe' || g?.art === 'ykurve_l'
+  || g?.art === 'yweiche' || g?.art === 'ykurve' || g?.art === 'gleiswechsel' || g?.art === 'xweiche' || g?.art === 'drehscheibe' || g?.art === 'ykurve_l' || g?.art === 'gleiswechsel_l'
 /** wie viele Stellungen eine Weiche hat */
 export const stellungen = (g?: Gleis) => (g?.art === 'dreiweg' || g?.art === 'drehscheibe' ? 3 : 2)
 /** Doppelspur: Stücke mit zwei Spuren in einem Feld (seit 2026-11-27) */
-export const istDoppelspur = (g?: Gleis) => !!g && ['doppel', 'doppelbogen', 'gleiswechsel', 'xweiche', 'yweiche', 'ykurve', 'ykurve_l'].includes(g.art)
+export const istDoppelspur = (g?: Gleis) => !!g && ['doppel', 'doppelbogen', 'gleiswechsel', 'gleiswechsel_l', 'xweiche', 'yweiche', 'ykurve', 'ykurve_l'].includes(g.art)
 /** Kurve über 2 × 2 oder 3 × 3 Felder (seit 2026-11-22; Michael: «Kurvenelemente auch in 2x2 und 3x3 Kacheln»); n, sonst 0 */
 export const grosseKurve = (g?: Gleis) => (g?.art === 'bogen2' ? 2 : g?.art === 'bogen3' ? 3 : 0)
 
@@ -132,6 +132,9 @@ const WEGE: Record<GleisArt, Array<[number, number]>> = {
   doppelbogen: [[10, 9], [6, 5]],
   // Gleiswechsel: beide Spuren gerade, dazu von S0 hinüber nach N1 (Stellung 1)
   gleiswechsel: [[6, 4], [10, 8], [6, 8]],
+  // gespiegelt: von S1 hinüber nach N0 (Michael, 2026-12-02: «Beim Gleiswechsel muss es durch nochmaliges Klicken nicht drehen sondern den andersmöglichen
+  // Gleiswechsel anbieten. Beim nochmaligen Klicken drehen und auch dort wieder beim weiterklicken spiegeln»)
+  gleiswechsel_l: [[6, 4], [10, 8], [10, 4]],
   // X-Weiche (doppelter Gleiswechsel): dazu von S1 hinüber nach N0
   xweiche: [[6, 4], [10, 8], [6, 8], [10, 4]],
   // Y-Weiche: das einfache Gleis von Süd teilt sich in die zwei Spuren im Norden
@@ -162,6 +165,19 @@ const drehen = (k: number, d: number) => {
   return 4 + 4 * sd + e
 }
 
+/**
+ * das Gleis, das ein Werkzeug mit seiner Drehung legt: der Gleiswechsel wechselt beim nochmaligen Tippen zuerst auf den gespiegelten,
+ * dann gedreht, dann wieder gespiegelt (Drehung 0 bis 3 des Werkzeugs; um 180° gedreht ist er derselbe)
+ */
+export function werkzeugGleis(art: GleisArt, dreh: Dreh): Gleis {
+  if (art === 'gleiswechsel') return { art: dreh % 2 ? 'gleiswechsel_l' : 'gleiswechsel', dreh: (dreh >> 1) as Dreh }
+  return { art, dreh }
+}
+/** die Lage des Werkzeugs (0 bis 3) zu einem gelegten Gleiswechsel */
+export function gleiswechselLage(g: Gleis): Dreh {
+  return (((g.dreh % 2) * 2) + (g.art === 'gleiswechsel_l' ? 1 : 0)) as Dreh
+}
+
 /** die Wege durch ein Gleisstück mit seiner Drehung */
 export function wege(g: Gleis): Array<[number, number]> {
   return WEGE[g.art].map(([a, b]) => [drehen(a, g.dreh), drehen(b, g.dreh)])
@@ -181,6 +197,14 @@ export function ausgang(g: Gleis | undefined, ein: number): number | null {
       if (g.art === 'xweiche') { if (ein === s1) return x ? n0 : n1; if (ein === n0) return x ? s1 : s0 }
       if (ein === s1) return n1
       if (ein === n0) return s0
+      return null
+    }
+    if (g.art === 'gleiswechsel_l') {
+      const [s0, n0] = w[0], [s1, n1] = w[1], x = g.stellung === 1
+      if (ein === s1) return x ? n0 : n1
+      if (ein === n0) return x ? s1 : s0
+      if (ein === s0) return n0
+      if (ein === n1) return s1
       return null
     }
     if (ein === stamm) return w[Math.min(g.stellung ?? 0, w.length - 1)][1]
@@ -463,7 +487,7 @@ export function zufallsBeispiel(sp = SPALTEN, ze = ZEILEN): Brett {
 
 const SPEICHER = 'taktland.gleisbau.v1'
 const GRUENDE: Grund[] = ['wiese', 'wald', 'wasser', 'berg', 'dorf', 'rebberg', 'schnee', 'acker', 'industrie', 'winter', 'stadt']
-const ARTEN: GleisArt[] = ['gerade', 'kurve', 'weiche', 'kreuzung', 'prellbock', 'bahnhof', 'kurvenbahnhof', 'dreiweg', 'bogen2', 'bogen3', 'weiche_l', 'doppelkurve', 'ueberfuehrung', 'tweiche', 'doppel', 'doppelbogen', 'gleiswechsel', 'xweiche', 'yweiche', 'ykurve', 'drehscheibe', 'ykurve_l']
+const ARTEN: GleisArt[] = ['gerade', 'kurve', 'weiche', 'kreuzung', 'prellbock', 'bahnhof', 'kurvenbahnhof', 'dreiweg', 'bogen2', 'bogen3', 'weiche_l', 'doppelkurve', 'ueberfuehrung', 'tweiche', 'doppel', 'doppelbogen', 'gleiswechsel', 'xweiche', 'yweiche', 'ykurve', 'drehscheibe', 'ykurve_l', 'gleiswechsel_l']
 
 /** das gemerkte Brett, nur wenn es heil ist */
 export function brettLesen(): Brett | null {

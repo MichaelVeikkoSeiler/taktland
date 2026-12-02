@@ -7,7 +7,7 @@ import {
   WAGEN, WAGEN_MIN, WAGEN_MAX, bauGilt, gueterGilt, zugStartGilt, ohneStrasse, strasseGerade, ueberWasser, wagenGilt, knotenGruppen, HALT_S, brettRand, MIN_SEITE, MAX_BREITE, MAX_HOEHE,
   fahrCheck, versucheLesen, versuchBrauchen, VERSUCHE, VERSUCH_PAUSE_MS,
   grundboden, type Grundboden,
-} from '../gleisbau'
+  werkzeugGleis, gleiswechselLage } from '../gleisbau'
 import { Zurueck } from './Zurueck'
 import { Klappe } from './Klappe'
 import { type Aufgabe, AUFGABEN, bewerten, type Transport, type Ergebnis, fortschrittLesen, fortschrittMerken, reiheArbeitMerken, reiheZuruecksetzen, reiheGeloestMerken, transport } from '../gleisbauAufgaben'
@@ -226,6 +226,7 @@ function wegAktiv(g: Gleis, k: number) {
   if (!istWeiche(g)) return true
   const x = g.stellung === 1
   if (g.art === 'gleiswechsel') return k === 1 || (k === 0 ? !x : x)
+  if (g.art === 'gleiswechsel_l') return k === 0 || (k === 1 ? !x : x)
   if (g.art === 'xweiche') return k < 2 ? !x : x
   return k === (g.stellung ?? 0)
 }
@@ -1270,7 +1271,7 @@ function WerkzeugBild({ w, dreh }: { w: Werkzeug; dreh: Dreh }) {
     : w.art === 'tunnel' ? { grund: 'berg', gleis: { art: 'gerade', dreh } }
     : w.art === 'bruecke' ? { grund: 'wiese', bruecke: true, gleis: { art: 'gerade', dreh } }
     : w.art === 'viadukt' ? { grund: 'wiese', bruecke: true, viadukt: true, gleis: { art: 'gerade', dreh } }
-    : w.art === 'gleis' ? { grund: 'wiese', gleis: { art: w.gleis, dreh } } : { grund: 'wiese' }
+    : w.art === 'gleis' ? { grund: 'wiese', gleis: werkzeugGleis(w.gleis, dreh) } : { grund: 'wiese' }
   return (
     <svg viewBox="0 0 1 1" className="size-11" aria-hidden="true">
       <GrundBild f={f} i={0} j={0} />
@@ -2374,7 +2375,7 @@ export function Gleisbau() {
     if (unterGross && (w.art === 'gleis' || w.art === 'weg')) {
       const b1 = grosseEntfernen(brett, i, j)
       if (w.art === 'weg') { setBrett(b1); knopfTon(true); return }
-      setBrett(b1.map((z, jj) => (jj === j ? z.map((x, ii) => (ii === i ? { grund: x.grund, gleis: { art: w.gleis, dreh } } : x)) : z)))
+      setBrett(b1.map((z, jj) => (jj === j ? z.map((x, ii) => (ii === i ? { grund: x.grund, gleis: werkzeugGleis(w.gleis, dreh) } : x)) : z)))
       knopfTon(true)
       return
     }
@@ -2507,11 +2508,15 @@ export function Gleisbau() {
       const d = ((f.gleis!.dreh + 1) % 4) as Dreh
       setDreh(d); n = { ...f, gleis: { ...f.gleis!, dreh: d } }
     } else if (w.art === 'gleis') {
-      if (f.gleis?.art === w.gleis) {
+      if (w.gleis === 'gleiswechsel' && (f.gleis?.art === 'gleiswechsel' || f.gleis?.art === 'gleiswechsel_l')) {
+        // nochmals tippen: gespiegelt, gedreht, wieder gespiegelt (werkzeugGleis)
+        const d = ((gleiswechselLage(f.gleis) + 1) % 4) as Dreh
+        setDreh(d); n = { ...f, gleis: { ...f.gleis, ...werkzeugGleis('gleiswechsel', d) } }
+      } else if (f.gleis?.art === w.gleis) {
         // die Doppelkurve hat nur zwei Lagen
         const d = ((f.gleis.dreh + 1) % (w.gleis === 'doppelkurve' || w.gleis === 'ueberfuehrung' ? 2 : 4)) as Dreh
         setDreh(d); n = { ...f, gleis: { ...f.gleis, dreh: d } }
-      } else n = { ...f, gleis: { art: w.gleis, dreh } }
+      } else n = { ...f, gleis: werkzeugGleis(w.gleis, dreh) }
     } else if (w.art === 'viadukt') {
       // ein Viadukt: eine Brücke aus Stein, nochmals tippen dreht das Gleis darauf
       if (f.viadukt && f.gleis) {
