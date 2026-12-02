@@ -272,7 +272,7 @@ export function natuerlich(d: string, sp: number, ze: number, gebiet = true): st
  * ein Fluss als Fläche, deren Breite leicht schwankt (Michael, 2026-12-02: «Fluss darf von der Breite her leicht variieren»): um jede Linie (aus natuerlich, nur M
  * und L) beidseits die halbe Breite mal 1 ± FLUSS_SCHWANKUNG nach dem Rauschen an der Stelle; gleiche Stelle gleiche Breite, so passen die Stücke aneinander
  */
-const FLUSS_SCHWANKUNG = 0.22, FLUSS_FREQ = 0.9
+const FLUSS_SCHWANKUNG = 0.14, FLUSS_FREQ = 0.9
 export const flussFaktor = (x: number, y: number) => 1 + FLUSS_SCHWANKUNG * rauschen(x * FLUSS_FREQ, y * FLUSS_FREQ, 11)
 export function flussBand(d: string, breit: number): string {
   const raus: string[] = []
