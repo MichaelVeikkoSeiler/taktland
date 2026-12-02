@@ -26,7 +26,7 @@ export const zeilen = (b: Brett) => b.length
 
 export type Grund = 'wiese' | 'wald' | 'wasser' | 'berg' | 'dorf' | 'rebberg' | 'schnee' | 'acker' | 'industrie' | 'winter' | 'stadt'
 export type GleisArt = 'gerade' | 'kurve' | 'weiche' | 'kreuzung' | 'prellbock' | 'bahnhof' | 'kurvenbahnhof' | 'dreiweg' | 'bogen2' | 'bogen3' | 'weiche_l' | 'doppelkurve' | 'ueberfuehrung' | 'tweiche'
-  | 'doppel' | 'doppelbogen' | 'gleiswechsel' | 'xweiche' | 'yweiche' | 'ykurve' | 'drehscheibe' | 'ykurve_l' | 'gleiswechsel_l' | 'bogenweiche' | 'doppelprellbock' | 'bogenweiche_l'
+  | 'doppel' | 'doppelbogen' | 'gleiswechsel' | 'xweiche' | 'yweiche' | 'ykurve' | 'drehscheibe' | 'ykurve_l' | 'gleiswechsel_l' | 'bogenweiche' | 'doppelprellbock' | 'bogenweiche_l' | 'doppelbahnhof' | 'doppelbahnhof_m'
 
 /** Bahnhof auf einer Geraden oder in einer Kurve (seit 2026-11-22; Michael: «Bahnhof darf auch in einer Kurve sein») */
 /** wo eine Ampel stehen kann: an einer Geraden, Kurve oder einem Bahnhof */
@@ -37,7 +37,7 @@ export const bauGilt = (f?: Feld) => !!f?.bau && !!f.gleis && f.gleis.art === ba
 export const ueberWasser = (f?: Feld) => !!f && (f.grund === 'wasser' || !!f.bruecke || !!f.fluss)
 /** wo ein Wagen abgestellt werden kann: auf einer Geraden, einem Bahnhof oder vor einem Prellbock */
 export const wagenGilt = (f?: Feld) => !!f?.gleis && !f.teil && ['gerade', 'bahnhof', 'prellbock'].includes(f.gleis.art)
-export const istBahnhof = (g?: Gleis) => g?.art === 'bahnhof' || g?.art === 'kurvenbahnhof'
+export const istBahnhof = (g?: Gleis) => g?.art === 'bahnhof' || g?.art === 'kurvenbahnhof' || g?.art === 'doppelbahnhof' || g?.art === 'doppelbahnhof_m'
 export type Dreh = 0 | 1 | 2 | 3
 /**
  * Bauwerke und Objekte (seit 2026-11-27; Michael: «Tönt ja alles super - bitte alles bauen»): neben Kirche und Bauernhof Wasserturm, Tankstelle, Stellwerk,
@@ -59,7 +59,7 @@ export const istWeiche = (g?: Gleis) => g?.art === 'weiche' || g?.art === 'weich
 /** wie viele Stellungen eine Weiche hat */
 export const stellungen = (g?: Gleis) => (g?.art === 'dreiweg' || g?.art === 'drehscheibe' ? 3 : 2)
 /** Doppelspur: Stücke mit zwei Spuren in einem Feld (seit 2026-11-27) */
-export const istDoppelspur = (g?: Gleis) => !!g && ['doppel', 'doppelbogen', 'doppelprellbock', 'gleiswechsel', 'gleiswechsel_l', 'xweiche', 'yweiche', 'ykurve', 'ykurve_l'].includes(g.art)
+export const istDoppelspur = (g?: Gleis) => !!g && ['doppel', 'doppelbogen', 'doppelprellbock', 'doppelbahnhof', 'doppelbahnhof_m', 'gleiswechsel', 'gleiswechsel_l', 'xweiche', 'yweiche', 'ykurve', 'ykurve_l'].includes(g.art)
 /** Kurve über 2 × 2 oder 3 × 3 Felder (seit 2026-11-22; Michael: «Kurvenelemente auch in 2x2 und 3x3 Kacheln»); n, sonst 0 */
 export const grosseKurve = (g?: Gleis) => (g?.art === 'bogen2' || g?.art === 'bogenweiche' || g?.art === 'bogenweiche_l' ? 2 : g?.art === 'bogen3' ? 3 : 0)
 
@@ -137,6 +137,9 @@ const WEGE: Record<GleisArt, Array<[number, number]>> = {
   gleiswechsel_l: [[6, 4], [10, 8], [10, 4]],
   // die Kurvenweiche liegt über 2 × 2 Felder wie die grossen Kurven (grossGeometrie)
   bogenweiche: [], bogenweiche_l: [],
+  // Bahnhof an der Doppelspur (Michael, 2026-12-02: «Und Bahnhöfe sollten auch bei Doppelspuren angelegt werden können», gewählt «Beides als Werkzeug»): mit zwei
+  // Seitenperrons, und mit Mittelperron, dort laufen die Spuren im Feld auseinander (breitKurve)
+  doppelbahnhof: [[6, 4], [10, 8]], doppelbahnhof_m: [[6, 4], [10, 8]],
   // Prellbock der Doppelspur (Michael, 2026-12-02: «Ausserdem benötigen wir doppelspur prellbock»): beide Spuren von Süden enden in der Mitte
   doppelprellbock: [[6, -1], [10, -1]],
   // X-Weiche (doppelter Gleiswechsel): dazu von S1 hinüber nach N0
@@ -491,7 +494,7 @@ export function zufallsBeispiel(sp = SPALTEN, ze = ZEILEN): Brett {
 
 const SPEICHER = 'taktland.gleisbau.v1'
 const GRUENDE: Grund[] = ['wiese', 'wald', 'wasser', 'berg', 'dorf', 'rebberg', 'schnee', 'acker', 'industrie', 'winter', 'stadt']
-const ARTEN: GleisArt[] = ['gerade', 'kurve', 'weiche', 'kreuzung', 'prellbock', 'bahnhof', 'kurvenbahnhof', 'dreiweg', 'bogen2', 'bogen3', 'weiche_l', 'doppelkurve', 'ueberfuehrung', 'tweiche', 'doppel', 'doppelbogen', 'gleiswechsel', 'xweiche', 'yweiche', 'ykurve', 'drehscheibe', 'ykurve_l', 'gleiswechsel_l', 'bogenweiche', 'doppelprellbock', 'bogenweiche_l']
+const ARTEN: GleisArt[] = ['gerade', 'kurve', 'weiche', 'kreuzung', 'prellbock', 'bahnhof', 'kurvenbahnhof', 'dreiweg', 'bogen2', 'bogen3', 'weiche_l', 'doppelkurve', 'ueberfuehrung', 'tweiche', 'doppel', 'doppelbogen', 'gleiswechsel', 'xweiche', 'yweiche', 'ykurve', 'drehscheibe', 'ykurve_l', 'gleiswechsel_l', 'bogenweiche', 'doppelprellbock', 'bogenweiche_l', 'doppelbahnhof', 'doppelbahnhof_m']
 
 /** das gemerkte Brett, nur wenn es heil ist */
 export function brettLesen(): Brett | null {
@@ -511,7 +514,7 @@ export function brettLesen(): Brett | null {
  * Zeile, getrennt mit «-», je Feld der Grund (w f s b d) und das Gleis als Zeichen (Art × 4 + Drehung) oder «.». Weitere Teile kommen nach einem
  * weiteren «~» dazu
  */
-const GRUND_Z = 'wfsbdrnaixu', STRASSE_Z = 'WFSBDRNAIXU', GLEIS_Z = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!*()àáâãäåæçèéêëìíîïðñòóôõöøùúûüýþÿĀāĂăĄąĆćĈ'
+const GRUND_Z = 'wfsbdrnaixu', STRASSE_Z = 'WFSBDRNAIXU', GLEIS_Z = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!*()àáâãäåæçèéêëìíîïðñòóôõöøùúûüýþÿĀāĂăĄąĆćĈĉĊċČčĎ'
 const namenEsc = (n: string) => encodeURIComponent(n).replace(/[.\-_~!*'()]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`)
 export function brettCode(b: Brett): string {
   // Namen der Bahnhöfe als weiterer Teil: «n», dann je Feld Spalte.Zeile.Name, getrennt mit «_»
@@ -836,6 +839,41 @@ function spurKurve(ein: number, aus: number) {
   SPUR_KURVEN.set(key, k)
   return k
 }
+/** wie weit die Spuren am Mittelperron zusätzlich nach aussen weichen (gewählt) */
+export const MITTEL_WEIT = 0.13
+/** das Stück mit der Angabe breit, wenn es durch einen Bahnhof mit Mittelperron führt */
+export function mitBreite(b: Brett | undefined, s: Stueck): Stueck {
+  const g = b?.[s.j]?.[s.i]?.gleis
+  if (g?.art !== 'doppelbahnhof_m' || s.ein < 4 || s.aus < 4) return s
+  const weit = (p: number) => { const k = kanteVon(p), n = b?.[s.j + DY[k]]?.[s.i + DX[k]]?.gleis; return n?.art === 'doppelbahnhof_m' && n.dreh % 2 === g.dreh % 2 }
+  return { ...s, breit: 1 | (weit(s.ein) ? 2 : 0) | (weit(s.aus) ? 4 : 0) }
+}
+/** wie weit die Spur an der Stelle t (0 bis 1) nach aussen weicht, als Anteil von MITTEL_WEIT */
+export function breitAnteil(breit: number, t: number) {
+  const glatt = (x: number) => { const u = Math.max(0, Math.min(1, x)); return u * u * (3 - 2 * u) }
+  const a = breit & 2 ? 1 : 0, e = breit & 4 ? 1 : 0
+  if (t < 0.3) return a + (1 - a) * glatt(t / 0.3)
+  if (t > 0.7) return e + (1 - e) * glatt((1 - t) / 0.3)
+  return 1
+}
+const BREIT_KURVEN = new Map<string, { l: number; d: number[]; p: number[][] }>()
+function breitKurve(ein: number, aus: number, breit: number) {
+  const key = `${ein},${aus},${breit}`
+  let k = BREIT_KURVEN.get(key)
+  if (k) return k
+  const [ax, ay] = kante(ein), [bx, by] = kante(aus), e = kanteVon(ein)
+  // nach aussen: weg von der Mitte, quer zur Fahrt
+  const qx = e % 2 ? 0 : Math.sign(ax), qy = e % 2 ? Math.sign(ay) : 0
+  const N = 40, p: number[][] = [], d: number[] = []
+  for (let n = 0; n <= N; n++) {
+    const t = n / N, o = MITTEL_WEIT * breitAnteil(breit, t)
+    p.push([ax + (bx - ax) * t + qx * o, ay + (by - ay) * t + qy * o])
+    d.push(n ? d[n - 1] + Math.hypot(p[n][0] - p[n - 1][0], p[n][1] - p[n - 1][1]) : 0)
+  }
+  k = { l: d[N], d, p }
+  BREIT_KURVEN.set(key, k)
+  return k
+}
 /** ob ein Stück mit Spuren als gerade Strecke gilt (gegenüberliegende Kanten, gleiche Lage quer) */
 const spurGerade = (s: Stueck) => {
   const [ax, ay] = kante(s.ein), [bx, by] = kante(s.aus)
@@ -849,6 +887,8 @@ const mitSpur = (s: Stueck) => !s.gross && (s.ein >= 4 || s.aus >= 4)
  */
 export interface Stueck {
   i: number; j: number; ein: number; aus: number
+  /** Mittelperron: die Spur weicht nach aussen (1), am Anfang (2) und am Ende (4) schon auf voller Breite, wo der Nachbar auch einer ist */
+  breit?: number
   gross?: { i: number; j: number; kante: number; cx: number; cy: number; r: number; a0: number; da: number; p?: Linie }
 }
 /** ein Weg als Punkte mit Richtung und der Länge bis dorthin (die Äste der Kurvenweiche) */
@@ -966,6 +1006,7 @@ const bogen = (s: Stueck) => s.ein >= 0 && s.aus >= 0 && (s.ein + 2) % 4 !== s.a
 export function stueckLaenge(s: Stueck) {
   if (s.gross?.p) return s.gross.p.d[s.gross.p.d.length - 1]
   if (s.gross) return s.gross.r * Math.abs(s.gross.da)
+  if (s.breit && mitSpur(s)) return breitKurve(s.ein, s.aus, s.breit).l
   if (mitSpur(s)) return spurGerade(s) ? 1 : spurKurve(s.ein, s.aus).l
   if (s.ein < 0 || s.aus < 0) return 0.5
   return bogen(s) ? Math.PI / 4 : 1
@@ -986,8 +1027,8 @@ export function stueckPunkt(s: Stueck, d: number): { x: number; y: number; w: nu
   }
   const cx = s.i + 0.5, cy = s.j + 0.5
   const [ax, ay] = kante(s.ein), [bx, by] = kante(s.aus)
-  if (mitSpur(s) && !spurGerade(s)) {
-    const K = spurKurve(s.ein, s.aus), dd = Math.max(0, Math.min(K.l, d))
+  if (mitSpur(s) && (s.breit || !spurGerade(s))) {
+    const K = s.breit ? breitKurve(s.ein, s.aus, s.breit) : spurKurve(s.ein, s.aus), dd = Math.max(0, Math.min(K.l, d))
     let n = 1
     while (n < K.d.length - 1 && K.d[n] < dd) n++
     const f = (dd - K.d[n - 1]) / Math.max(1e-9, K.d[n] - K.d[n - 1]), a = K.p[n - 1], b2 = K.p[n]
@@ -1019,12 +1060,12 @@ export function wegPunkte(s: Stueck, n = 10): Array<{ x: number; y: number; w: n
  * Züge, ohne aufeinander zu warten
  */
 // auf der Doppelspur (gerade oder Kurve) belegt ein Zug nur seine Spur: «i,j:s0» oder «i,j:s1»
-const spurEbene = (g?: Gleis) => g?.art === 'ueberfuehrung' || g?.art === 'doppel' || g?.art === 'doppelbogen' || g?.art === 'doppelprellbock'
+const spurEbene = (g?: Gleis) => g?.art === 'ueberfuehrung' || g?.art === 'doppel' || g?.art === 'doppelbogen' || g?.art === 'doppelprellbock' || g?.art === 'doppelbahnhof' || g?.art === 'doppelbahnhof_m'
 const ebene = (b: Brett | null, s: Stueck) => {
   if (s.gross) return null
   const a = b?.[s.j]?.[s.i]?.gleis?.art
   if (a === 'ueberfuehrung') return `${s.i},${s.j}:${kanteVon(s.ein >= 0 ? s.ein : s.aus) % 2}`
-  if (a === 'doppel' || a === 'doppelbogen' || a === 'doppelprellbock') return `${s.i},${s.j}:s${seiteVon(s.ein >= 4 ? s.ein : s.aus)}`
+  if (a === 'doppel' || a === 'doppelbogen' || a === 'doppelprellbock' || a === 'doppelbahnhof' || a === 'doppelbahnhof_m') return `${s.i},${s.j}:s${seiteVon(s.ein >= 4 ? s.ein : s.aus)}`
   return null
 }
 function ebenenFelder(b: Brett | null, keys: Set<string>, stuecke: Stueck[]): Set<string> {
@@ -1048,7 +1089,7 @@ const umgekehrt = (s: Stueck): Stueck => (s.gross
   ? { i: s.gross.i, j: s.gross.j, ein: -2, aus: s.gross.kante,
       gross: { i: s.i, j: s.j, kante: s.aus, cx: s.gross.cx, cy: s.gross.cy, r: s.gross.r, a0: s.gross.a0 + s.gross.da, da: -s.gross.da,
         ...(s.gross.p ? { p: linieUmkehren(s.gross.p) } : {}) } }
-  : { i: s.i, j: s.j, ein: s.aus, aus: s.ein })
+  : { i: s.i, j: s.j, ein: s.aus, aus: s.ein, ...(s.breit ? { breit: 1 | (s.breit & 4 ? 2 : 0) | (s.breit & 2 ? 4 : 0) } : {}) })
 
 /** das Stück, das an das Ende von s anschliesst, oder null */
 export function naechstes(b: Brett, s: Stueck): Stueck | null {
@@ -1059,7 +1100,7 @@ export function naechstes(b: Brett, s: Stueck): Stueck | null {
   const f = b[j][i]
   if (f.teil || grosseKurve(f.gleis)) return grossStueck(b, f, i, j, ein)
   const aus = ausgang(f.gleis, ein)
-  return aus === null ? null : { i, j, ein, aus }
+  return aus === null ? null : mitBreite(b, { i, j, ein, aus })
 }
 
 /** ein Stück zum Anfangen in einem Feld mit Gleis */
@@ -1067,7 +1108,7 @@ function erstesStueck(b: Brett, i: number, j: number, richtung?: 0 | 1): Stueck 
   const g = b[j][i].gleis
   if (!g) return null
   let s: Stueck | null
-  if (grosseKurve(g)) { const G = grossGeometrie(i, j, g); s = grossStueck(b, b[j][i], i, j, G.anfang.kante) } else { const [a, c] = wege(g)[0]; s = { i, j, ein: a, aus: c } }
+  if (grosseKurve(g)) { const G = grossGeometrie(i, j, g); s = grossStueck(b, b[j][i], i, j, G.anfang.kante) } else { const [a, c] = wege(g)[0]; s = mitBreite(b, { i, j, ein: a, aus: c }) }
   if (!s) return null
   // der Zug fährt zuerst dorthin, wo mehr Gleis liegt, nicht in den Prellbock (Michael, 2026-11-26: «wenn ich den Zug auf das Gleis platziere, dann fährt er zuerst
   // Richtung Prellbock und dann erst hinaus»)

@@ -3,7 +3,7 @@ import { useEchtesVollbild } from './Netzkarte'
 import { abfahrtsPfiff, antwortTon, kirchenSchlag, knopfTon, zuggeraeuschAus, zuggeraeuschTempo } from '../audio'
 import {
   type Brett, brettAusCode, brettCode, bretterLesen, bretterMerken, type GespeichertesBrett, neueId, type Gleis, bahnhofGruppen, bahnhofNamen, bahnhofTitel, type Dreh, type Feld, type GleisArt, groesseAendern, type Grund, leer,
-  anfangZumGriff, grossAnfang, grosseEntfernen, grosseKurve, grosseLegen, grossGeometrie, grossLinien, ampelGilt, istBahnhof, istWeiche, kanteVon, stellungen, linieLegen, bauGleis, type Bauart, type Objektart, feldOhneStrom, endenWeg, strassenNachbarn, strasseVerbinden, DXY, offeneEnden, strasseMoeglich, strassenKanten, spalten, type Stueck, stueckLaenge, stueckPunkt, tunnelWeiter, tunnelWeiterAnKante, verschieben, type WagenLage, WAGEN_LAENGE, wege, wegPunkte, zeilen, Zug, zufallsBeispiel,
+  anfangZumGriff, grossAnfang, grosseEntfernen, grosseKurve, grosseLegen, grossGeometrie, grossLinien, ampelGilt, istBahnhof, istWeiche, kanteVon, stellungen, linieLegen, bauGleis, type Bauart, type Objektart, feldOhneStrom, endenWeg, strassenNachbarn, strasseVerbinden, DXY, offeneEnden, strasseMoeglich, strassenKanten, mitBreite, spalten, type Stueck, stueckLaenge, stueckPunkt, tunnelWeiter, tunnelWeiterAnKante, verschieben, type WagenLage, WAGEN_LAENGE, wege, wegPunkte, zeilen, Zug, zufallsBeispiel,
   WAGEN, WAGEN_MIN, WAGEN_MAX, bauGilt, gueterGilt, zugStartGilt, ohneStrasse, strasseGerade, ueberWasser, wagenGilt, knotenGruppen, HALT_S, brettRand, MIN_SEITE, MAX_BREITE, MAX_HOEHE,
   fahrCheck, versucheLesen, versuchBrauchen, VERSUCHE, VERSUCH_PAUSE_MS,
   grundboden, type Grundboden,
@@ -89,6 +89,8 @@ const GLEISE: Array<{ w: Werkzeug; text: string }> = [
   { w: { art: 'wagen' }, text: 'Wagen' },
   { w: { art: 'strom' }, text: 'Ohne Strom' },
   { w: { art: 'gleis', gleis: 'bahnhof' }, text: 'Bahnhof' },
+  { w: { art: 'gleis', gleis: 'doppelbahnhof' }, text: 'Bahnhof Doppelspur' },
+  { w: { art: 'gleis', gleis: 'doppelbahnhof_m' }, text: 'Mittelperron' },
   { w: { art: 'name' }, text: 'Name' },
   { w: { art: 'tunnel' }, text: 'Tunnel' },
   { w: { art: 'ampel' }, text: 'Ampel' },
@@ -140,9 +142,9 @@ const STRASSEN: Array<{ w: Werkzeug; text: string }> = [
 // am Schluss jeder Kategorie «Entfernen» (Michael, 2026-11-27: «es sollte unten bei jeder Element-Kategorie am Schluss ein «Entfernen» Element geben»)
 const ENTFERNEN = { w: { art: 'weg' } as Werkzeug, text: 'Entfernen' }
 const GRUPPEN = [
-  { titel: 'Gleise', l: [...GLEISE.filter((x) => x.w.art === 'linie' || x.w.art === 'strom' || x.w.art === 'gleisUnter' || (x.w.art === 'gleis' && x.w.gleis !== 'bahnhof')), ENTFERNEN] },
+  { titel: 'Gleise', l: [...GLEISE.filter((x) => x.w.art === 'linie' || x.w.art === 'strom' || x.w.art === 'gleisUnter' || (x.w.art === 'gleis' && !['bahnhof', 'doppelbahnhof', 'doppelbahnhof_m'].includes(x.w.gleis))), ENTFERNEN] },
   { titel: 'Züge', l: GLEISE.filter((x) => x.w.art === 'zug' || x.w.art === 'wagen') },
-  { titel: 'Bauwerke', l: [...GLEISE.filter((x) => (x.w.art === 'gleis' && x.w.gleis === 'bahnhof') || ['name', 'tunnel', 'bruecke', 'viadukt', 'ampel', 'bau', 'knoten', 'objekt'].includes(x.w.art)), ENTFERNEN] },
+  { titel: 'Bauwerke', l: [...GLEISE.filter((x) => (x.w.art === 'gleis' && ['bahnhof', 'doppelbahnhof', 'doppelbahnhof_m'].includes(x.w.gleis)) || ['name', 'tunnel', 'bruecke', 'viadukt', 'ampel', 'bau', 'knoten', 'objekt'].includes(x.w.art)), ENTFERNEN] },
   { titel: 'Strasse', l: STRASSEN },
   { titel: 'Landschaft', l: LANDSCHAFT.filter((x) => x.w.art !== 'strasse') },
 ]
@@ -464,6 +466,13 @@ function Ziel({ z }: { z: string }) {
  */
 function perronPunkt(brett: Brett, k: string, m: number): { x: number; y: number } {
   const [i, j] = k.split(',').map(Number), g = brett[j]?.[i]?.gleis
+  if (g?.art === 'doppelbahnhof' || g?.art === 'doppelbahnhof_m') {
+    // auf den Seitenperrons abwechselnd links und rechts, auf dem Mittelperron in zwei Reihen, vor und hinter dem Dach (gewählt)
+    const PL = [0.12, 0.2, 0.8, 0.88, 0.28, 0.72]
+    let dx = g.art === 'doppelbahnhof' ? (m % 2 ? 0.4 : -0.4) : (m % 2 ? 0.07 : -0.07), dy = (g.art === 'doppelbahnhof' ? PL[Math.floor(m / 2) % 6] : [0.31, 0.34, 0.66, 0.69][Math.floor(m / 2) % 4]) - 0.5
+    for (let r = 0; r < g.dreh; r++) [dx, dy] = [-dy, dx]
+    return { x: i + 0.5 + dx, y: j + 0.5 + dy }
+  }
   if (g?.art !== 'bahnhof') return { x: i + 0.14 + (m % 6) * 0.14, y: j + 0.37 + Math.floor(m / 6) * 0.12 }
   // ohne Drehung liegt das Gleis senkrecht, der Perron rechts davon; die Plätze laufen längs vor dem Dach (bis 0,26) und dahinter (ab 0,74)
   const PLATZ = [0.1, 0.18, 0.82, 0.9, 0.14, 0.86, 0.22, 0.78]
@@ -828,6 +837,48 @@ function GrundBild({ f: f0, i, j, nurFlaeche = false, boden = 'wiese' }: { f: Fe
   )
 }
 
+/** ein Stück mit der Breite am Mittelperron; ohne Brett (auf den Knöpfen) nur das Ausweichen im Feld */
+function mitBreiteFeld(brett: Brett | undefined, f: Feld, s: Stueck): Stueck {
+  if (brett) return mitBreite(brett, s)
+  return f.gleis?.art === 'doppelbahnhof_m' && s.ein >= 4 && s.aus >= 4 ? { ...s, breit: 1 } : s
+}
+
+/**
+ * die Perrons am Bahnhof der Doppelspur (seit 2026-12-02): ohne Drehung die Spuren senkrecht; zwei Seitenperrons aussen, oder ein Mittelperron zwischen den
+ * auseinander laufenden Spuren, spitz zulaufend, wo die Spuren wieder zusammenkommen; zum gleichen Bahnhof im Nachbarfeld bis an den Rand. Masse gewählt.
+ * unter: zuerst die Fläche unter den Gleisen (Seitenperrons), sonst darüber (der Mittelperron deckt den Schotter zwischen den Spuren)
+ */
+function DoppelPerron({ f, i, j, brett, unter = false }: { f: Feld; i: number; j: number; brett?: Brett; unter?: boolean }) {
+  const g = f.gleis!, mitte = g.art === 'doppelbahnhof_m'
+  if (unter === mitte) return null
+  const gleich = (k: number) => { const kk = (k + g.dreh) % 4, n = brett?.[j + [-1, 0, 1, 0][kk]]?.[i + [0, 1, 0, -1][kk]]?.gleis; return n?.art === g.art && n.dreh % 2 === g.dreh % 2 }
+  const oben = gleich(0), unten = gleich(2)
+  const rot = `rotate(${g.dreh * 90} ${i + 0.5} ${j + 0.5})`
+  if (!mitte) {
+    const y0 = j + (oben ? 0 : 0.04), y1 = j + (unten ? 1 : 0.96)
+    return (
+      <g transform={rot}>
+        {[[i + 0.02, i + 0.175], [i + 0.825, i + 0.98]].map(([x0, x1], k) => (
+          <g key={k}>
+            <rect x={x0} y={y0} width={x1 - x0} height={y1 - y0} fill={F.perron} />
+            <rect x={k ? x0 : x1 - 0.012} y={y0} width={0.012} height={y1 - y0} fill="#ffffff" />
+            <rect x={x0 + 0.03} y={j + 0.36} width={x1 - x0 - 0.06} height={0.28} rx={0.02} fill={F.bahnhofDach} stroke={F.bahnhofFirst} strokeWidth={0.01} />
+          </g>
+        ))}
+      </g>
+    )
+  }
+  const b = 0.155, x0 = i + 0.5 - b, x1 = i + 0.5 + b
+  const ya = oben ? j : j + 0.28, ye = unten ? j + 1 : j + 0.72, spitz = 0.1
+  const d = `M${x0},${ya + (oben ? 0 : spitz)} L${i + 0.5},${ya} L${x1},${ya + (oben ? 0 : spitz)} L${x1},${ye - (unten ? 0 : spitz)} L${i + 0.5},${ye} L${x0},${ye - (unten ? 0 : spitz)} Z`
+  return (
+    <g transform={rot}>
+      <path d={d} fill={F.perron} stroke="#ffffff" strokeWidth={0.012} />
+      <rect x={x0 + 0.05} y={j + 0.38} width={x1 - x0 - 0.1} height={0.24} rx={0.02} fill={F.bahnhofDach} stroke={F.bahnhofFirst} strokeWidth={0.01} />
+    </g>
+  )
+}
+
 function GleisBild({ f, i, j, name, weiter = [false, false, false, false], wasser, brett }: {
   f: Feld; i: number; j: number; name?: string; weiter?: boolean[]; wasser?: (u: number, v: number) => boolean; brett?: Brett
 }) {
@@ -837,7 +888,7 @@ function GleisBild({ f, i, j, name, weiter = [false, false, false, false], wasse
   const cx = i + 0.5, cy = j + 0.5
   const w = wege(g)
   const stuecke: Array<{ s: Stueck; aktiv: boolean }> = w.map(([a, b], k) => ({
-    s: { i, j, ein: a, aus: b }, aktiv: wegAktiv(g, k),
+    s: mitBreiteFeld(brett, f, { i, j, ein: a, aus: b }), aktiv: wegAktiv(g, k),
   }))
   const punkte = stuecke.map(({ s, aktiv }) => ({ p: wegPunkte(s, s.ein >= 0 && s.aus >= 0 && (s.ein + 2) % 4 !== s.aus ? 14 : 2), aktiv, s }))
   // die inaktive Seite der Weiche zuerst und blasser
@@ -857,6 +908,7 @@ function GleisBild({ f, i, j, name, weiter = [false, false, false, false], wasse
       {/* Perrons als Bild, genau von oben, mit dem Gleis gedreht: gerade mit dem Gleis senkrecht durch die Mitte, in der Kurve von Süd nach Ost */}
       {g.art === 'kurvenbahnhof' && <image href={bild('gb_bau_perron_kurve_01')} x={i} y={j} width={1} height={1} preserveAspectRatio="none" transform={`rotate(${g.dreh * 90} ${cx} ${cy})`} />}
       {g.art === 'bahnhof' && <image href={bild('gb_bau_perron_gerade_01')} x={i} y={j} width={1} height={1} preserveAspectRatio="none" transform={`rotate(${g.dreh * 90} ${cx} ${cy})`} />}
+      {(g.art === 'doppelbahnhof' || g.art === 'doppelbahnhof_m') && <DoppelPerron f={f} i={i} j={j} brett={brett} unter />}
       {g.art !== 'drehscheibe' && punkte.map(({ p, aktiv }, k) => (
         <g key={k} opacity={aktiv ? 1 : 0.45}>
           {!ueberWasser(f) && <path d={linie(p)} fill="none" stroke={SCHOTTER_RAND} strokeWidth={0.3} />}
@@ -866,6 +918,7 @@ function GleisBild({ f, i, j, name, weiter = [false, false, false, false], wasse
           <path d={linie(versetzt(p, -0.065))} fill="none" stroke={F.schiene} strokeWidth={0.028} />
         </g>
       ))}
+      {(g.art === 'doppelbahnhof' || g.art === 'doppelbahnhof_m') && <DoppelPerron f={f} i={i} j={j} brett={brett} />}
       {/* Überführung: das zweite Gleis auf einer Brücke mit Schatten über dem ersten */}
       {g.art === 'ueberfuehrung' && (() => {
         const p = wegPunkte({ i, j, ein: w[1][0], aus: w[1][1] }, 2)
@@ -990,7 +1043,7 @@ function GleisSchatten({ brett }: { brett: Brett }) {
     const g = f.gleis
     if (!g || f.grund === 'berg' || ueberWasser(f) || g.art === 'drehscheibe') return
     if (grosseKurve(g)) { for (const l of grossLinien(grossGeometrie(i, j, g))) d.push(linie(l)); return }
-    for (const [a, b] of wege(g)) d.push(linie(wegPunkte({ i, j, ein: a, aus: b }, a >= 0 && b >= 0 && (a + 2) % 4 !== b ? 14 : 2)))
+    for (const [a, b] of wege(g)) d.push(linie(wegPunkte(mitBreite(brett, { i, j, ein: a, aus: b }), a >= 0 && b >= 0 && (a + 2) % 4 !== b ? 14 : 2)))
   }))
   return (
     <g opacity={GLEIS_SCHATTEN.deckt} transform={`translate(${GLEIS_SCHATTEN.dx} ${GLEIS_SCHATTEN.dy})`} pointerEvents="none">
@@ -2613,6 +2666,9 @@ export function Gleisbau() {
     if (w.art === 'gleis' && w.gleis === 'bahnhof' && (f.gleis?.art === 'kurve' || f.gleis?.art === 'gerade')) {
       // auf eine Kurve gelegt wird der Bahnhof zum Bahnhof in der Kurve, auf eine Gerade zum geraden, die Lage bleibt
       n = { ...f, gleis: { art: f.gleis.art === 'kurve' ? 'kurvenbahnhof' : 'bahnhof', dreh: f.gleis.dreh } }
+    } else if (w.art === 'gleis' && (w.gleis === 'doppelbahnhof' || w.gleis === 'doppelbahnhof_m') && f.gleis && ['doppel', 'doppelbahnhof', 'doppelbahnhof_m'].includes(f.gleis.art) && f.gleis.art !== w.gleis) {
+      // auf die Doppelspur gelegt bleibt die Lage
+      n = { ...f, gleis: { art: w.gleis, dreh: f.gleis.dreh } }
     } else if (w.art === 'gleis' && w.gleis === 'bahnhof' && istBahnhof(f.gleis)) {
       const d = ((f.gleis!.dreh + 1) % 4) as Dreh
       setDreh(d); n = { ...f, gleis: { ...f.gleis!, dreh: d } }
