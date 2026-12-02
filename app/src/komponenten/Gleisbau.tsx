@@ -17,7 +17,7 @@ import { indexLaden } from '../daten'
 import { type Fahrgaeste, fahrgaesteStart, fahrgaesteWagen, fahrgaesteZeit } from '../gleisbauFahrgaeste'
 import GleisbauBretter, { brettLink, GroesseWahl } from './GleisbauBretter'
 import { DrehscheibeBild, LaermBild, NeuesObjektBild, UnterfuehrungBild, ViaduktBild } from './GleisbauBauwerke'
-import { winterBild, bild, GelaendeBild, IndustrieBild, IndustrieFeld, GELAENDE_NAMEN, GelaendeVerlaeufe, Landschaft, WiesenMuster, masse, MusterDefs, type Objekt, ObjektBild, objekteBauen, PortalBild, SchrankenBild, StrassenBild, StrassenUeberBild, BusBild } from './GleisbauBilder'
+import { BOESCHUNG_FARBEN, winterBild, bild, GelaendeBild, IndustrieBild, IndustrieFeld, GELAENDE_NAMEN, GelaendeVerlaeufe, Landschaft, WiesenMuster, masse, MusterDefs, type Objekt, ObjektBild, objekteBauen, PortalBild, SchrankenBild, StrassenBild, StrassenUeberBild, BusBild } from './GleisbauBilder'
 import { Bus, type BusLage, strassenNetz } from '../gleisbauBus'
 import { type Gueter, gueterHalt, gueterStart, gueterWagen, gueterWarten, gueterZeit, type Ladung } from '../gleisbauGueter'
 import { GUETER, LOKS, type LokTyp, lokNamen, WAGEN_ARTEN, type Zusammenstellung, zugLok } from '../gleisbauFahrzeuge'
@@ -763,11 +763,14 @@ function bogenTunnel(b: Brett, G: ReturnType<typeof grossGeometrie>, ast = 0) {
 const KnopfBoden = createContext<Grundboden>('wiese')
 const BODEN_NAME: Record<Grundboden, string> = { wiese: 'Wiese', winter: 'Schnee', stadt: 'Pflaster' }
 
+/** eine runde, unregelmässige Fläche auf den Knöpfen, wie Seen und Ebenen auf dem Brett (seit 2026-12-02, gewählt) */
+const KNOPF_FLECK = 'M0.17,0.47 C0.15,0.25 0.38,0.14 0.58,0.18 C0.8,0.22 0.87,0.42 0.82,0.6 C0.77,0.78 0.55,0.84 0.36,0.79 C0.2,0.74 0.18,0.6 0.17,0.47 Z'
 function KnopfLandschaft({ f, i, j }: { f: Feld; i: number; j: number }) {
   const kb = useContext(KnopfBoden)
   const o = (name: string, x: number, y: number, b: number): Objekt => ({ name: kb === 'winter' ? winterBild(name) : name, x: i + x, y: j + y, b, spiegeln: false })
   const objekte: Objekt[] = f.grund === 'wald' ? [o('gb_obj_nadelbaum_02', 0.3, 0.6, 0.3), o('gb_obj_laubbaum_02', 0.65, 0.85, 0.42)]
-    : f.grund === 'berg' && !f.gleis ? [o('gb_obj_gipfel_klein_01', 0.5, 0.82, 0.85)]
+    // seit 2026-12-02 ohne graue Fläche, ein grosser und ein kleiner Gipfel auf dem Boden wie auf dem Brett
+    : f.grund === 'berg' && !f.gleis ? [o('gb_obj_gipfel_gross_01', 0.42, 0.72, 0.78), o('gb_obj_gipfel_klein_02', 0.72, 0.9, 0.5)]
     : f.grund === 'dorf' ? [o('gb_obj_haus_02', 0.3, 0.5, 0.38), o('gb_obj_haus_05', 0.66, 0.85, 0.4)]
     : f.grund === 'schnee' ? [o('gb_obj_nadelbaum_schnee_01', 0.5, 0.88, 0.45)]
     : f.grund === 'winter' ? [o('gb_obj_laubbaum_winter_01', 0.35, 0.7, 0.45), o('gb_obj_busch_winter_01', 0.72, 0.9, 0.3)]
@@ -779,8 +782,12 @@ function KnopfLandschaft({ f, i, j }: { f: Feld; i: number; j: number }) {
       <g clipPath={`url(#gb-knopf-${f.grund})`}>
         <image href={bild(`gb_grund_${f.grund === 'winter' || f.grund === 'stadt' ? f.grund : kb}_01`)} x={i} y={j} width={1} height={1} preserveAspectRatio="none" />
         {f.grund === 'wald' && gebiet(kb === 'winter' ? 'url(#gb-wald-winter)' : 'url(#gb-wald)', 0.07)}
-        {f.grund === 'berg' && gebiet('url(#gb-fels)', 0.07)}
-        {f.grund === 'wasser' && <>{gebiet(kb === 'winter' ? '#dde5f0' : '#d8cf9a', 0.06)}{gebiet(kb === 'winter' ? 'url(#gb-eis)' : 'url(#gb-wasser)', 0.12)}</>}
+        {f.grund === 'berg' && f.gleis && gebiet('url(#gb-fels)', 0.07)}
+        {/* seit 2026-12-02 ein See mit runden Ufern wie auf dem Brett */}
+        {f.grund === 'wasser' && <g transform={`translate(${i} ${j})`}>
+          <path d={KNOPF_FLECK} fill={kb === 'winter' ? '#dde5f0' : '#d8cf9a'} transform="translate(0.5 0.47) scale(1.12) translate(-0.5 -0.47)" />
+          <path d={KNOPF_FLECK} fill={kb === 'winter' ? 'url(#gb-eis)' : 'url(#gb-wasser)'} />
+        </g>}
         {f.grund === 'rebberg' && gebiet('url(#gb-reben)', 0.07)}
         {f.grund === 'schnee' && gebiet('url(#gb-schnee)', 0.05)}
         {f.grund === 'acker' && gebiet('url(#gb-acker)', 0.07)}
@@ -1226,14 +1233,36 @@ function WerkzeugBild({ w, dreh }: { w: Werkzeug; dreh: Dreh }) {
     )
   }
   if (w.art === 'hang') {
+    /*
+     * seit 2026-12-02 wie auf dem Brett: eine runde Fläche mit weicher Böschung, Licht von oben links, in den Farben des Bodens (Michael: «wäre schön wenn du
+     * unten die Darstellung der Elemente aktualisieren könntest»); bei der Hochebene liegt der Schatten aussen unten rechts, beim Tal innen oben links
+     */
+    const fa = BOESCHUNG_FARBEN[kb], tal = w.hang === 19, id = `gb-knopf-hang-${tal ? 't' : 'h'}`
+    const um = (dx: number, dy: number) => `translate(${dx} ${dy})`
+    const aussen = `M-1,-1 H2 V2 H-1 Z ${KNOPF_FLECK}`
     return (
       <svg viewBox="0 0 1 1" className="size-11" aria-hidden="true">
-        <GrundBild f={{ grund: 'wiese' }} i={0} j={0} />
-        {/* eine Böschung als Ring, die helle Kante oben: bei der Hochebene innen, beim Tal aussen */}
-        <path d="M0.12,0.12 h0.76 v0.66 h-0.76 Z M0.27,0.27 v0.36 h0.46 v-0.36 Z" fillRule="evenodd" fill="#3c5a28" opacity={0.4} style={{ mixBlendMode: 'multiply' }} />
-        {w.hang === 19
-          ? <rect x={0.12} y={0.12} width={0.76} height={0.66} rx={0.1} fill="none" stroke="#fff" strokeOpacity={0.6} strokeWidth={0.03} />
-          : <rect x={0.27} y={0.27} width={0.46} height={0.36} rx={0.06} fill="none" stroke="#fff" strokeOpacity={0.6} strokeWidth={0.03} />}
+        <defs>
+          <filter id={id} x={-0.5} y={-0.5} width={2} height={2}><feGaussianBlur stdDeviation={0.035} /></filter>
+          <clipPath id={`${id}-k`}><rect x={0.015} y={0.015} width={0.97} height={KACHEL_H} rx={0.05} /></clipPath>
+          <clipPath id={`${id}-f`}><path d={KNOPF_FLECK} /></clipPath>
+        </defs>
+        <GrundBild f={{ grund: 'wiese' }} i={0} j={0} nurFlaeche />
+        <g clipPath={`url(#${id}-k)`}>
+          <image href={bild(`gb_grund_${kb}_01`)} x={0} y={0} width={1} height={1} preserveAspectRatio="none" />
+          {tal ? (
+            <g clipPath={`url(#${id}-f)`}>
+              <path d={aussen} fillRule="evenodd" transform={um(0.06, 0.07)} fill={fa.schatten} opacity={0.6} filter={`url(#${id})`} />
+              <path d={aussen} fillRule="evenodd" transform={um(-0.05, -0.05)} fill={fa.licht} opacity={0.4} filter={`url(#${id})`} />
+            </g>
+          ) : (
+            <>
+              <path d={KNOPF_FLECK} transform={um(0.06, 0.07)} fill={fa.schatten} opacity={0.6} filter={`url(#${id})`} />
+              <path d={KNOPF_FLECK} transform={um(-0.05, -0.05)} fill={fa.licht} opacity={0.4} filter={`url(#${id})`} />
+              <image href={bild(`gb_grund_${kb}_01`)} x={0} y={0} width={1} height={1} preserveAspectRatio="none" clipPath={`url(#${id}-f)`} />
+            </>
+          )}
+        </g>
       </svg>
     )
   }
@@ -1252,8 +1281,9 @@ function WerkzeugBild({ w, dreh }: { w: Werkzeug; dreh: Dreh }) {
     return (
       <svg viewBox="0 0 1 1" className="size-11" aria-hidden="true">
         <GrundBild f={{ grund: 'wiese' }} i={0} j={0} />
-        <path d="M0.03,0.62 C0.3,0.62 0.35,0.38 0.55,0.38 S0.85,0.5 0.97,0.5" fill="none" stroke="#d8cf9a" strokeWidth={0.3} />
-        <path d="M0.03,0.62 C0.3,0.62 0.35,0.38 0.55,0.38 S0.85,0.5 0.97,0.5" fill="none" stroke="url(#gb-wasser)" strokeWidth={0.2} />
+        {/* im Winterland zugefroren wie auf dem Brett (seit 2026-12-02) */}
+        <path d="M0.03,0.62 C0.3,0.62 0.35,0.38 0.55,0.38 S0.85,0.5 0.97,0.5" fill="none" stroke={kb === 'winter' ? '#dde5f0' : '#d8cf9a'} strokeWidth={0.3} />
+        <path d="M0.03,0.62 C0.3,0.62 0.35,0.38 0.55,0.38 S0.85,0.5 0.97,0.5" fill="none" stroke={kb === 'winter' ? 'url(#gb-eis)' : 'url(#gb-wasser)'} strokeWidth={0.2} />
       </svg>
     )
   }

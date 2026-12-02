@@ -93,7 +93,7 @@ const SCHATTEN = '#3c5a28'
  * Schatten und Licht der Böschung je Boden des Bretts (Michael, 2026-12-02: «Hochebene und Täler haben eine grünen Schatten. Bitte anpassen der Umgebung»):
  * im Schnee blaugrau, in der Stadt grau, Farben gewählt
  */
-const BOESCHUNG_FARBEN: Record<Grundboden, { schatten: string; licht: string }> = {
+export const BOESCHUNG_FARBEN: Record<Grundboden, { schatten: string; licht: string }> = {
   wiese: { schatten: SCHATTEN, licht: '#eaf7a8' },
   winter: { schatten: '#4f6684', licht: '#ffffff' },
   stadt: { schatten: '#33363b', licht: '#f4f5f7' },
