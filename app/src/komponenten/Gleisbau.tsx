@@ -1971,7 +1971,7 @@ export function Gleisbau() {
       zz.forEach((z, k) => {
         if (weg.has(z)) return
         const andere = zz.filter((_, m) => m !== k && !weg.has(zz[m]))
-        const vorher = z.stromlos
+        const vorher = z.stromlos, vorPrell = z.amPrellbock
         z.schritt(brettRef.current, dt,
           andere.length ? (felder) => andere.every((o) => { const b = o.belegt(); return [...felder].every((f) => !b.has(f)) }) : undefined,
           () => z.wartet > UMKEHREN_NACH_S && andere.some((o) => o.wartet > 0.5) && andere.every((o) => o.wartet <= z.wartet),
@@ -1991,6 +1991,7 @@ export function Gleisbau() {
             setMeldung(`${zz.length > 1 ? `Zug ${k + 1}` : 'Der Zug'} schleppt Zug ${oi + 1} ab.`); knopfTon(true)
             return true
           })
+        if (!vorPrell && z.amPrellbock) setMeldung(`${zz.length > 1 ? `Zug ${k + 1}` : 'Der Zug'} steht vor dem Prellbock. Tippe ihn an, dann fährt er zurück.`)
         if (!vorher && z.stromlos) setMeldung(`Kein Strom! ${zz.length > 1 ? `Zug ${k + 1}` : 'Der Zug'} fährt mit Strom in ein Gleis ohne Fahrleitung und rollt aus. Erreicht er wieder ein Gleis mit Fahrleitung, fährt er an, sonst bleibt er stehen. Eine Diesellok kann ihn abschleppen.`)
         if (vorher && !z.stromlos) setMeldung(null)
       })
@@ -2490,6 +2491,8 @@ export function Gleisbau() {
       let bus: Bus | null = null
       busse.current.forEach((x, k) => { const l = busLagen[k]; if (!l || l.tunnel) return; const dd = Math.hypot(l.x - px, l.y - py); if (dd < d) { d = dd; bus = x } })
       if (bus) { setBusWahl(bus); knopfTon(true); return }
+      // am Prellbock fährt ein Tipp den Zug wieder los
+      if (naechster && (naechster as Zug).losfahren()) { knopfTon(true); setMeldung(null); return }
       if (naechster) { setZugWahl(naechster); knopfTon(true); return }
       if (ampelGilt(f)) { neu(i, j, { ...f, ampel: f.ampel === 'rot' ? 'gruen' : 'rot' }, false); knopfTon(true); return }
       if (f.teil && brett[f.teil[1]]?.[f.teil[0]]?.gleis?.art.startsWith('bogenweiche')) {

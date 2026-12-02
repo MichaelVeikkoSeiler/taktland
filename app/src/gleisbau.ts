@@ -1269,6 +1269,8 @@ const kurvenTempo = (s: Stueck) => {
   return Math.sqrt(KURVE_QUER * r)
 }
 export const HALT_S = 2.5
+/** so weit vor dem Ende am Prellbock bleibt der Zug stehen, in Feldern (gewählt) */
+const PRELL_ABSTAND = 0.1
 /** am Güterschuppen: Schritttempo in Feldern je Sekunde und Halt je Wagen (gewählt) */
 export const KRIECH_TEMPO = 0.45, KRIECH_HALT_S = 0.9
 /** der Pfiff so lange vor der Abfahrt (gewählt) */
@@ -1398,6 +1400,11 @@ export class Zug {
   personenwagen() { return this.fz.filter((v) => (v.typ ? v.typ === 'person' : this.art !== 'gueter' && v.t !== 'lok')).length }
   /** ob der Halt an einem Bahnhof ist (nicht das Umkehren) */
   private amBahnhof = false
+  /**
+   * steht kurz vor einem Prellbock und wartet, bis man ihn antippt (Michael, 2026-12-02: «Züge sollen kurz vor einem Prellbock stehen bleiben. Durch antippen
+   * fahren sie wieder los»); vorher kehrte er dort gleich um
+   */
+  amPrellbock = false
   /** nach dem Halt gleich umkehren: dahinter endet das Gleis ohne weiteren Halt (Endbahnhof) */
   private wendenNachHalt = false
   /** zählt hoch, wenn der Zug PFIFF_VOR_S vor der Abfahrt an einem Bahnhof steht; die Darstellung pfeift dann */
@@ -1612,6 +1619,8 @@ export class Zug {
 
   /** die Fahrtrichtung wechseln: die Spitze ist dort, wo das Ende war; zählt nicht als Umkehren am Gleisende */
   wenden() { const u = this.umkehrungen; this.umkehren(); this.umkehrungen = u; this.wartet = 0 }
+  /** vom Prellbock wieder losfahren, zurück; false, wenn er dort nicht steht */
+  losfahren() { if (!this.amPrellbock) return false; this.amPrellbock = false; this.umkehren(); return true }
 
   /** wie lange der Zug schon vor einem belegten Feld wartet, in s */
   wartet = 0
@@ -1634,6 +1643,7 @@ export class Zug {
     abschleppen?: (n: Stueck) => boolean) {
     this.brett = b
     if (this.entgleist) return
+    if (this.amPrellbock) { this.tempo = 0; return }
     if (this.halt > 0) {
       if (this.amBahnhof && this.halt > PFIFF_VOR_S && this.halt - dt <= PFIFF_VOR_S) this.pfiffe++
       this.halt -= dt
@@ -1712,6 +1722,7 @@ export class Zug {
         this.ankommen(b, `${s.i},${s.j}`)
         return
       }
+      if (s.aus < 0 && vorher + rest >= l - PRELL_ABSTAND) { this.kopf = Math.max(vorher, l - PRELL_ABSTAND); this.tempo = 0; this.amPrellbock = true; return }
       if (vorher + rest <= l) { this.kopf += rest; rest = 0; break }
       rest -= l - vorher
       const n = naechstes(b, s)
@@ -1823,7 +1834,7 @@ export class Zug {
     for (let k = 0; k < 6 && d < BREMS_SICHT; k++) {
       const n = naechstes(b, s)
       // an einem offenen Ende ohne Prellbock bremst er im Bahnbetrieb nicht, er fährt hinaus
-      if (!n) return this.entgleisenAnEnde && s.aus >= 0 ? Infinity : d
+      if (!n) return this.entgleisenAnEnde && s.aus >= 0 ? Infinity : Math.max(0, d - (s.aus < 0 ? PRELL_ABSTAND : 0))
       if (!n.gross) { const f = b[n.j][n.i]; if ((ampelGilt(f) && f.ampel === 'rot') || (f.wagen && wagenGilt(f))) return d }
       const ln = stueckLaenge(n)
       if (this.haltAuf(b, n)) return d + ln / 2
