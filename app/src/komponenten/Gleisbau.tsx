@@ -955,6 +955,27 @@ function BauBild({ f, i, j, brett }: { f: Feld; i: number; j: number; brett?: Br
 }
 
 /** eine grosse Kurve über 2 × 2 oder 3 × 3 Felder, als ganzes Stück gezeichnet, ohne Brücke und Tunnel */
+/**
+ * ein dezenter Schatten unter allen Gleisen, Licht von oben links wie in den Bildern (Michael, 2026-12-02: «Evtl würde ein dezenter Schattenwurf dem
+ * Gleisverlauf gut tun»): alle Stücke schwarz in einer Gruppe mit gemeinsamer Deckkraft, damit Stösse und Weichen nicht doppelt dunkel werden; nicht im
+ * Tunnel, nicht über Wasser (die Brücke hat ihren eigenen); Versatz und Stärke gewählt
+ */
+const GLEIS_SCHATTEN = { dx: 0.03, dy: 0.045, breit: 0.3, deckt: 0.16 }
+function GleisSchatten({ brett }: { brett: Brett }) {
+  const d: string[] = []
+  brett.forEach((z, j) => z.forEach((f, i) => {
+    const g = f.gleis
+    if (!g || f.grund === 'berg' || ueberWasser(f) || g.art === 'drehscheibe') return
+    if (grosseKurve(g)) { d.push(linie(bogenPunkte(grossGeometrie(i, j, g)))); return }
+    for (const [a, b] of wege(g)) d.push(linie(wegPunkte({ i, j, ein: a, aus: b }, a >= 0 && b >= 0 && (a + 2) % 4 !== b ? 14 : 2)))
+  }))
+  return (
+    <g opacity={GLEIS_SCHATTEN.deckt} transform={`translate(${GLEIS_SCHATTEN.dx} ${GLEIS_SCHATTEN.dy})`} pointerEvents="none">
+      <path d={d.join(' ')} fill="none" stroke="#000" strokeWidth={GLEIS_SCHATTEN.breit} />
+    </g>
+  )
+}
+
 function BogenBild({ i, j, g, wasser, brett }: { i: number; j: number; g: Gleis; wasser?: (u: number, v: number) => boolean; brett?: Brett }) {
   const G = grossGeometrie(i, j, g)
   const p = bogenPunkte(G)
@@ -1443,6 +1464,7 @@ export function Gleisbau() {
       <IndustrieBild brett={brett} />
       <StrassenBild brett={brett} />
       <UeberfuehrungRampen brett={brett} />
+      <GleisSchatten brett={brett} />
       {brett.map((z, j) => z.map((f, i) => <GleisBild key={`l${i},${j}`} f={f} i={i} j={j}
                                                      weiter={f.grund === 'berg' ? [0, 1, 2, 3].map((k) => tunnelWeiter(brett, i, j, k)) : undefined}
                                                      wasser={(u, v) => ueberWasser(brett[v]?.[u])} brett={brett} />))}
