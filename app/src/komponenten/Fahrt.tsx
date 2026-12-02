@@ -10,14 +10,33 @@ import { BahnhofFeld, fahrtAdresse, type StreckenWahl } from './Strecke'
 import { Stern } from './Stern'
 import Wischen from './Wischen'
 import { BahnenWahl } from './BahnenWahl'
-import { fahrtZiele, namenFuerFahrt } from '../daten'
+import { fahrtZiele, namenFuerFahrt, streckenLaden } from '../daten'
+import { nachbarnBauen, useBahnenAus } from '../bahnen'
+import { wegSuchen } from '../wegsuche'
+import type { StreckenNetz } from '../typen'
 
 /** Ab so vielen Metern bis zum nächsten Bahnhof fragt die Seite nach */
 const WEIT_M = 3000
+/** unterwegs: so viele nächste Bahnhöfe bis so weit weg prüfen, gleich gilt bis so viele Meter Unterschied (gewählt) */
+const UNTERWEGS_KANDIDATEN = 6, UNTERWEGS_BIS_M = 25_000, UNTERWEGS_GLEICH_M = 150
+
+/** kürzester Abstand in Metern vom Punkt zur Linie durch die Lagen [Breite, Länge] */
+function abstandZumWeg(p: { lat: number; lon: number }, lagen: Array<[number, number]>): number {
+  const kx = 111_320 * Math.cos((p.lat * Math.PI) / 180), ky = 110_540
+  const xy = (l: [number, number]) => ({ x: (l[1] - p.lon) * kx, y: (l[0] - p.lat) * ky })
+  let best = Infinity
+  for (let k = 0; k < lagen.length; k++) {
+    const a = xy(lagen[k]), b = xy(lagen[Math.min(k + 1, lagen.length - 1)])
+    const dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy
+    const t = l2 ? Math.max(0, Math.min(1, -(a.x * dx + a.y * dy) / l2)) : 0
+    best = Math.min(best, Math.hypot(a.x + t * dx, a.y + t * dy))
+  }
+  return best
+}
 
 type Suche =
   | { art: 'aus' } | { art: 'sucht' } | { art: 'verweigert' } | { art: 'fehler'; text: string }
-  | { art: 'gefunden'; uic: number; m: number; genau: number }
+  | { art: 'gefunden'; uic: number; m: number; genau: number; lat: number; lon: number }
 
 /**
  * Der Weg in den Fahrtmodus über den Spezialknopf: nur das Ziel eingeben, der Start ist der nächste Bahnhof im Netz,
@@ -58,7 +77,7 @@ export function Fahrt({ index }: { index: BahnhofIndex | null }) {
           setSuche({ art: 'fehler', text: 'Kein Bahnhof im Netz gefunden.' })
           return
         }
-        setSuche({ art: 'gefunden', uic: best.b.uic, m: best.m, genau: pos.coords.accuracy })
+        setSuche({ art: 'gefunden', uic: best.b.uic, m: best.m, genau: pos.coords.accuracy, lat: p.lat, lon: p.lon })
       },
       (err) => setSuche(err.code === err.PERMISSION_DENIED ? { art: 'verweigert' }
         : { art: 'fehler', text: 'Der Standort ist gerade nicht zu bekommen.' }),
@@ -72,7 +91,29 @@ export function Fahrt({ index }: { index: BahnhofIndex | null }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [index])
 
-  const von = suche.art === 'gefunden' ? suche.uic : null
+  // unterwegs beginnen (Michael, 2026-12-02: «Beim Mitfahren soll man auch während der Fahrt beginnen können. Also von aktuellen Standort dann halt»):
+  // liegt der nächste Bahnhof noch vor dem Zug, begänne der Weg vor dem Standort; darum unter den nächsten Bahnhöfe der, dessen Weg zum Ziel am
+  // nächsten am Standort vorbeiführt (Luftlinien zwischen den Betriebspunkten), bei fast gleichem Abstand der nähere
+  const bahnenAus = useBahnenAus()
+  const [netz, setNetz] = useState<StreckenNetz | null>(null)
+  useEffect(() => { void streckenLaden().then(setNetz).catch(() => {}) }, [])
+  const start = useMemo(() => {
+    if (suche.art !== 'gefunden' || !wahl.nach || !netz) return null
+    const p = { lat: suche.lat, lon: suche.lon }, ziel = netz.bahnhoefe[String(wahl.nach)]
+    if (!ziel) return null
+    const nachbarn = nachbarnBauen(netz, bahnenAus)
+    const kandidaten = imNetz.flatMap((b) => (b.lat !== null && b.lon !== null && netz.bahnhoefe[String(b.uic)] && b.uic !== wahl.nach
+      ? [{ uic: b.uic, m: abstandM(p, b.lat, b.lon) }] : [])).sort((a, c) => a.m - c.m).slice(0, UNTERWEGS_KANDIDATEN).filter((k) => k.m < UNTERWEGS_BIS_M)
+    let best: { uic: number; m: number; d: number } | null = null
+    for (const k of kandidaten) {
+      const weg = wegSuchen(nachbarn, netz.bahnhoefe[String(k.uic)], ziel)
+      if (!weg) continue
+      const d = abstandZumWeg(p, weg.punkte.map((x) => netz.lagen[x]).filter(Boolean))
+      if (!best || d < best.d - UNTERWEGS_GLEICH_M || (d < best.d + UNTERWEGS_GLEICH_M && k.m < best.m)) best = { ...k, d }
+    }
+    return best
+  }, [suche, wahl.nach, netz, bahnenAus, imNetz])
+  const von = suche.art === 'gefunden' ? start?.uic ?? suche.uic : null
   const fahrt: StreckenWahl = { von, nach: wahl.nach, ueber: null }
   const bereit = fahrt.von !== null && fahrt.nach !== null && fahrt.von !== fahrt.nach
 
@@ -105,7 +146,7 @@ export function Fahrt({ index }: { index: BahnhofIndex | null }) {
 
       <section className="mt-6">
       <div className="mt-4 space-y-3">
-        <StartPerGps suche={suche} name={name} neu={standortSuchen} />
+        <StartPerGps suche={suche} name={name} neu={standortSuchen} unterwegs={start && suche.art === 'gefunden' && start.uic !== suche.uic ? start.uic : null} />
         <BahnhofFeld bezeichnung="Nach" wert={wahl.nach} bahnhoefe={imNetz} name={name}
                      aendern={(u) => setWahl((w) => ({ ...w, nach: u }))} />
         {favoriten.length > 0 && (
@@ -154,17 +195,26 @@ export function Fahrt({ index }: { index: BahnhofIndex | null }) {
   )
 }
 
-function StartPerGps({ suche, name, neu }: {
+function StartPerGps({ suche, name, neu, unterwegs }: {
   suche: Suche
   name: (uic: number | null) => string
   neu: () => void
+  /** unterwegs: der Bahnhof hinter dem Zug, ab dem der Weg zum Ziel am Standort vorbeiführt */
+  unterwegs: number | null
 }) {
   const knopf = 'text-sm text-sbb-metal underline underline-offset-2 hover:text-sbb-black dark:text-sbb-storm dark:hover:text-sbb-white'
   return (
     <div>
       <span className="block text-xs text-sbb-metal dark:text-sbb-storm">Von (nächster Bahnhof per GPS)</span>
       <div className="mt-1 kachel px-4 py-3">
-        {suche.art === 'gefunden' ? (
+        {suche.art === 'gefunden' && unterwegs ? (
+          <>
+            <p className="text-lg">{name(unterwegs)}</p>
+            <p className="text-sm text-sbb-metal dark:text-sbb-storm">
+              Unterwegs: Der Weg beginnt beim Bahnhof hinter dir und führt an deinem Standort vorbei, die Fahrt beginnt dort, wo du bist.
+            </p>
+          </>
+        ) : suche.art === 'gefunden' ? (
           <>
             <p className="text-lg">{name(suche.uic)}</p>
             <p className="text-sm text-sbb-metal dark:text-sbb-storm">
