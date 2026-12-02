@@ -661,9 +661,11 @@ function OberleitungBild({ brett }: { brett: Brett }) {
  * die Brücke des oberen Gleises reicht beidseits UEBER_RAMPE Felder ins Nachbarfeld, unter dessen Gleis, die Geländer laufen dort in einem Bogen nach aussen aus;
  * unter allen Gleisen gezeichnet, damit das Gleis des Nachbarfelds darauf liegt (Masse gewählt)
  */
-const UEBER_RAMPE = 0.42, UEBER_BOGEN = 0.14
+const UEBER_RAMPE = 0.21, UEBER_BOGEN = 0.09
 function UeberfuehrungRampen({ brett }: { brett: Brett }) {
-  const deck: string[] = [], gelaender: string[] = []
+  // seit 2026-12-02 halb so weit, der Bogen schwächer und der Untergrund verlaufend (Michael: «Nur halb so weit ins Nachbarfeld und etwas weniger abbiegen.
+  // Untergrund verlaufend»): die Fläche der Brücke blendet zum Ende hin aus
+  const teile: ReactElement[] = [], gelaender: string[] = []
   brett.forEach((z, j) => z.forEach((f, i) => {
     if (f.gleis?.art !== 'ueberfuehrung' || f.teil) return
     const [a, c] = wege(f.gleis)[1]
@@ -671,15 +673,24 @@ function UeberfuehrungRampen({ brett }: { brett: Brett }) {
       const dx = [0, 1, 0, -1][k], dy = [-1, 0, 1, 0][k], nx = -dy, ny = dx
       const ex = i + 0.5 + dx * 0.5, ey = j + 0.5 + dy * 0.5, L = UEBER_RAMPE
       const P = (l: number, q: number) => `${(ex + dx * l + nx * q).toFixed(3)},${(ey + dy * l + ny * q).toFixed(3)}`
-      deck.push(`M${P(-0.02, 0)} L${P(L, 0)}`)
+      const id = `gb-rampe-${i}-${j}-${k}`
+      teile.push(
+        <g key={id}>
+          <defs>
+            <linearGradient id={id} gradientUnits="userSpaceOnUse" x1={ex} y1={ey} x2={ex + dx * L} y2={ey + dy * L}>
+              <stop offset={0} stopColor={F.bruecke} stopOpacity={1} /><stop offset={1} stopColor={F.bruecke} stopOpacity={0} />
+            </linearGradient>
+          </defs>
+          <path d={`M${P(-0.02, 0)} L${P(L, 0)}`} fill="none" stroke={`url(#${id})`} strokeWidth={0.42} />
+        </g>,
+      )
       for (const sg of [1, -1]) gelaender.push(`M${P(-0.02, 0.2 * sg)} L${P(L - UEBER_BOGEN, 0.2 * sg)} Q${P(L, 0.2 * sg)} ${P(L, (0.2 + UEBER_BOGEN) * sg)}`)
     }
   }))
-  if (!deck.length) return null
+  if (!teile.length) return null
   return (
     <g pointerEvents="none">
-      <path d={deck.join(' ')} transform="translate(0.04 0.06)" fill="none" stroke="rgba(0,0,0,.2)" strokeWidth={0.46} />
-      <path d={deck.join(' ')} fill="none" stroke={F.bruecke} strokeWidth={0.42} />
+      {teile}
       <path d={gelaender.join(' ')} fill="none" stroke={F.gelaender} strokeWidth={0.025} strokeLinecap="round" />
     </g>
   )
