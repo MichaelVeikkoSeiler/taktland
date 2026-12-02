@@ -855,13 +855,16 @@ function PasserelleBild({ brett }: { brett: Brett }) {
     const x0 = i + 0.5 - PASS_B / 2
     const stufen = (y0: number, y1: number) => Array.from({ length: 6 }, (_, k) => y0 + ((y1 - y0) * (k + 0.5)) / 6)
     raus.push(
-      <g key={`${i},${j}`} transform={rot}>
-        <rect x={x0 + 0.035} y={j + a + 0.05} width={PASS_B} height={e - a} fill="#000000" opacity={0.18} />
+      <g key={`${i},${j}`}>
+        {/* der Schatten immer nach unten rechts, auch wenn der Steg gedreht ist */}
+        <g transform="translate(0.035 0.05)"><rect x={x0} y={j + a} width={PASS_B} height={e - a} fill="#000000" opacity={0.18} transform={rot} /></g>
+        <g transform={rot}>
         <rect x={x0} y={j + a} width={PASS_B} height={e - a} fill="#e3ded3" />
         {!vorn && <>{stufen(j + a, j + a + PASS_TREPPE).map((y, k) => <line key={`v${k}`} x1={x0} x2={x0 + PASS_B} y1={y} y2={y} stroke="#b9b2a4" strokeWidth={0.01} />)}</>}
         {!hinten && <>{stufen(j + e - PASS_TREPPE, j + e).map((y, k) => <line key={`h${k}`} x1={x0} x2={x0 + PASS_B} y1={y} y2={y} stroke="#b9b2a4" strokeWidth={0.01} />)}</>}
         <line x1={x0} x2={x0} y1={j + a} y2={j + e} stroke={F.gelaender} strokeWidth={0.018} />
         <line x1={x0 + PASS_B} x2={x0 + PASS_B} y1={j + a} y2={j + e} stroke={F.gelaender} strokeWidth={0.018} />
+        </g>
       </g>,
     )
   }))
