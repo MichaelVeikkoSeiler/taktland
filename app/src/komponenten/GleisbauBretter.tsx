@@ -79,8 +79,8 @@ export default function GleisbauBretter({ bretter, setBretter, oeffnen, neu }: {
       {neuOffen && (
         <div className="mt-3 rounded-lg bg-sbb-milk p-3 dark:bg-sbb-charcoal">
           <p className="text-sm">Welche Landschaft?</p>
-          <div role="radiogroup" aria-label="Landschaft" className="mt-2 flex gap-2">
-            {([['wiese', 'Sommer'], ['winter', 'Winter'], ['stadt', 'Stadt']] as const).map(([b, t]) => (
+          <div role="radiogroup" aria-label="Landschaft" className="mt-2 flex flex-wrap gap-2">
+            {([['wiese', 'Sommerland'], ['winter', 'Winterland'], ['stadt', 'Stadtleben']] as const).map(([b, t]) => (
               <button key={b} type="button" role="radio" aria-checked={boden === b} onClick={() => setBoden(b)}
                       className={`flex flex-col items-center gap-1 rounded-lg p-1.5 text-sm font-medium ${boden === b ? 'bg-sbb-anthracite text-white' : 'bg-white dark:bg-sbb-iron'}`}>
                 <img src={bild(`gb_grund_${b}_01`)} alt="" className="size-14 rounded" />{t}

@@ -3380,8 +3380,8 @@ export function Gleisbau() {
                 </div>
                 {!aufgabe && !auftrag && <><p className="mt-4 text-sm font-bold">Landschaft</p>
                   {/* Sommer, Winter oder Stadt fürs ganze Brett (Michael, 2026-12-02: «Nur je Brett»): der Boden aller Felder mit Wiese, Schnee oder Pflaster wechselt */}
-                  <div role="radiogroup" aria-label="Landschaft" className="mt-1 flex gap-2">
-                    {([['wiese', 'Sommer'], ['winter', 'Winter'], ['stadt', 'Stadt']] as const).map(([b, t]) => (
+                  <div role="radiogroup" aria-label="Landschaft" className="mt-1 flex flex-wrap gap-2">
+                    {([['wiese', 'Sommerland'], ['winter', 'Winterland'], ['stadt', 'Stadtleben']] as const).map(([b, t]) => (
                       <button key={b} type="button" role="radio" aria-checked={boden === b} disabled={faehrt}
                               onClick={() => { setBrett(brett.map((z) => z.map((f) => (f.grund === 'wiese' || f.grund === 'winter' || f.grund === 'stadt' ? { ...f, grund: b } : f)))); knopfTon(true) }}
                               className={`min-h-11 rounded-lg px-4 font-bold disabled:opacity-40 ${boden === b ? 'bg-sbb-anthracite text-white' : 'border border-sbb-cloud bg-white hover:border-sbb-black dark:border-sbb-iron dark:bg-sbb-midnight'}`}>{t}</button>
