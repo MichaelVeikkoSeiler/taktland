@@ -73,6 +73,7 @@ const GLEISE: Array<{ w: Werkzeug; text: string }> = [
   // Doppelspur (Michael, 2026-11-27): zwei Spuren in einem Feld, Wechsel zwischen ihnen und von einem Gleis auf zwei
   { w: { art: 'gleis', gleis: 'doppel' }, text: 'Doppelspur' },
   { w: { art: 'gleis', gleis: 'doppelbogen' }, text: 'Doppelspur-Kurve' },
+  { w: { art: 'gleis', gleis: 'doppelprellbock' }, text: 'Doppelspur-Prellbock' },
   { w: { art: 'gleis', gleis: 'gleiswechsel' }, text: 'Gleiswechsel' },
   { w: { art: 'gleis', gleis: 'xweiche' }, text: 'X-Weiche' },
   { w: { art: 'gleis', gleis: 'yweiche' }, text: 'Y-Weiche' },
@@ -113,10 +114,8 @@ const LANDSCHAFT: Array<{ w: Werkzeug; text: string }> = [
   { w: { art: 'grund', grund: 'berg' }, text: 'Berg' },
   { w: { art: 'grund', grund: 'dorf' }, text: 'Dorf' },
   { w: { art: 'grund', grund: 'rebberg' }, text: 'Rebberg' },
-  { w: { art: 'grund', grund: 'schnee' }, text: 'Schnee' },
   { w: { art: 'grund', grund: 'acker' }, text: 'Acker' },
-  // seit 2026-11-27 (Michael: «Industriegebäude anzeigen statt Wohnhäuser»): Hallen und Silos, gezeichnet
-  { w: { art: 'grund', grund: 'industrie' }, text: 'Industrie' },
+  // Schnee und Industrie seit 2026-12-02 nicht mehr als Werkzeug (Michael: «Schneeelement und industrie ganz löschen»); alte Bretter zeigen sie weiter
   // Winter und Stadt gelten seit 2026-12-02 fürs ganze Brett, nicht mehr als Werkzeug je Feld (Michael: «Nur je Brett»): beim neuen Brett gewählt, im Menü
   // unter «Landschaft» gewechselt; «Wiese» setzt den Boden des Bretts
   { w: { art: 'objekt', objekt: 'kirche' }, text: 'Kirche' },
@@ -860,16 +859,16 @@ function GleisBild({ f, i, j, name, weiter = [false, false, false, false], wasse
           </g>
         )
       })()}
-      {g.art === 'prellbock' && (() => {
-        const ende = punkte[0].p[punkte[0].p.length - 1], q = { x: ende.x, y: ende.y }, wq = ende.w
+      {(g.art === 'prellbock' || g.art === 'doppelprellbock') && punkte.map(({ p: pp }, k) => {
+        const ende = pp[pp.length - 1], q = { x: ende.x, y: ende.y }, wq = ende.w, hoch = g.art === 'prellbock' ? 0.36 : 0.3
         return (
-          <g transform={`translate(${q.x} ${q.y}) rotate(${(wq * 180) / Math.PI})`}>
+          <g key={`p${k}`} transform={`translate(${q.x} ${q.y}) rotate(${(wq * 180) / Math.PI})`}>
             {/* das Bild fährt von links nach rechts in den Prellbock, sein roter Balken am Ende des Gleises; 0,36 Felder hoch */}
-            {(() => { const m = masse('gb_bau_prellbock_01'), h = 0.36, w = (h * m.w) / m.h, x0 = -((m.balken ?? m.w * 0.6) / m.w) * w + 0.03
-              return <image href={bild('gb_bau_prellbock_01')} x={x0} y={-h / 2} width={w} height={h} preserveAspectRatio="none" /> })()}
+            {(() => { const m = masse('gb_bau_prellbock_01'), h = hoch, w = (h * m.w) / m.h, x0 = -((m.balken ?? m.w * 0.6) / m.w) * w + 0.03
+              return <image key={k} href={bild('gb_bau_prellbock_01')} x={x0} y={-h / 2} width={w} height={h} preserveAspectRatio="none" /> })()}
           </g>
         )
-      })()}
+      })}
       {f.grund === 'berg' && (
         <>
           {/* der Berg über dem Gleis: vom Portal bis zum anderen Portal oder bis an die Kante, wo der Tunnel im Nachbarfeld weitergeht */}
@@ -2778,7 +2777,7 @@ export function Gleisbau() {
   // eine Ampel einbauen können»)
   // im Winterland ohne Rebberg, Schnee, Acker und Industrie (Michael, 2026-12-02: «Elemente Schnee, Industrie, Acker und rebberg braucht es im Winterland nicht»)
   const winterOhne = (l: typeof LANDSCHAFT) => (grundboden(brett) === 'winter'
-    ? l.filter((x) => !(x.w.art === 'grund' && ['rebberg', 'schnee', 'acker', 'industrie'].includes(x.w.grund))) : l)
+    ? l.filter((x) => !(x.w.art === 'grund' && ['rebberg', 'acker'].includes(x.w.grund))) : l)
   const gruppen = (auftrag ? [{ titel: 'Gleise', l: [...GRUPPEN[0].l.slice(0, 3), ...GRUPPEN[2].l.filter((x) => x.w.art === 'ampel'), ...GRUPPEN[0].l.slice(3)] }] : GRUPPEN.filter((g) => g.titel !== 'Züge'))
     .map((g) => (g.titel === 'Landschaft' ? { ...g, l: winterOhne(g.l) } : g))
   useEffect(() => { if (!gruppen.some((g) => g.titel === reiter)) setReiter(gruppen[0].titel) }, [gruppen, reiter])

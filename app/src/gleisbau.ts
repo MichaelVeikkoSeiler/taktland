@@ -26,7 +26,7 @@ export const zeilen = (b: Brett) => b.length
 
 export type Grund = 'wiese' | 'wald' | 'wasser' | 'berg' | 'dorf' | 'rebberg' | 'schnee' | 'acker' | 'industrie' | 'winter' | 'stadt'
 export type GleisArt = 'gerade' | 'kurve' | 'weiche' | 'kreuzung' | 'prellbock' | 'bahnhof' | 'kurvenbahnhof' | 'dreiweg' | 'bogen2' | 'bogen3' | 'weiche_l' | 'doppelkurve' | 'ueberfuehrung' | 'tweiche'
-  | 'doppel' | 'doppelbogen' | 'gleiswechsel' | 'xweiche' | 'yweiche' | 'ykurve' | 'drehscheibe' | 'ykurve_l' | 'gleiswechsel_l' | 'bogenweiche'
+  | 'doppel' | 'doppelbogen' | 'gleiswechsel' | 'xweiche' | 'yweiche' | 'ykurve' | 'drehscheibe' | 'ykurve_l' | 'gleiswechsel_l' | 'bogenweiche' | 'doppelprellbock'
 
 /** Bahnhof auf einer Geraden oder in einer Kurve (seit 2026-11-22; Michael: «Bahnhof darf auch in einer Kurve sein») */
 /** wo eine Ampel stehen kann: an einer Geraden, Kurve oder einem Bahnhof */
@@ -59,7 +59,7 @@ export const istWeiche = (g?: Gleis) => g?.art === 'weiche' || g?.art === 'weich
 /** wie viele Stellungen eine Weiche hat */
 export const stellungen = (g?: Gleis) => (g?.art === 'dreiweg' || g?.art === 'drehscheibe' ? 3 : 2)
 /** Doppelspur: Stücke mit zwei Spuren in einem Feld (seit 2026-11-27) */
-export const istDoppelspur = (g?: Gleis) => !!g && ['doppel', 'doppelbogen', 'gleiswechsel', 'gleiswechsel_l', 'xweiche', 'yweiche', 'ykurve', 'ykurve_l'].includes(g.art)
+export const istDoppelspur = (g?: Gleis) => !!g && ['doppel', 'doppelbogen', 'doppelprellbock', 'gleiswechsel', 'gleiswechsel_l', 'xweiche', 'yweiche', 'ykurve', 'ykurve_l'].includes(g.art)
 /** Kurve über 2 × 2 oder 3 × 3 Felder (seit 2026-11-22; Michael: «Kurvenelemente auch in 2x2 und 3x3 Kacheln»); n, sonst 0 */
 export const grosseKurve = (g?: Gleis) => (g?.art === 'bogen2' || g?.art === 'bogenweiche' ? 2 : g?.art === 'bogen3' ? 3 : 0)
 
@@ -137,6 +137,8 @@ const WEGE: Record<GleisArt, Array<[number, number]>> = {
   gleiswechsel_l: [[6, 4], [10, 8], [10, 4]],
   // die Kurvenweiche liegt über 2 × 2 Felder wie die grossen Kurven (grossGeometrie)
   bogenweiche: [],
+  // Prellbock der Doppelspur (Michael, 2026-12-02: «Ausserdem benötigen wir doppelspur prellbock»): beide Spuren von Süden enden in der Mitte
+  doppelprellbock: [[6, -1], [10, -1]],
   // X-Weiche (doppelter Gleiswechsel): dazu von S1 hinüber nach N0
   xweiche: [[6, 4], [10, 8], [6, 8], [10, 4]],
   // Y-Weiche: das einfache Gleis von Süd teilt sich in die zwei Spuren im Norden
@@ -489,7 +491,7 @@ export function zufallsBeispiel(sp = SPALTEN, ze = ZEILEN): Brett {
 
 const SPEICHER = 'taktland.gleisbau.v1'
 const GRUENDE: Grund[] = ['wiese', 'wald', 'wasser', 'berg', 'dorf', 'rebberg', 'schnee', 'acker', 'industrie', 'winter', 'stadt']
-const ARTEN: GleisArt[] = ['gerade', 'kurve', 'weiche', 'kreuzung', 'prellbock', 'bahnhof', 'kurvenbahnhof', 'dreiweg', 'bogen2', 'bogen3', 'weiche_l', 'doppelkurve', 'ueberfuehrung', 'tweiche', 'doppel', 'doppelbogen', 'gleiswechsel', 'xweiche', 'yweiche', 'ykurve', 'drehscheibe', 'ykurve_l', 'gleiswechsel_l', 'bogenweiche']
+const ARTEN: GleisArt[] = ['gerade', 'kurve', 'weiche', 'kreuzung', 'prellbock', 'bahnhof', 'kurvenbahnhof', 'dreiweg', 'bogen2', 'bogen3', 'weiche_l', 'doppelkurve', 'ueberfuehrung', 'tweiche', 'doppel', 'doppelbogen', 'gleiswechsel', 'xweiche', 'yweiche', 'ykurve', 'drehscheibe', 'ykurve_l', 'gleiswechsel_l', 'bogenweiche', 'doppelprellbock']
 
 /** das gemerkte Brett, nur wenn es heil ist */
 export function brettLesen(): Brett | null {
@@ -509,7 +511,7 @@ export function brettLesen(): Brett | null {
  * Zeile, getrennt mit «-», je Feld der Grund (w f s b d) und das Gleis als Zeichen (Art × 4 + Drehung) oder «.». Weitere Teile kommen nach einem
  * weiteren «~» dazu
  */
-const GRUND_Z = 'wfsbdrnaixu', STRASSE_Z = 'WFSBDRNAIXU', GLEIS_Z = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!*()àáâãäåæçèéêëìíîïðñòóôõöøùúûüýþÿĀ'
+const GRUND_Z = 'wfsbdrnaixu', STRASSE_Z = 'WFSBDRNAIXU', GLEIS_Z = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!*()àáâãäåæçèéêëìíîïðñòóôõöøùúûüýþÿĀāĂăĄ'
 const namenEsc = (n: string) => encodeURIComponent(n).replace(/[.\-_~!*'()]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`)
 export function brettCode(b: Brett): string {
   // Namen der Bahnhöfe als weiterer Teil: «n», dann je Feld Spalte.Zeile.Name, getrennt mit «_»
@@ -811,7 +813,11 @@ function spurKurve(ein: number, aus: number) {
   const key = `${ein},${aus}`
   let k = SPUR_KURVEN.get(key)
   if (k) return k
-  const [ax, ay] = kante(ein), [bx, by] = kante(aus), ea = kanteVon(ein), eb = kanteVon(aus)
+  let [ax, ay] = kante(ein), [bx, by] = kante(aus)
+  const ea = kanteVon(ein), eb = kanteVon(aus)
+  // eine Spur, die in der Mitte endet (Prellbock der Doppelspur): gerade bis auf die Höhe der Mitte, in ihrer Lage quer
+  if (eb < 0 && ea >= 0) [bx, by] = ea % 2 ? [0, ay] : [ax, 0]
+  if (ea < 0 && eb >= 0) [ax, ay] = eb % 2 ? [0, by] : [bx, 0]
   let ca = 0.42, cb = 0.42
   if (ea >= 0 && eb >= 0 && (ea + 2) % 4 !== eb) {
     // über Eck: so nah wie möglich am Kreisbogen um die Ecke
@@ -1007,12 +1013,12 @@ export function wegPunkte(s: Stueck, n = 10): Array<{ x: number; y: number; w: n
  * Züge, ohne aufeinander zu warten
  */
 // auf der Doppelspur (gerade oder Kurve) belegt ein Zug nur seine Spur: «i,j:s0» oder «i,j:s1»
-const spurEbene = (g?: Gleis) => g?.art === 'ueberfuehrung' || g?.art === 'doppel' || g?.art === 'doppelbogen'
+const spurEbene = (g?: Gleis) => g?.art === 'ueberfuehrung' || g?.art === 'doppel' || g?.art === 'doppelbogen' || g?.art === 'doppelprellbock'
 const ebene = (b: Brett | null, s: Stueck) => {
   if (s.gross) return null
   const a = b?.[s.j]?.[s.i]?.gleis?.art
   if (a === 'ueberfuehrung') return `${s.i},${s.j}:${kanteVon(s.ein >= 0 ? s.ein : s.aus) % 2}`
-  if (a === 'doppel' || a === 'doppelbogen') return `${s.i},${s.j}:s${seiteVon(s.ein >= 4 ? s.ein : s.aus)}`
+  if (a === 'doppel' || a === 'doppelbogen' || a === 'doppelprellbock') return `${s.i},${s.j}:s${seiteVon(s.ein >= 4 ? s.ein : s.aus)}`
   return null
 }
 function ebenenFelder(b: Brett | null, keys: Set<string>, stuecke: Stueck[]): Set<string> {

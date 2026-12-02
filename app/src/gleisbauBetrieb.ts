@@ -34,7 +34,7 @@ export interface Auftrag {
 
 const PREIS: Record<string, number> = {
   gerade: 10, kurve: 10, bahnhof: 40, kurvenbahnhof: 40, weiche: 25, weiche_l: 25, kreuzung: 25, doppelkurve: 25, dreiweg: 35, tweiche: 25, ueberfuehrung: 50, doppel: 20, doppelbogen: 20, gleiswechsel: 45, gleiswechsel_l: 45, xweiche: 60, yweiche: 25, ykurve: 25, ykurve_l: 25,
-  prellbock: 5, bogen2: 30, bogen3: 45, bogenweiche: 50,
+  prellbock: 5, bogen2: 30, bogen3: 45, bogenweiche: 50, doppelprellbock: 10,
 }
 export const TUNNEL_PREIS = 50, BRUECKE_PREIS = 30
 /** was die Gleise auf dem Brett kosten: je Stück, ein Tunnel und eine Brücke kosten dazu */
