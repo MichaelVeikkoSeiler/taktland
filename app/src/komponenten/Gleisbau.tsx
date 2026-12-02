@@ -53,7 +53,7 @@ type Werkzeug =
   | { art: 'linie' } | { art: 'name' } | { art: 'ampel' } | { art: 'gleis'; gleis: GleisArt } | { art: 'tunnel' } | { art: 'bruecke' } | { art: 'grund'; grund: Grund } | { art: 'strasse' } | { art: 'weg' }
   | { art: 'fluss' } | { art: 'wagen' } | { art: 'knoten' } | { art: 'hang'; hang?: 18 | 19 } | { art: 'strom' }
   | { art: 'haltestelle' } | { art: 'wende' } | { art: 'strbruecke' } | { art: 'strtunnel' } | { art: 'zug'; zug: 'p' | 'g' }
-  | { art: 'bau'; bau: Bauart } | { art: 'objekt'; objekt: Objektart } | { art: 'viadukt' } | { art: 'gleisUnter' }
+  | { art: 'bau'; bau: Bauart } | { art: 'objekt'; objekt: Objektart } | { art: 'viadukt' } | { art: 'gleisUnter' } | { art: 'passerelle' }
 
 const GLEISE: Array<{ w: Werkzeug; text: string }> = [
   { w: { art: 'linie' }, text: 'Linie' },
@@ -91,6 +91,7 @@ const GLEISE: Array<{ w: Werkzeug; text: string }> = [
   { w: { art: 'gleis', gleis: 'bahnhof' }, text: 'Bahnhof' },
   { w: { art: 'gleis', gleis: 'doppelbahnhof' }, text: 'Bahnhof Doppelspur' },
   { w: { art: 'gleis', gleis: 'doppelbahnhof_m' }, text: 'Mittelperron' },
+  { w: { art: 'passerelle' }, text: 'Passerelle' },
   { w: { art: 'name' }, text: 'Name' },
   { w: { art: 'tunnel' }, text: 'Tunnel' },
   { w: { art: 'ampel' }, text: 'Ampel' },
@@ -144,7 +145,7 @@ const ENTFERNEN = { w: { art: 'weg' } as Werkzeug, text: 'Entfernen' }
 const GRUPPEN = [
   { titel: 'Gleise', l: [...GLEISE.filter((x) => x.w.art === 'linie' || x.w.art === 'strom' || x.w.art === 'gleisUnter' || (x.w.art === 'gleis' && !['bahnhof', 'doppelbahnhof', 'doppelbahnhof_m'].includes(x.w.gleis))), ENTFERNEN] },
   { titel: 'Züge', l: GLEISE.filter((x) => x.w.art === 'zug' || x.w.art === 'wagen') },
-  { titel: 'Bauwerke', l: [...GLEISE.filter((x) => (x.w.art === 'gleis' && ['bahnhof', 'doppelbahnhof', 'doppelbahnhof_m'].includes(x.w.gleis)) || ['name', 'tunnel', 'bruecke', 'viadukt', 'ampel', 'bau', 'knoten', 'objekt'].includes(x.w.art)), ENTFERNEN] },
+  { titel: 'Bauwerke', l: [...GLEISE.filter((x) => (x.w.art === 'gleis' && ['bahnhof', 'doppelbahnhof', 'doppelbahnhof_m'].includes(x.w.gleis)) || ['name', 'tunnel', 'bruecke', 'viadukt', 'ampel', 'bau', 'knoten', 'objekt', 'passerelle'].includes(x.w.art)), ENTFERNEN] },
   { titel: 'Strasse', l: STRASSEN },
   { titel: 'Landschaft', l: LANDSCHAFT.filter((x) => x.w.art !== 'strasse') },
 ]
@@ -837,6 +838,36 @@ function GrundBild({ f: f0, i, j, nurFlaeche = false, boden = 'wiese' }: { f: Fe
   )
 }
 
+/**
+ * Passerellen (seit 2026-12-02): ein schmaler Steg für Fussgänger über das ganze Feld, darüber gezeichnet, mit Geländer und Schatten; liegen mehrere in einer
+ * Reihe gleicher Richtung, sind sie ein Steg, Treppen nur an seinen Enden. Masse und Farben gewählt
+ */
+const PASS_B = 0.13, PASS_TREPPE = 0.22, PASS_RAND = 0.06
+function PasserelleBild({ brett }: { brett: Brett }) {
+  const raus: ReactElement[] = []
+  brett.forEach((z, j) => z.forEach((f, i) => {
+    if (f.passerelle === undefined) return
+    const o = f.passerelle, gleich = (u: number, v: number) => brett[v]?.[u]?.passerelle === o
+    const vorn = o ? gleich(i - 1, j) : gleich(i, j - 1), hinten = o ? gleich(i + 1, j) : gleich(i, j + 1)
+    // ohne Drehung Nord–Süd: von a bis e längs, die Treppen an offenen Enden
+    const a = vorn ? 0 : PASS_RAND, e = hinten ? 1 : 1 - PASS_RAND
+    const rot = o ? `rotate(-90 ${i + 0.5} ${j + 0.5})` : undefined
+    const x0 = i + 0.5 - PASS_B / 2
+    const stufen = (y0: number, y1: number) => Array.from({ length: 6 }, (_, k) => y0 + ((y1 - y0) * (k + 0.5)) / 6)
+    raus.push(
+      <g key={`${i},${j}`} transform={rot}>
+        <rect x={x0 + 0.035} y={j + a + 0.05} width={PASS_B} height={e - a} fill="#000000" opacity={0.18} />
+        <rect x={x0} y={j + a} width={PASS_B} height={e - a} fill="#e3ded3" />
+        {!vorn && <>{stufen(j + a, j + a + PASS_TREPPE).map((y, k) => <line key={`v${k}`} x1={x0} x2={x0 + PASS_B} y1={y} y2={y} stroke="#b9b2a4" strokeWidth={0.01} />)}</>}
+        {!hinten && <>{stufen(j + e - PASS_TREPPE, j + e).map((y, k) => <line key={`h${k}`} x1={x0} x2={x0 + PASS_B} y1={y} y2={y} stroke="#b9b2a4" strokeWidth={0.01} />)}</>}
+        <line x1={x0} x2={x0} y1={j + a} y2={j + e} stroke={F.gelaender} strokeWidth={0.018} />
+        <line x1={x0 + PASS_B} x2={x0 + PASS_B} y1={j + a} y2={j + e} stroke={F.gelaender} strokeWidth={0.018} />
+      </g>,
+    )
+  }))
+  return raus.length ? <g pointerEvents="none">{raus}</g> : null
+}
+
 /** ein Stück mit der Breite am Mittelperron; ohne Brett (auf den Knöpfen) nur das Ausweichen im Feld */
 function mitBreiteFeld(brett: Brett | undefined, f: Feld, s: Stueck): Stueck {
   if (brett) return mitBreite(brett, s)
@@ -1286,6 +1317,16 @@ function WerkzeugBild({ w, dreh }: { w: Werkzeug; dreh: Dreh }) {
       <svg viewBox="0 0 1 1" className="size-11" aria-hidden="true">
         <GrundBild f={f} i={0} j={0} />
         <GleisBild f={f} i={0} j={0} />
+      </svg>
+    )
+  }
+  if (w.art === 'passerelle') {
+    const f: Feld = { grund: 'wiese', gleis: { art: 'gerade', dreh: 0 }, passerelle: 1 }
+    return (
+      <svg viewBox="0 0 1 1" className="size-11" aria-hidden="true">
+        <GrundBild f={f} i={0} j={0} />
+        <GleisBild f={f} i={0} j={0} />
+        <PasserelleBild brett={[[f]]} />
       </svg>
     )
   }
@@ -2635,6 +2676,13 @@ export function Gleisbau() {
       setBrett(b1); knopfTon(true)
       return
     }
+    // Passerelle: quer über Gleis oder Strasse, sonst Ost–West; nochmals tippen dreht sie, «Entfernen» nimmt sie weg
+    if (w.art === 'passerelle') {
+      const o: 0 | 1 = f.passerelle !== undefined ? (f.passerelle ? 0 : 1)
+        : f.gleis && !f.teil ? (f.gleis.dreh % 2 === 0 ? 1 : 0) : f.strasse ? (strassenKanten(brett, i, j).some((k) => k % 2 === 0) ? 1 : 0) : 1
+      neu(i, j, { ...f, passerelle: o }); knopfTon(true)
+      return
+    }
     // die Strasse auf dem Feld führt quer: das Gleis liegt quer zu ihr
     const querZurStrasse = (): Dreh => (f.gleis ? f.gleis.dreh : strassenKanten(brett, i, j).some((k) => k % 2 === 0) ? 1 : 0)
     const landGerade = f.grund !== 'wasser' && f.grund !== 'berg' && !f.fluss && (!f.gleis || f.gleis.art === 'gerade') && !f.teil
@@ -2709,6 +2757,7 @@ export function Gleisbau() {
     } else if (w.art === 'grund') { n = { ...f, grund: w.grund === 'wiese' ? grundboden(brett) : w.grund }; if (w.grund === 'wasser' || w.grund === 'berg') delete n.fluss }
     // Entfernen: zuerst das Gleis (die Strasse bleibt), dann die Strasse, dann der Grund
     // Entfernen: zuerst die Ampel, dann das Gleis (samt Brücke; die Strasse bleibt), dann die Strasse, dann der Grund
+    else if (f.passerelle !== undefined) { const { passerelle: _, ...ohne } = f; n = ohne }
     else if (f.ampel) { const { ampel: _, ...ohne } = f; n = ohne }
     else if (f.objekt) { const { objekt: _, ...ohne } = f; n = ohne }
     else if (f.hang !== undefined) { const { hang: _, ...ohne } = f; n = ohne }
@@ -3019,6 +3068,7 @@ export function Gleisbau() {
           {oben}
           {oberleitung}
           {strassenOben}
+          <PasserelleBild brett={brett} />
           {/* die Busse, im Strassentunnel unsichtbar */}
           {faehrt && busLagen.map((l, k) => (l.tunnel ? null : <BusBild key={`bus${k}`} x={l.x} y={l.y} w={l.w} farbe={BUS_FARBEN[(busse.current[k]?.nr ?? k) % BUS_FARBEN.length]} />))}
           <SchrankenBild brett={brett} wagen={wagen.flat()} />

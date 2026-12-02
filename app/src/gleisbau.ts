@@ -85,6 +85,8 @@ export interface Feld { grund: Grund; gleis?: Gleis; teil?: [number, number]; /*
   bau?: Bauart
   /** ein Viadukt aus Stein (seit 2026-11-27): eine Brücke, gezeichnet mit Bögen, etwa über einem Tal */
   viadukt?: true
+  /** eine Passerelle für Fussgänger (seit 2026-12-02; Michael: «Weiteres Element für Fussgänger: Passerellen», gewählt «Überall frei»): 0 Nord–Süd, 1 Ost–West */
+  passerelle?: 0 | 1
   /** eine Ampel am Gleis (seit 2026-11-24; Michael: «Weiteres Element: Ampel»): bei Rot hält der Zug vor dem Feld */ ampel?: 'rot' | 'gruen'
   /** Name eines echten Bahnhofs aus Taktland für den Bahnhof, zu dem dieses Feld gehört */ name?: string
   /**
@@ -521,7 +523,7 @@ export function brettCode(b: Brett): string {
   const namen: string[] = []
   b.forEach((z, j) => z.forEach((f, i) => { if (f.name && istBahnhof(f.gleis)) namen.push(`${i}.${j}.${namenEsc(f.name)}`) }))
   // Brücken ohne Wasser und Ampeln als weitere Teile «b» (Spalte.Zeile) und «a» (Spalte.Zeile.r oder g)
-  const bruecken: string[] = [], ampeln: string[] = [], zugStarts: string[] = [], anlagen: string[] = [], halte: string[] = [], wenden: string[] = [], strBruecken: string[] = [], objekte: string[] = [], bauten: string[] = [], fluesse: string[] = [], abgestellt: string[] = [], knoten: string[] = [], haenge: string[] = [], stromlos: string[] = [], strVerb: string[] = [], zusammen: string[] = [], viadukte: string[] = []
+  const bruecken: string[] = [], ampeln: string[] = [], zugStarts: string[] = [], anlagen: string[] = [], halte: string[] = [], wenden: string[] = [], strBruecken: string[] = [], objekte: string[] = [], bauten: string[] = [], passerellen: string[] = [], fluesse: string[] = [], abgestellt: string[] = [], knoten: string[] = [], haenge: string[] = [], stromlos: string[] = [], strVerb: string[] = [], zusammen: string[] = [], viadukte: string[] = []
   b.forEach((z, j) => z.forEach((f, i) => {
     if (f.fluss) fluesse.push(`${i}.${j}`)
     if (f.strasse && f.haltestelle) halte.push(`${i}.${j}`)
@@ -537,6 +539,7 @@ export function brettCode(b: Brett): string {
     if (f.wagen && wagenGilt(f)) abgestellt.push(`${i}.${j}`)
     if (f.objekt) objekte.push(`${i}.${j}.${OBJEKT_Z[f.objekt]}`)
     if (f.viadukt && f.gleis) viadukte.push(`${i}.${j}`)
+    if (f.passerelle !== undefined) passerellen.push(`${i}.${j}.${f.passerelle}`)
     if (bauGilt(f)) bauten.push(`${i}.${j}.${BAU_Z[f.bau!]}`)
     if (f.bruecke && f.gleis) bruecken.push(`${i}.${j}`)
     if (f.ampel && f.gleis) ampeln.push(`${i}.${j}.${f.ampel === 'rot' ? 'r' : 'g'}`)
@@ -548,7 +551,7 @@ export function brettCode(b: Brett): string {
     + (knoten.length ? `~k${knoten.join('_')}` : '') + (haenge.length ? `~h${haenge.join('_')}` : '') + (stromlos.length ? `~s${stromlos.join('_')}` : '')
     + (halte.length ? `~y${halte.join('_')}` : '') + (wenden.length ? `~e${wenden.join('_')}` : '') + (strBruecken.length ? `~r${strBruecken.join('_')}` : '')
     + (zugStarts.length ? `~t${zugStarts.join('_')}` : '') + (anlagen.length ? `~m${anlagen.join('_')}` : '')
-    + (strVerb.length ? `~v${strVerb.join('_')}` : '') + (zusammen.length ? `~c${zusammen.join('_')}` : '') + (viadukte.length ? `~x${viadukte.join('_')}` : '')
+    + (strVerb.length ? `~v${strVerb.join('_')}` : '') + (zusammen.length ? `~c${zusammen.join('_')}` : '') + (viadukte.length ? `~x${viadukte.join('_')}` : '') + (passerellen.length ? `~q${passerellen.join('_')}` : '')
 }
 export function brettAusCode(c: string): Brett | null {
   const [v, felder, ...weitere] = c.split('~')
@@ -581,6 +584,7 @@ export function brettAusCode(c: string): Brett | null {
     if (teil.startsWith('w')) for (const e of teil.slice(1).split('_')) { const [i, j] = e.split('.').map(Number); if (b[j]?.[i]) b[j][i].wagen = true }
     if (teil.startsWith('o')) for (const e of teil.slice(1).split('_')) { const [i, j, c] = e.split('.'); const o = (Object.keys(OBJEKT_Z) as Objektart[]).find((k) => OBJEKT_Z[k] === c); if (b[+j]?.[+i]) b[+j][+i].objekt = o ?? 'bauernhof' }
     if (teil.startsWith('u')) for (const e of teil.slice(1).split('_')) { const [i, j, c] = e.split('.'); const o = (Object.keys(BAU_Z) as Bauart[]).find((k) => BAU_Z[k] === c); if (b[+j]?.[+i]) b[+j][+i].bau = o ?? 'galerie' }
+    if (teil.startsWith('q')) for (const e of teil.slice(1).split('_')) { const [i, j, o] = e.split('.').map(Number); if (b[j]?.[i] && (o === 0 || o === 1)) b[j][i].passerelle = o }
     if (teil.startsWith('x')) for (const e of teil.slice(1).split('_')) { const [i, j] = e.split('.').map(Number); if (b[j]?.[i]) { b[j][i].viadukt = true; b[j][i].bruecke = true } }
     if (teil.startsWith('b')) for (const e of teil.slice(1).split('_')) { const [i, j] = e.split('.').map(Number); if (b[j]?.[i]) b[j][i].bruecke = true }
     if (teil.startsWith('a')) for (const e of teil.slice(1).split('_')) { const [i, j, c] = e.split('.'); if (b[+j]?.[+i]) b[+j][+i].ampel = c === 'r' ? 'rot' : 'gruen' }
