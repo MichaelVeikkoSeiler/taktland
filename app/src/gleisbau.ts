@@ -672,7 +672,8 @@ export function brettRand(b: Brett, seite: number, d: 1 | -1): Brett | null {
     return { ...f, teil: [f.teil[0] + (quer ? d : 0), f.teil[1] + (quer ? 0 : d)] }
   }
   let neu = x.map((z) => z.map(ziehe))
-  const leerFeld = (): Feld => ({ grund: 'wiese' })
+  // der Boden des Bretts, im Winterland Schnee (Michael, 2026-12-02: «Trotz Winterland entstehen beim Ansetzen Wiesen»)
+  const boden = grundboden(b), leerFeld = (): Feld => ({ grund: boden })
   if (quer) {
     neu = neu.map((z) => (d > 0 ? (vorn ? [leerFeld(), ...z] : [...z, leerFeld()]) : (vorn ? z.slice(1) : z.slice(0, -1))))
   } else {
@@ -1718,12 +1719,15 @@ export class Zug {
 
   /** das höchste Tempo wegen Kurven: solange ein Teil des Zugs in einer Kurve steht ihr Tempo, vor den nächsten so, dass der Zug bis dahin bremsen kann */
   private kurvenGrenze(b: Brett): number {
+    const KURVE_FRUEHER = WAGEN_LAENGE + WAGEN_LUECKE
     let s = this.stuecke[this.stuecke.length - 1]
     const l0 = stueckLaenge(s)
     // erst beschleunigen, wenn der letzte Wagen aus der Kurve ist (Michael, 2026-12-01: «Er muss auch warten mit dem Beschleunigen, bis der letzte Wagen
     // aus der Kurve herausfährt»): das Tempo jeder Kurve, auf der noch ein Teil des Zugs steht
     let v = Infinity
-    for (let k = this.stuecke.length - 1, hinter = 0; k >= 0 && hinter < this.laenge; k--) {
+    // seit 2026-12-02 schon, wenn nur noch der letzte Wagen in der Kurve steht (Michael: «Züge können etwas früher aus den Kurven herausbeschleunigen. Mir ist
+    // das bei einem Zug mit 6 Wagen aufgefallen»; KURVE_FRUEHER gewählt)
+    for (let k = this.stuecke.length - 1, hinter = 0; k >= 0 && hinter < Math.max(this.laenge - KURVE_FRUEHER, this.laenge / 2); k--) {
       v = Math.min(v, kurvenTempo(this.stuecke[k]))
       hinter += k === this.stuecke.length - 1 ? this.kopf : stueckLaenge(this.stuecke[k])
     }
