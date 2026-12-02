@@ -26,7 +26,7 @@ export const zeilen = (b: Brett) => b.length
 
 export type Grund = 'wiese' | 'wald' | 'wasser' | 'berg' | 'dorf' | 'rebberg' | 'schnee' | 'acker' | 'industrie' | 'winter' | 'stadt'
 export type GleisArt = 'gerade' | 'kurve' | 'weiche' | 'kreuzung' | 'prellbock' | 'bahnhof' | 'kurvenbahnhof' | 'dreiweg' | 'bogen2' | 'bogen3' | 'weiche_l' | 'doppelkurve' | 'ueberfuehrung' | 'tweiche'
-  | 'doppel' | 'doppelbogen' | 'gleiswechsel' | 'xweiche' | 'yweiche' | 'ykurve' | 'drehscheibe' | 'ykurve_l' | 'gleiswechsel_l' | 'bogenweiche' | 'doppelprellbock'
+  | 'doppel' | 'doppelbogen' | 'gleiswechsel' | 'xweiche' | 'yweiche' | 'ykurve' | 'drehscheibe' | 'ykurve_l' | 'gleiswechsel_l' | 'bogenweiche' | 'doppelprellbock' | 'bogenweiche_l'
 
 /** Bahnhof auf einer Geraden oder in einer Kurve (seit 2026-11-22; Michael: «Bahnhof darf auch in einer Kurve sein») */
 /** wo eine Ampel stehen kann: an einer Geraden, Kurve oder einem Bahnhof */
@@ -55,13 +55,13 @@ export const bauGleis = (b: Bauart): GleisArt => (b === 'depot' ? 'prellbock' : 
 // seit 2026-11-23 auch gespiegelt, der Abzweig nach links (Michael: «Weichen muss man spiegeln können»)
 // seit 2026-11-27 die T-Weiche: von unten nach links oder rechts, ohne Gerade (Michael: «Wir benötigen noch eine T Weiche»)
 export const istWeiche = (g?: Gleis) => g?.art === 'weiche' || g?.art === 'weiche_l' || g?.art === 'dreiweg' || g?.art === 'tweiche'
-  || g?.art === 'yweiche' || g?.art === 'ykurve' || g?.art === 'gleiswechsel' || g?.art === 'xweiche' || g?.art === 'drehscheibe' || g?.art === 'ykurve_l' || g?.art === 'gleiswechsel_l' || g?.art === 'bogenweiche'
+  || g?.art === 'yweiche' || g?.art === 'ykurve' || g?.art === 'gleiswechsel' || g?.art === 'xweiche' || g?.art === 'drehscheibe' || g?.art === 'ykurve_l' || g?.art === 'gleiswechsel_l' || g?.art === 'bogenweiche' || g?.art === 'bogenweiche_l'
 /** wie viele Stellungen eine Weiche hat */
 export const stellungen = (g?: Gleis) => (g?.art === 'dreiweg' || g?.art === 'drehscheibe' ? 3 : 2)
 /** Doppelspur: Stücke mit zwei Spuren in einem Feld (seit 2026-11-27) */
 export const istDoppelspur = (g?: Gleis) => !!g && ['doppel', 'doppelbogen', 'doppelprellbock', 'gleiswechsel', 'gleiswechsel_l', 'xweiche', 'yweiche', 'ykurve', 'ykurve_l'].includes(g.art)
 /** Kurve über 2 × 2 oder 3 × 3 Felder (seit 2026-11-22; Michael: «Kurvenelemente auch in 2x2 und 3x3 Kacheln»); n, sonst 0 */
-export const grosseKurve = (g?: Gleis) => (g?.art === 'bogen2' || g?.art === 'bogenweiche' ? 2 : g?.art === 'bogen3' ? 3 : 0)
+export const grosseKurve = (g?: Gleis) => (g?.art === 'bogen2' || g?.art === 'bogenweiche' || g?.art === 'bogenweiche_l' ? 2 : g?.art === 'bogen3' ? 3 : 0)
 
 export interface Gleis { art: GleisArt; dreh: Dreh; /** nur Weiche: 0 gerade, 1 und 2 abzweigend */ stellung?: 0 | 1 | 2 }
 /** teil: das Feld liegt unter einer grossen Kurve, die im Feld [i, j] (ihrem Anfang) steht */
@@ -136,7 +136,7 @@ const WEGE: Record<GleisArt, Array<[number, number]>> = {
   // Gleiswechsel anbieten. Beim nochmaligen Klicken drehen und auch dort wieder beim weiterklicken spiegeln»)
   gleiswechsel_l: [[6, 4], [10, 8], [10, 4]],
   // die Kurvenweiche liegt über 2 × 2 Felder wie die grossen Kurven (grossGeometrie)
-  bogenweiche: [],
+  bogenweiche: [], bogenweiche_l: [],
   // Prellbock der Doppelspur (Michael, 2026-12-02: «Ausserdem benötigen wir doppelspur prellbock»): beide Spuren von Süden enden in der Mitte
   doppelprellbock: [[6, -1], [10, -1]],
   // X-Weiche (doppelter Gleiswechsel): dazu von S1 hinüber nach N0
@@ -491,7 +491,7 @@ export function zufallsBeispiel(sp = SPALTEN, ze = ZEILEN): Brett {
 
 const SPEICHER = 'taktland.gleisbau.v1'
 const GRUENDE: Grund[] = ['wiese', 'wald', 'wasser', 'berg', 'dorf', 'rebberg', 'schnee', 'acker', 'industrie', 'winter', 'stadt']
-const ARTEN: GleisArt[] = ['gerade', 'kurve', 'weiche', 'kreuzung', 'prellbock', 'bahnhof', 'kurvenbahnhof', 'dreiweg', 'bogen2', 'bogen3', 'weiche_l', 'doppelkurve', 'ueberfuehrung', 'tweiche', 'doppel', 'doppelbogen', 'gleiswechsel', 'xweiche', 'yweiche', 'ykurve', 'drehscheibe', 'ykurve_l', 'gleiswechsel_l', 'bogenweiche', 'doppelprellbock']
+const ARTEN: GleisArt[] = ['gerade', 'kurve', 'weiche', 'kreuzung', 'prellbock', 'bahnhof', 'kurvenbahnhof', 'dreiweg', 'bogen2', 'bogen3', 'weiche_l', 'doppelkurve', 'ueberfuehrung', 'tweiche', 'doppel', 'doppelbogen', 'gleiswechsel', 'xweiche', 'yweiche', 'ykurve', 'drehscheibe', 'ykurve_l', 'gleiswechsel_l', 'bogenweiche', 'doppelprellbock', 'bogenweiche_l']
 
 /** das gemerkte Brett, nur wenn es heil ist */
 export function brettLesen(): Brett | null {
@@ -511,7 +511,7 @@ export function brettLesen(): Brett | null {
  * Zeile, getrennt mit «-», je Feld der Grund (w f s b d) und das Gleis als Zeichen (Art × 4 + Drehung) oder «.». Weitere Teile kommen nach einem
  * weiteren «~» dazu
  */
-const GRUND_Z = 'wfsbdrnaixu', STRASSE_Z = 'WFSBDRNAIXU', GLEIS_Z = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!*()àáâãäåæçèéêëìíîïðñòóôõöøùúûüýþÿĀāĂăĄ'
+const GRUND_Z = 'wfsbdrnaixu', STRASSE_Z = 'WFSBDRNAIXU', GLEIS_Z = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!*()àáâãäåæçèéêëìíîïðñòóôõöøùúûüýþÿĀāĂăĄąĆćĈ'
 const namenEsc = (n: string) => encodeURIComponent(n).replace(/[.\-_~!*'()]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`)
 export function brettCode(b: Brett): string {
   // Namen der Bahnhöfe als weiterer Teil: «n», dann je Feld Spalte.Zeile.Name, getrennt mit «_»
@@ -896,11 +896,17 @@ export function grossGeometrie(i: number, j: number, g: Gleis) {
    * zwei Äste, je eine kubische Kurve zu einer der beiden Spuren am Ende (oben und unten an der Ostkante ohne Drehung); Stellung 0 der äussere Ast
    */
   let aeste: KurvenAst[] | undefined
-  if (g.art === 'bogenweiche') {
-    const [qx, qy] = kante(anfang.kante), x0 = i + 0.5 + qx, y0 = j + 0.5 + qy, ex = -DX[anfang.kante], ey = -DY[anfang.kante]
-    aeste = [5, 9].map((sp) => {
-      const k = drehen(sp, d), e = kanteVon(k), [kx, ky] = kante(k)
-      const x3 = ende.i + 0.5 + kx, y3 = ende.j + 0.5 + ky, r3 = Math.hypot(x3 - (ox + cx), y3 - (oy + cy))
+  // gespiegelt (Michael, 2026-12-02: «Bitte auch die gespiegelte Kurvenweiche machen»): derselbe Bogen, das einfache Gleis aber an seinem anderen Ende, so biegt
+  // sie vom einfachen Gleis aus nach links ab
+  let von = anfang, zu = ende
+  if (g.art === 'bogenweiche_l') [von, zu] = [ende, anfang]
+  if (g.art === 'bogenweiche' || g.art === 'bogenweiche_l') {
+    const [qx, qy] = kante(von.kante), x0 = von.i + 0.5 + qx, y0 = von.j + 0.5 + qy, ex = -DX[von.kante], ey = -DY[von.kante]
+    // zuerst der äussere Ast (weiter weg von der Mitte des Kreises)
+    const spuren = [4 + zu.kante, 8 + zu.kante].map((k) => { const [kx, ky] = kante(k); return { k, x3: zu.i + 0.5 + kx, y3: zu.j + 0.5 + ky } })
+      .sort((a, b) => Math.hypot(b.x3 - (ox + cx), b.y3 - (oy + cy)) - Math.hypot(a.x3 - (ox + cx), a.y3 - (oy + cy)))
+    aeste = spuren.map(({ k, x3, y3 }) => {
+      const e = kanteVon(k), r3 = Math.hypot(x3 - (ox + cx), y3 - (oy + cy))
       const c = 0.5523 * (n - 0.5 + r3) / 2
       const x1 = x0 + ex * c, y1 = y0 + ey * c, x2 = x3 - DX[e] * c, y2 = y3 - DY[e] * c
       const p: Linie = { x: [], y: [], w: [], d: [] }
@@ -912,10 +918,10 @@ export function grossGeometrie(i: number, j: number, g: Gleis) {
         const z: [number, number] = [Math.floor(x), Math.floor(y)]
         if (m > 0 && m < 40 && !zellen.some(([zu, zv]) => zu === z[0] && zv === z[1])) zellen.push(z)
       }
-      return { ende: { i: ende.i, j: ende.j, kante: k }, p }
+      return { ende: { i: zu.i, j: zu.j, kante: k }, p }
     })
   }
-  return { n, anfang, ende, cx: ox + cx, cy: oy + cy, r: n - 0.5, a0, da, zellen, griff, aeste }
+  return { n, anfang: von, ende: zu, cx: ox + cx, cy: oy + cy, r: n - 0.5, a0, da, zellen, griff, aeste }
 }
 
 /** die Linien einer grossen Kurve zum Zeichnen, je 41 Punkte vom Anfang an: eine, bei der Kurvenweiche die beiden Äste */

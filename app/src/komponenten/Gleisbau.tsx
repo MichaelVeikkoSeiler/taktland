@@ -79,7 +79,8 @@ const GLEISE: Array<{ w: Werkzeug; text: string }> = [
   { w: { art: 'gleis', gleis: 'yweiche' }, text: 'Y-Weiche' },
   { w: { art: 'gleis', gleis: 'ykurve' }, text: 'Y-Kurve R' },
   { w: { art: 'gleis', gleis: 'ykurve_l' }, text: 'Y-Kurve L' },
-  { w: { art: 'gleis', gleis: 'bogenweiche' }, text: 'Kurvenweiche' },
+  { w: { art: 'gleis', gleis: 'bogenweiche' }, text: 'Kurvenweiche R' },
+  { w: { art: 'gleis', gleis: 'bogenweiche_l' }, text: 'Kurvenweiche L' },
   { w: { art: 'gleis', gleis: 'prellbock' }, text: 'Prellbock' },
   { w: { art: 'zug', zug: 'p' }, text: 'Personenzug' },
   { w: { art: 'zug', zug: 'g' }, text: 'Güterzug' },
@@ -2353,7 +2354,7 @@ export function Gleisbau() {
       if (bus) { setBusWahl(bus); knopfTon(true); return }
       if (naechster) { setZugWahl(naechster); knopfTon(true); return }
       if (ampelGilt(f)) { neu(i, j, { ...f, ampel: f.ampel === 'rot' ? 'gruen' : 'rot' }, false); knopfTon(true); return }
-      if (f.teil && brett[f.teil[1]]?.[f.teil[0]]?.gleis?.art === 'bogenweiche') {
+      if (f.teil && brett[f.teil[1]]?.[f.teil[0]]?.gleis?.art.startsWith('bogenweiche')) {
         const [hi, hj] = f.teil, h = brett[hj][hi]
         neu(hi, hj, { ...h, gleis: { ...h.gleis!, stellung: (((h.gleis!.stellung ?? 0) + 1) % 2) as 0 | 1 } }, false); knopfTon(true); return
       }
