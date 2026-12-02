@@ -210,16 +210,17 @@ export function GelaendeBild({ brett }: { brett: Brett }) {
  * verschoben, bis NATUR_WEIT Felder; gleiche Punkte gleich, so passen Ufer und Wasser und die Viertel der Gebiete weiter genau aneinander; am Rand des Bretts
  * nimmt die Verschiebung bis NATUR_RAND ab, damit Seen und Täler dort bis an die Kante reichen (Werte gewählt)
  */
-const NATUR_WEIT = 0.17, NATUR_FREQ = 0.85, NATUR_RAND = 0.35, NATUR_SCHRITT = 0.04
+const NATUR_WEIT = 0.28, NATUR_FREQ = 0.6, NATUR_RAND = 0.35, NATUR_SCHRITT = 0.04
 const gitter = (i: number, j: number, s: number) => { let h = (i * 374761393 + j * 668265263 + s * 2147483647) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967295 * 2 - 1 }
 function rauschen(x: number, y: number, s: number) {
-  const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, a = u * u * (3 - 2 * u), c = v * v * (3 - 2 * v)
+  const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, a = u * u * u * (u * (u * 6 - 15) + 10), c = v * v * v * (v * (v * 6 - 15) + 10)
   const o = gitter(i, j, s) * (1 - a) + gitter(i + 1, j, s) * a, w = gitter(i, j + 1, s) * (1 - a) + gitter(i + 1, j + 1, s) * a
   return o * (1 - c) + w * c
 }
 function verschieben(x: number, y: number, sp: number, ze: number): [number, number] {
   const rand = Math.max(0, Math.min(1, Math.min(x, y, sp - x, ze - y) / NATUR_RAND)), k = NATUR_WEIT * rand * rand * (3 - 2 * rand)
-  const n = (sx: number) => rauschen(x * NATUR_FREQ, y * NATUR_FREQ, sx) * 0.65 + rauschen(x * NATUR_FREQ * 2.7, y * NATUR_FREQ * 2.7, sx + 7) * 0.35
+  // nur grosse, weiche Wellen (Michael, 2026-12-02: «Viel Schwungvoller, Runder»; vorher mit feinem Zittern)
+  const n = (sx: number) => rauschen(x * NATUR_FREQ, y * NATUR_FREQ, sx)
   return [x + k * n(1), y + k * n(2)]
 }
 /** einen Pfad aus M, L, Q, C und Z (absolut) fein unterteilen und verschieben; sonst unverändert */
@@ -253,7 +254,7 @@ export function natuerlich(d: string, sp: number, ze: number, gebiet = true): st
 
 /** Einzug der Gebiete vom Rand der Felder, an denen kein gleicher Grund anschliesst, und Rundung der Ecken (gewählt) */
 const EINZUG: Record<string, number> = { wald: 0.07, berg: 0.07, ufer: 0.06, wasser: 0.13, rebberg: 0.07, schnee: 0.05, acker: 0.07 }
-const RUND = 0.2
+const RUND = 0.2, SEE_RUND = 0.37
 /** wie breit der Waldboden in die Wiese verläuft, in Feldern (gewählt) */
 const WALD_VERLAUF = 0.3
 const FUELLUNG: Record<string, string> = { wald: 'url(#gb-wald)', berg: 'url(#gb-fels)', ufer: '#d8cf9a', wasser: 'url(#gb-wasser)', rebberg: 'url(#gb-reben)', schnee: 'url(#gb-schnee)', acker: 'url(#gb-acker)' }
@@ -373,8 +374,9 @@ export function Landschaft({ brett, boden = 'wiese' }: { brett: Brett; boden?: G
         <path d={gebietPfad(brett, 'schnee', EINZUG.schnee)} fill={fl.schnee} />
         <path d={gebietPfad(brett, 'acker', EINZUG.acker)} fill={fl.acker} />
         <path d={gebietPfad(brett, 'berg', EINZUG.berg)} fill={fl.berg} />
-        <path d={natuerlich(gebietPfad(brett, 'wasser', EINZUG.ufer), spalten(brett), zeilen(brett))} fill={fl.ufer} />
-        <path d={natuerlich(gebietPfad(brett, 'wasser', EINZUG.wasser), spalten(brett), zeilen(brett))} fill={fl.wasser} />
+        {/* Seen mit runden Ecken, Ufer und Wasser um denselben Mittelpunkt (SEE_RUND, gewählt) */}
+        <path d={natuerlich(gebietPfadWenn(brett, (f) => f.grund === 'wasser', EINZUG.ufer, SEE_RUND + EINZUG.wasser - EINZUG.ufer), spalten(brett), zeilen(brett))} fill={fl.ufer} />
+        <path d={natuerlich(gebietPfadWenn(brett, (f) => f.grund === 'wasser', EINZUG.wasser, SEE_RUND), spalten(brett), zeilen(brett))} fill={fl.wasser} />
         {/* Flüsse: von der Mitte zu jeder Kante, an der Fluss oder Wasser anschliesst, mit Ufer (Breiten gewählt) */}
         {(() => {
           const d: string[] = [], dw: string[] = [], m: string[] = []
@@ -382,7 +384,9 @@ export function Landschaft({ brett, boden = 'wiese' }: { brett: Brett; boden?: G
           // zwei gegenüber gerade, sonst je Stück von der Mitte zur Kante mit einem Kreis in der Mitte
           const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0], K = 0.5 * 0.5523
           for (let j = 0; j < zeilen(brett); j++) for (let i = 0; i < spalten(brett); i++) {
-            const k = flussKanten(brett, i, j)
+            // grenzt ein Flussfeld an mehreren Seiten an den See, mündet es nur an der ersten (seit 2026-12-02; sonst lagen Sandecken im See)
+            const k0 = flussKanten(brett, i, j), inSee = k0.filter((e) => brett[j + [-1, 0, 1, 0][e]]?.[i + [0, 1, 0, -1][e]]?.grund === 'wasser')
+            const k = inSee.length > 1 ? k0.filter((e) => !inSee.includes(e) || e === inSee[0]) : k0
             const cx = i + 0.5, cy = j + 0.5
             const rand = (e: number) => [cx + 0.5 * DX[e], cy + 0.5 * DY[e]]
             if (k.length === 2 && (k[0] + k[1]) % 2 === 1) {
