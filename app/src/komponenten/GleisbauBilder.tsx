@@ -124,7 +124,9 @@ export function GelaendeBild({ brett }: { brett: Brett }) {
   const raus: ReactElement[] = []
   // Hochebene und Tal als Gebiet: die Hochebene wirft ausserhalb ihres Rands eine Böschung, im Tal liegt sie innerhalb
   // seit 2026-11-26 die Kante im Feld eingerückt und stärker gerundet, nicht auf den Fugen (Michael: «bitte mehr abgerundet und nicht so strikt den Fugen entlang»)
-  const hoch = gebietPfadWenn(brett, (f) => f.hang === 18, EBENE_EINZUG, EBENE_RUND), tal = gebietPfadWenn(brett, (f) => f.hang === 19, EBENE_EINZUG, EBENE_RUND)
+  // seit 2026-12-02 mit natürlichen Rändern wie die Seen (natuerlich)
+  const hoch = natuerlich(gebietPfadWenn(brett, (f) => f.hang === 18, EBENE_EINZUG, EBENE_RUND), spalten(brett), zeilen(brett)),
+    tal = natuerlich(gebietPfadWenn(brett, (f) => f.hang === 19, EBENE_EINZUG, EBENE_RUND), spalten(brett), zeilen(brett))
   if (hoch || tal) {
     const sp = spalten(brett), ze = zeilen(brett), nah: Array<[number, number]> = []
     brett.forEach((z, j) => z.forEach((_, i) => {
@@ -200,6 +202,53 @@ export function GelaendeBild({ brett }: { brett: Brett }) {
                     style={{ mixBlendMode: 'multiply' }} />)
   }))
   return <>{raus}</>
+}
+
+/**
+ * natürliche Ränder (Michael, 2026-12-02: «Bei den Seen wäre natürlich am schönsten wenn diese nicht so starr gerade Uferkanten hätten sonder etwas natürlicher
+ * geformt würden. Das gleiche gilt für Flüsse, Täler und Hochebenen»): jeder Punkt eines Umrisses wird nach einem festen, weichen Rauschen über das ganze Brett
+ * verschoben, bis NATUR_WEIT Felder; gleiche Punkte gleich, so passen Ufer und Wasser und die Viertel der Gebiete weiter genau aneinander; am Rand des Bretts
+ * nimmt die Verschiebung bis NATUR_RAND ab, damit Seen und Täler dort bis an die Kante reichen (Werte gewählt)
+ */
+const NATUR_WEIT = 0.17, NATUR_FREQ = 0.85, NATUR_RAND = 0.35, NATUR_SCHRITT = 0.04
+const gitter = (i: number, j: number, s: number) => { let h = (i * 374761393 + j * 668265263 + s * 2147483647) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967295 * 2 - 1 }
+function rauschen(x: number, y: number, s: number) {
+  const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, a = u * u * (3 - 2 * u), c = v * v * (3 - 2 * v)
+  const o = gitter(i, j, s) * (1 - a) + gitter(i + 1, j, s) * a, w = gitter(i, j + 1, s) * (1 - a) + gitter(i + 1, j + 1, s) * a
+  return o * (1 - c) + w * c
+}
+function verschieben(x: number, y: number, sp: number, ze: number): [number, number] {
+  const rand = Math.max(0, Math.min(1, Math.min(x, y, sp - x, ze - y) / NATUR_RAND)), k = NATUR_WEIT * rand * rand * (3 - 2 * rand)
+  const n = (sx: number) => rauschen(x * NATUR_FREQ, y * NATUR_FREQ, sx) * 0.65 + rauschen(x * NATUR_FREQ * 2.7, y * NATUR_FREQ * 2.7, sx + 7) * 0.35
+  return [x + k * n(1), y + k * n(2)]
+}
+/** einen Pfad aus M, L, Q, C und Z (absolut) fein unterteilen und verschieben; sonst unverändert */
+const halb = (v: number) => Math.abs(v * 2 - Math.round(v * 2)) < 1e-6
+export function natuerlich(d: string, sp: number, ze: number, gebiet = true): string {
+  if (!d || /[a-y]/.test(d.replace(/e-?\d/g, ''))) return d
+  const raus: string[] = []
+  let px = 0, py = 0, sx = 0, sy = 0
+  const punkt = (x: number, y: number, m: boolean) => { const [a, c] = verschieben(x, y, sp, ze); raus.push(`${m ? 'M' : 'L'}${a.toFixed(3)},${c.toFixed(3)}`) }
+  for (const [, cmd, rest] of d.matchAll(/([MLQCZ])([^MLQCZ]*)/g)) {
+    const z = rest.trim().split(/[\s,]+/).filter(Boolean).map(Number)
+    if (cmd === 'M') { px = sx = z[0]; py = sy = z[1]; punkt(px, py, true); continue }
+    const kurve = (f: (t: number) => [number, number], l: number) => { const n = Math.max(1, Math.ceil(l / NATUR_SCHRITT)); for (let k = 1; k <= n; k++) { const [x, y] = f(k / n); punkt(x, y, false) } }
+    if (cmd === 'L' || cmd === 'Z') {
+      const [x, y] = cmd === 'L' ? [z[0], z[1]] : [sx, sy]
+      // Linien im Innern eines Gebiets (auf dem Raster der halben Felder) bleiben ein Stück: zwei Viertel teilen sie genau, das spart Punkte
+      const innen = gebiet && ((x === px && halb(x)) || (y === py && halb(y)))
+      kurve((t) => [px + (x - px) * t, py + (y - py) * t], innen ? 0 : Math.hypot(x - px, y - py)); px = x; py = y
+      if (cmd === 'Z') raus.push('Z')
+    } else if (cmd === 'Q') {
+      const [qx, qy, x, y] = z, x0 = px, y0 = py
+      kurve((t) => [(1 - t) ** 2 * x0 + 2 * (1 - t) * t * qx + t * t * x, (1 - t) ** 2 * y0 + 2 * (1 - t) * t * qy + t * t * y], Math.hypot(qx - x0, qy - y0) + Math.hypot(x - qx, y - qy)); px = x; py = y
+    } else if (cmd === 'C') {
+      const [ax, ay, bx, by, x, y] = z, x0 = px, y0 = py
+      kurve((t) => { const m = 1 - t; return [m ** 3 * x0 + 3 * m * m * t * ax + 3 * m * t * t * bx + t ** 3 * x, m ** 3 * y0 + 3 * m * m * t * ay + 3 * m * t * t * by + t ** 3 * y] },
+        Math.hypot(ax - x0, ay - y0) + Math.hypot(bx - ax, by - ay) + Math.hypot(x - bx, y - by)); px = x; py = y
+    }
+  }
+  return raus.join(' ')
 }
 
 /** Einzug der Gebiete vom Rand der Felder, an denen kein gleicher Grund anschliesst, und Rundung der Ecken (gewählt) */
@@ -324,8 +373,8 @@ export function Landschaft({ brett, boden = 'wiese' }: { brett: Brett; boden?: G
         <path d={gebietPfad(brett, 'schnee', EINZUG.schnee)} fill={fl.schnee} />
         <path d={gebietPfad(brett, 'acker', EINZUG.acker)} fill={fl.acker} />
         <path d={gebietPfad(brett, 'berg', EINZUG.berg)} fill={fl.berg} />
-        <path d={gebietPfad(brett, 'wasser', EINZUG.ufer)} fill={fl.ufer} />
-        <path d={gebietPfad(brett, 'wasser', EINZUG.wasser)} fill={fl.wasser} />
+        <path d={natuerlich(gebietPfad(brett, 'wasser', EINZUG.ufer), spalten(brett), zeilen(brett))} fill={fl.ufer} />
+        <path d={natuerlich(gebietPfad(brett, 'wasser', EINZUG.wasser), spalten(brett), zeilen(brett))} fill={fl.wasser} />
         {/* Flüsse: von der Mitte zu jeder Kante, an der Fluss oder Wasser anschliesst, mit Ufer (Breiten gewählt) */}
         {(() => {
           const d: string[] = [], dw: string[] = [], m: string[] = []
@@ -352,14 +401,18 @@ export function Landschaft({ brett, boden = 'wiese' }: { brett: Brett; boden?: G
               const see = brett[j + DY[e]]?.[i + DX[e]]?.grund === 'wasser'
               if (!see) continue
               const [ex, ey] = rand(e), weg = (l: number) => `M${ex},${ey} L${ex + l * DX[e]},${ey + l * DY[e]}`
-              d.push(weg(0.12)); dw.push(weg(0.2))
+              // seit 2026-12-02 nur das Wasser, ohne Sandrand im See (vorher ragten zwei Sandstreifen hinein)
+              dw.push(weg(0.2))
             }
           }
+          // Flüsse geschwungen wie die Seen (natuerlich); der Kreis in der Mitte an seiner verschobenen Stelle
+          const sp = spalten(brett), ze = zeilen(brett), dn = natuerlich(d.join(' '), sp, ze, false), dwn = natuerlich(dw.join(' '), sp, ze, false)
+          const mn = m.map((x) => { const [cx, cy] = x.slice(1).split(' ')[0].split(',').map(Number), [a, c] = verschieben(cx, cy, sp, ze); return `M${a.toFixed(3)},${c.toFixed(3)} l0,0` }).join(' ')
           return d.length ? <>
-            <path d={d.join(' ')} fill="none" stroke={fl.ufer} strokeWidth={0.46} />
-            <path d={m.join(' ')} fill="none" stroke={fl.ufer} strokeWidth={0.46} strokeLinecap="round" />
-            <path d={dw.join(' ')} fill="none" stroke={fl.wasser} strokeWidth={0.34} />
-            <path d={m.join(' ')} fill="none" stroke={fl.wasser} strokeWidth={0.34} strokeLinecap="round" />
+            <path d={dn} fill="none" stroke={fl.ufer} strokeWidth={0.46} strokeLinejoin="round" />
+            <path d={mn} fill="none" stroke={fl.ufer} strokeWidth={0.46} strokeLinecap="round" />
+            <path d={dwn} fill="none" stroke={fl.wasser} strokeWidth={0.34} strokeLinejoin="round" />
+            <path d={mn} fill="none" stroke={fl.wasser} strokeWidth={0.34} strokeLinecap="round" />
           </> : null
         })()}
       </g>
