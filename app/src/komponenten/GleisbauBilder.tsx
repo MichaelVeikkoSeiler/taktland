@@ -119,14 +119,28 @@ export function GelaendeVerlaeufe() {
  * die helle Böschung oben links und die dunkle unten rechts, beim Tal umgekehrt; die Kante selbst um KANTE_WEICH weich
  */
 const BOESCHUNG_BREIT = 0.16, BOESCHUNG_WEICH = 0.09, BOESCHUNG_LICHT = 0.12, BOESCHUNG_STAERKE = 0.75, LICHT_STAERKE = 0.22, KANTE_WEICH = 0
-const EBENE_EINZUG = 0.2, EBENE_RUND = 0.3, RAMPE_BREIT = 0.38, DAMM_FARBE = '#5a5a5a'
+const EBENE_EINZUG = 0.2, EBENE_RUND = 0.3, EBENE_WEICH = 0.3, RAMPE_BREIT = 0.38, DAMM_FARBE = '#5a5a5a'
 export function GelaendeBild({ brett }: { brett: Brett }) {
   const raus: ReactElement[] = []
   // Hochebene und Tal als Gebiet: die Hochebene wirft ausserhalb ihres Rands eine Böschung, im Tal liegt sie innerhalb
   // seit 2026-11-26 die Kante im Feld eingerückt und stärker gerundet, nicht auf den Fugen (Michael: «bitte mehr abgerundet und nicht so strikt den Fugen entlang»)
   // seit 2026-12-02 mit natürlichen Rändern wie die Seen (natuerlich)
-  const hoch = natuerlich(gebietPfadWenn(brett, (f) => f.hang === 18, EBENE_EINZUG, EBENE_RUND), spalten(brett), zeilen(brett)),
-    tal = natuerlich(gebietPfadWenn(brett, (f) => f.hang === 19, EBENE_EINZUG, EBENE_RUND), spalten(brett), zeilen(brett))
+  // am Rand des Bretts ein Feld weiter, damit sie dort beim Runden nicht zurückweichen
+  const ausserhalb = (h: number) => {
+    const sp = spalten(brett), ze = zeilen(brett), raus: string[] = []
+    const q = (x0: number, y0: number, x1: number, y1: number) => raus.push(`M${x0},${y0} L${x1},${y0} L${x1},${y1} L${x0},${y1} Z`)
+    brett.forEach((z, j) => z.forEach((f, i) => {
+      if (f.hang !== h) return
+      if (i === 0) q(-1, j, 0, j + 1)
+      if (i === sp - 1) q(sp, j, sp + 1, j + 1)
+      if (j === 0) q(i, -1, i + 1, 0)
+      if (j === ze - 1) q(i, ze, i + 1, ze + 1)
+    }))
+    return raus.join(' ')
+  }
+  const mitRand = (d: string, h: number) => (d ? `${d} ${ausserhalb(h)}` : d)
+  const hoch = mitRand(natuerlich(gebietPfadWenn(brett, (f) => f.hang === 18, EBENE_EINZUG, EBENE_RUND), spalten(brett), zeilen(brett)), 18),
+    tal = mitRand(natuerlich(gebietPfadWenn(brett, (f) => f.hang === 19, EBENE_EINZUG, EBENE_RUND), spalten(brett), zeilen(brett)), 19)
   if (hoch || tal) {
     const sp = spalten(brett), ze = zeilen(brett), nah: Array<[number, number]> = []
     brett.forEach((z, j) => z.forEach((_, i) => {
@@ -154,9 +168,11 @@ export function GelaendeBild({ brett }: { brett: Brett }) {
     }))
     const alle = [...rampen, ...gleisRampen]
     const rampe = alle.length ? <path d={alle.join(' ')} fill="none" stroke="#000" strokeWidth={RAMPE_BREIT} strokeLinecap="round" filter="url(#gb-ebene-kante)" /> : null
+    // zuerst die Ecken rund wie bei den Seen (Michael, 2026-12-02: «Ja, Hochebenen und Täler auch rund machen»): weichgezeichnet und bei der Hälfte geschnitten
+    const rundStufe = <><feGaussianBlur stdDeviation={EBENE_WEICH} /><feComponentTransfer><feFuncA type="linear" slope={24} intercept={-11.5} /></feComponentTransfer></>
     // je Richtung ein Filter: die Fläche gewachsen (aus) oder geschrumpft (ein), verschoben und weich
     const filter = (id: string, op: 'dilate' | 'erode', dx: number) => (
-      <filter id={id} {...flt}><feMorphology operator={op} radius={BOESCHUNG_BREIT} /><feOffset dx={dx} dy={dx} /><feGaussianBlur stdDeviation={BOESCHUNG_WEICH} /></filter>
+      <filter id={id} {...flt}>{rundStufe}<feMorphology operator={op} radius={BOESCHUNG_BREIT} /><feOffset dx={dx} dy={dx} /><feGaussianBlur stdDeviation={BOESCHUNG_WEICH} /></filter>
     )
     const maske = (id: string, d: string, aussen: boolean, f: string) => (
       <mask id={id} {...rahmen}>
@@ -176,7 +192,7 @@ export function GelaendeBild({ brett }: { brett: Brett }) {
       <g key="ebenen" pointerEvents="none">
         <defs>
           <clipPath id="gb-ebene-kacheln">{nah.map(([i, j]) => <rect key={`${i},${j}`} x={i + 0.015} y={j + 0.015} width={0.97} height={KACHEL_H} rx={0.05} />)}</clipPath>
-          <filter id="gb-ebene-kante" {...flt}><feGaussianBlur stdDeviation={KANTE_WEICH} /></filter>
+          <filter id="gb-ebene-kante" {...flt}>{rundStufe}<feGaussianBlur stdDeviation={KANTE_WEICH} /></filter>
           {filter('gb-ebene-aus-dunkel', 'dilate', L)}{filter('gb-ebene-aus-hell', 'dilate', -L)}
           {filter('gb-ebene-ein-dunkel', 'erode', L)}{filter('gb-ebene-ein-hell', 'erode', -L)}
           {hoch && <>{maske('gb-hoch-dunkel', hoch, true, 'gb-ebene-aus-dunkel')}{maske('gb-hoch-hell', hoch, true, 'gb-ebene-aus-hell')}</>}
@@ -254,7 +270,7 @@ export function natuerlich(d: string, sp: number, ze: number, gebiet = true): st
 
 /** Einzug der Gebiete vom Rand der Felder, an denen kein gleicher Grund anschliesst, und Rundung der Ecken (gewählt) */
 const EINZUG: Record<string, number> = { wald: 0.07, berg: 0.07, ufer: 0.06, wasser: 0.13, rebberg: 0.07, schnee: 0.05, acker: 0.07 }
-const RUND = 0.2, SEE_RUND = 0.37, SEE_WEICH = 0.3
+const RUND = 0.2, SEE_RUND = 0.37, SEE_WEICH = 0.3, MUENDUNG_AUS = 0.32, MUENDUNG_EIN = 0.2, MUENDUNG_UFER = 0.8, MUENDUNG_WASSER = 0.66
 /** wie breit der Waldboden in die Wiese verläuft, in Feldern (gewählt) */
 const WALD_VERLAUF = 0.3
 const FUELLUNG: Record<string, string> = { wald: 'url(#gb-wald)', berg: 'url(#gb-fels)', ufer: '#d8cf9a', wasser: 'url(#gb-wasser)', rebberg: 'url(#gb-reben)', schnee: 'url(#gb-schnee)', acker: 'url(#gb-acker)' }
@@ -374,9 +390,10 @@ export function Landschaft({ brett, boden = 'wiese' }: { brett: Brett; boden?: G
         <path d={gebietPfad(brett, 'schnee', EINZUG.schnee)} fill={fl.schnee} />
         <path d={gebietPfad(brett, 'acker', EINZUG.acker)} fill={fl.acker} />
         <path d={gebietPfad(brett, 'berg', EINZUG.berg)} fill={fl.berg} />
-        {/* Seen ohne Ecken (Michael, 2026-12-02: «wenn zb vier kacheln im quadrat seen haben kann dieser dafür runder werden. Was ich nicht so gern sehe sind
-            ecken»): der Umriss weichgezeichnet und bei der Hälfte wieder scharf geschnitten, so werden alle Ecken rund, grosse Seen runder; am Rand des Bretts
-            läuft der See ein Feld weiter, damit er dort nicht zurückweicht (SEE_WEICH gewählt) */}
+        {/* Seen und Flüsse als eine Fläche (seit 2026-12-02, Michael: «die Flüsse verfliessen mit den Seen noch nicht schön»): Ufer und Wasser je eine Maske,
+            darin der See weichgezeichnet und bei der Hälfte wieder scharf geschnitten, so ohne Ecken (Michael, 2026-12-02: «Was ich nicht so gern sehe sind
+            ecken»; SEE_WEICH gewählt), die Flüsse als Linien dazu, an jeder Mündung ein breiteres Stück, das im Weichzeichnen mit dem See zu einem runden
+            Trichter verschmilzt (MUENDUNG_*, gewählt); am Rand des Bretts läuft der See ein Feld weiter, damit er dort nicht zurückweicht */}
         {(() => {
           const sp = spalten(brett), ze = zeilen(brett), see = (f: Feld) => f.grund === 'wasser'
           const raus: string[] = []
@@ -389,64 +406,58 @@ export function Landschaft({ brett, boden = 'wiese' }: { brett: Brett; boden?: G
             if (j === 0) q(i, -1, i + 1, 0)
             if (j === ze - 1) q(i, ze, i + 1, ze + 1)
           }))
+          const seeD = gebietPfadWenn(brett, see, EINZUG.ufer, 0)
+          // Flüsse: von der Mitte zu jeder Kante, an der Fluss oder Wasser anschliesst (Breiten gewählt); seit 2026-11-26 (Michael: «Bitte Flusskurven so schön rund
+          // wie die Gleise und Strassen») zwei Kanten über Eck als Viertelkreis, zwei gegenüber gerade, sonst je Stück von der Mitte zur Kante mit einem Kreis
+          const d: string[] = [], m: string[] = [], mund: string[] = []
+          const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0], K = 0.5 * 0.5523
+          for (let j = 0; j < ze; j++) for (let i = 0; i < sp; i++) {
+            // grenzt ein Flussfeld an mehreren Seiten an den See, mündet es nur an der ersten
+            const k0 = flussKanten(brett, i, j), inSee = k0.filter((e) => see(brett[j + DY[e]]?.[i + DX[e]] ?? { grund: 'wiese' }))
+            const k = inSee.length > 1 ? k0.filter((e) => !inSee.includes(e) || e === inSee[0]) : k0
+            const cx = i + 0.5, cy = j + 0.5
+            const rand = (e: number) => [cx + 0.5 * DX[e], cy + 0.5 * DY[e]]
+            if (k.length === 2 && (k[0] + k[1]) % 2 === 1) {
+              const [a2, c] = k, [ax, ay] = rand(a2), [bx, by] = rand(c)
+              d.push(`M${ax},${ay} C${ax - K * DX[a2]},${ay - K * DY[a2]} ${bx - K * DX[c]},${by - K * DY[c]} ${bx},${by}`)
+            } else if (k.length === 2) {
+              const [ax, ay] = rand(k[0]), [bx, by] = rand(k[1])
+              d.push(`M${ax},${ay} L${bx},${by}`)
+            } else {
+              for (const e of k) { const [ex, ey] = rand(e); d.push(`M${cx},${cy} L${ex},${ey}`) }
+              if (k.length) m.push(`M${cx},${cy} l0,0`)
+            }
+            // die Mündung: ein Stück vom Fluss bis in den See
+            for (const e of k) if (inSee.includes(e)) { const [ex, ey] = rand(e); mund.push(`M${ex - MUENDUNG_AUS * DX[e]},${ey - MUENDUNG_AUS * DY[e]} L${ex + MUENDUNG_EIN * DX[e]},${ey + MUENDUNG_EIN * DY[e]}`) }
+          }
+          if (!seeD && !d.length) return null
+          const dn = natuerlich(d.join(' '), sp, ze, false), mundN = natuerlich(mund.join(' '), sp, ze, false)
+          const mn = m.map((x) => { const [cx, cy] = x.slice(1).split(' ')[0].split(',').map(Number), [a2, c] = verschieben(cx, cy, sp, ze); return `M${a2.toFixed(3)},${c.toFixed(3)} l0,0` }).join(' ')
           const ufer = natuerlich(gebietPfadWenn(brett, see, EINZUG.ufer, SEE_RUND + EINZUG.wasser - EINZUG.ufer), sp, ze) + ' ' + raus.join(' ')
           const wasser = natuerlich(gebietPfadWenn(brett, see, EINZUG.wasser, SEE_RUND), sp, ze) + ' ' + raus.join(' ')
-          if (!ufer.trim()) return null
           const r = { x: -2, y: -2, width: sp + 4, height: ze + 4 }
+          const linien = (breit: number) => <>
+            <path d={dn} fill="none" stroke="#fff" strokeWidth={breit} strokeLinejoin="round" />
+            <path d={mn} fill="none" stroke="#fff" strokeWidth={breit} strokeLinecap="round" />
+          </>
           return <>
             <defs>
               <filter id="gb-see-rund" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" {...r}>
                 <feGaussianBlur stdDeviation={SEE_WEICH} />
                 <feComponentTransfer><feFuncA type="linear" slope={24} intercept={-11.5} /></feComponentTransfer>
               </filter>
-              <mask id="gb-see-ufer" maskUnits="userSpaceOnUse" {...r}><path d={ufer} fill="#fff" filter="url(#gb-see-rund)" /></mask>
-              <mask id="gb-see-wasser" maskUnits="userSpaceOnUse" {...r}><path d={wasser} fill="#fff" filter="url(#gb-see-rund)" /></mask>
+              <mask id="gb-see-ufer" maskUnits="userSpaceOnUse" {...r}>
+                <g filter="url(#gb-see-rund)">{seeD && <path d={ufer} fill="#fff" />}<path d={mundN} stroke="#fff" strokeWidth={MUENDUNG_UFER} strokeLinecap="round" fill="none" /></g>
+                {linien(0.46)}
+              </mask>
+              <mask id="gb-see-wasser" maskUnits="userSpaceOnUse" {...r}>
+                <g filter="url(#gb-see-rund)">{seeD && <path d={wasser} fill="#fff" />}<path d={mundN} stroke="#fff" strokeWidth={MUENDUNG_WASSER} strokeLinecap="round" fill="none" /></g>
+                {linien(0.34)}
+              </mask>
             </defs>
             <rect {...r} fill={fl.ufer} mask="url(#gb-see-ufer)" />
             <rect {...r} fill={fl.wasser} mask="url(#gb-see-wasser)" />
           </>
-        })()}
-        {/* Flüsse: von der Mitte zu jeder Kante, an der Fluss oder Wasser anschliesst, mit Ufer (Breiten gewählt) */}
-        {(() => {
-          const d: string[] = [], dw: string[] = [], m: string[] = []
-          // seit 2026-11-26 (Michael: «Bitte Flusskurven so schön rund wie die Gleise und Strassen»): zwei Kanten über Eck als Viertelkreis um die Ecke des Felds,
-          // zwei gegenüber gerade, sonst je Stück von der Mitte zur Kante mit einem Kreis in der Mitte
-          const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0], K = 0.5 * 0.5523
-          for (let j = 0; j < zeilen(brett); j++) for (let i = 0; i < spalten(brett); i++) {
-            // grenzt ein Flussfeld an mehreren Seiten an den See, mündet es nur an der ersten (seit 2026-12-02; sonst lagen Sandecken im See)
-            const k0 = flussKanten(brett, i, j), inSee = k0.filter((e) => brett[j + [-1, 0, 1, 0][e]]?.[i + [0, 1, 0, -1][e]]?.grund === 'wasser')
-            const k = inSee.length > 1 ? k0.filter((e) => !inSee.includes(e) || e === inSee[0]) : k0
-            const cx = i + 0.5, cy = j + 0.5
-            const rand = (e: number) => [cx + 0.5 * DX[e], cy + 0.5 * DY[e]]
-            if (k.length === 2 && (k[0] + k[1]) % 2 === 1) {
-              const [a, c] = k, [ax, ay] = rand(a), [bx, by] = rand(c)
-              const bogen = `M${ax},${ay} C${ax - K * DX[a]},${ay - K * DY[a]} ${bx - K * DX[c]},${by - K * DY[c]} ${bx},${by}`
-              d.push(bogen); dw.push(bogen)
-            } else if (k.length === 2) {
-              const [ax, ay] = rand(k[0]), [bx, by] = rand(k[1])
-              d.push(`M${ax},${ay} L${bx},${by}`); dw.push(`M${ax},${ay} L${bx},${by}`)
-            } else {
-              for (const e of k) { const [ex, ey] = rand(e); d.push(`M${cx},${cy} L${ex},${ey}`); dw.push(`M${cx},${cy} L${ex},${ey}`) }
-              if (k.length) m.push(`M${cx},${cy} l0,0`)
-            }
-            for (const e of k) {
-              // in einen See läuft der Fluss über das Ufer hinein (Michael, 2026-11-24: «Wäre schön wenn sich Fluss mit See verbinden liesse»), gewählt
-              const see = brett[j + DY[e]]?.[i + DX[e]]?.grund === 'wasser'
-              if (!see) continue
-              const [ex, ey] = rand(e), weg = (l: number) => `M${ex},${ey} L${ex + l * DX[e]},${ey + l * DY[e]}`
-              // seit 2026-12-02 nur das Wasser, ohne Sandrand im See (vorher ragten zwei Sandstreifen hinein)
-              dw.push(weg(0.2))
-            }
-          }
-          // Flüsse geschwungen wie die Seen (natuerlich); der Kreis in der Mitte an seiner verschobenen Stelle
-          const sp = spalten(brett), ze = zeilen(brett), dn = natuerlich(d.join(' '), sp, ze, false), dwn = natuerlich(dw.join(' '), sp, ze, false)
-          const mn = m.map((x) => { const [cx, cy] = x.slice(1).split(' ')[0].split(',').map(Number), [a, c] = verschieben(cx, cy, sp, ze); return `M${a.toFixed(3)},${c.toFixed(3)} l0,0` }).join(' ')
-          return d.length ? <>
-            <path d={dn} fill="none" stroke={fl.ufer} strokeWidth={0.46} strokeLinejoin="round" />
-            <path d={mn} fill="none" stroke={fl.ufer} strokeWidth={0.46} strokeLinecap="round" />
-            <path d={dwn} fill="none" stroke={fl.wasser} strokeWidth={0.34} strokeLinejoin="round" />
-            <path d={mn} fill="none" stroke={fl.wasser} strokeWidth={0.34} strokeLinecap="round" />
-          </> : null
         })()}
       </g>
     </>
