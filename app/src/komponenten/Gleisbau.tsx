@@ -6,6 +6,7 @@ import {
   anfangZumGriff, grossAnfang, grosseEntfernen, grosseKurve, grosseLegen, grossGeometrie, ampelGilt, istBahnhof, istWeiche, kanteVon, stellungen, linieLegen, bauGleis, type Bauart, type Objektart, feldOhneStrom, endenWeg, strassenNachbarn, strasseVerbinden, DXY, offeneEnden, strasseMoeglich, spalten, type Stueck, stueckLaenge, stueckPunkt, tunnelWeiter, tunnelWeiterAnKante, verschieben, type WagenLage, WAGEN_LAENGE, wege, wegPunkte, zeilen, Zug, zufallsBeispiel,
   WAGEN, WAGEN_MIN, WAGEN_MAX, bauGilt, gueterGilt, zugStartGilt, ohneStrasse, strasseGerade, ueberWasser, wagenGilt, knotenGruppen, HALT_S, brettRand, MIN_SEITE, MAX_BREITE, MAX_HOEHE,
   fahrCheck, versucheLesen, versuchBrauchen, VERSUCHE, VERSUCH_PAUSE_MS,
+  grundboden, type Grundboden,
 } from '../gleisbau'
 import { Zurueck } from './Zurueck'
 import { Klappe } from './Klappe'
@@ -1375,14 +1376,14 @@ export function Gleisbau() {
     })))
     setNameFeld(null); setNameSuche(''); knopfTon(true)
   }
-  const SP = spalten(brett), ZE = zeilen(brett)
+  const SP = spalten(brett), ZE = zeilen(brett), boden = grundboden(brett)
   // was sich nur mit dem Brett ändert, einmal gebaut; je Bild der Fahrt kommen nur die Wagen neu dazu. Unter dem Zug Grund, Gebiete und Gleise,
   // darüber die Objekte (Bäume, Gipfel, Häuser), nach ihrem Fusspunkt geordnet
   const unten = useMemo(() => (
     <>
-      <WiesenMuster sp={SP} ze={ZE} kante={KANTE.wiese} flaeche={F.wiese} />
-      {brett.map((z, j) => z.map((f, i) => (f.grund === 'wiese' ? null : <GrundBild key={`g${i},${j}`} f={f} i={i} j={j} nurFlaeche />)))}
-      <Landschaft brett={brett} />
+      <WiesenMuster sp={SP} ze={ZE} kante={KANTE[boden]} flaeche={boden === 'wiese' ? F.wiese : boden === 'winter' ? '#e8eff9' : '#a9adb4'} boden={boden} />
+      {brett.map((z, j) => z.map((f, i) => (f.grund === boden ? null : <GrundBild key={`g${i},${j}`} f={f} i={i} j={j} nurFlaeche />)))}
+      <Landschaft brett={brett} boden={boden} />
       <GelaendeBild brett={brett} />
       <IndustrieBild brett={brett} />
       <StrassenBild brett={brett} />
@@ -1694,9 +1695,9 @@ export function Gleisbau() {
     const s = Math.max(1, Math.min(zoomMax, zoom.s * Math.exp(-e.deltaY * 0.002)))
     zoomSetzen(s, mx - ((mx - zoom.x) * s) / zoom.s, my - ((my - zoom.y) * s) / zoom.s)
   }
-  const neuesBrett = (sp: number, ze: number) => {
+  const neuesBrett = (sp: number, ze: number, boden: Grundboden = 'wiese') => {
     const id = neueId()
-    setBretter((l) => [{ id, name: `Brett ${l.length + 1}`, code: brettCode(leer(sp, ze)), geaendert: Date.now() }, ...l])
+    setBretter((l) => [{ id, name: `Brett ${l.length + 1}`, code: brettCode(leer(sp, ze, boden)), geaendert: Date.now() }, ...l])
     window.location.hash = `#/gleisbau?id=${id}`
   }
   useEffect(() => {
@@ -2327,7 +2328,7 @@ export function Gleisbau() {
       const [hi, hj] = f.teil ?? [i, j], G = grossGeometrie(hi, hj, brett[hj][hi].gleis!)
       if (G.griff[0] === i && G.griff[1] === j) {
         const b1 = grosseEntfernen(brett, i, j)
-        setBrett(b1.map((z, jj) => (jj === j ? z.map((x, ii) => (ii === i ? { grund: 'wiese' as Grund } : x)) : z))); knopfTon(true)
+        setBrett(b1.map((z, jj) => (jj === j ? z.map((x, ii) => (ii === i ? { grund: grundboden(brett) as Grund } : x)) : z))); knopfTon(true)
         return
       }
     }
@@ -2492,7 +2493,7 @@ export function Gleisbau() {
     else if (f.strasse && (f.haltestelle || f.wende || f.strBruecke)) { const { haltestelle: _h, wende: _w, strBruecke: _b, ...ohne } = f; n = ohne }
     // das Gleis weg, Strasse und Fluss bleiben; dann die Strasse, dann der Fluss, dann der Grund
     else n = f.gleis ? { grund: f.grund, ...(f.strasse ? { strasse: true as const } : {}), ...(f.fluss ? { fluss: true as const } : {}), ...(f.hang !== undefined ? { hang: f.hang } : {}) }
-      : f.strasse ? { grund: f.grund, ...(f.fluss ? { fluss: true as const } : {}) } : f.fluss ? { grund: f.grund } : { grund: 'wiese' }
+      : f.strasse ? { grund: f.grund, ...(f.fluss ? { fluss: true as const } : {}) } : f.fluss ? { grund: f.grund } : { grund: grundboden(brett) }
     // eine Strasse bleibt nur, wo sie noch möglich ist (nicht auf Wasser, Berg oder unter einer Kurve)
     if (n.strasse && strasseMoeglich(n)) n = ohneStrasse(n)
     neu(i, j, n)
@@ -2689,7 +2690,7 @@ export function Gleisbau() {
   const leerenKnopf = (
     <button type="button" disabled={faehrt} onClick={() => {
       if (!leerenScharf) { setLeerenScharf(true); return }
-      setLeerenScharf(false); setBrett(leer(SP, ZE)); setMenu(false)
+      setLeerenScharf(false); setBrett(leer(SP, ZE, grundboden(brett))); setMenu(false)
     }} className={`min-h-11 rounded-lg border px-4 font-bold disabled:opacity-40 ${leerenScharf
       ? 'border-sbb-red bg-sbb-red text-white' : 'border-sbb-cloud bg-white hover:border-sbb-black dark:border-sbb-iron dark:bg-sbb-midnight'}`}>
       {leerenScharf ? 'Wirklich leeren?' : 'Leeren'}

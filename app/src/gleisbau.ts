@@ -190,13 +190,24 @@ export function ausgang(g: Gleis | undefined, ein: number): number | null {
   return null
 }
 
-export function leer(sp = SPALTEN, ze = ZEILEN): Brett {
-  return Array.from({ length: ze }, () => Array.from({ length: sp }, (): Feld => ({ grund: 'wiese' })))
+export function leer(sp = SPALTEN, ze = ZEILEN, boden: Grundboden = 'wiese'): Brett {
+  return Array.from({ length: ze }, () => Array.from({ length: sp }, (): Feld => ({ grund: boden })))
+}
+/**
+ * der Grundboden eines Bretts (Michael, 2026-12-02: «Die Idee ist, dass man am Anfang in einem Brett wählen kann: Sommer oder Winter oder Urban»): Wiese,
+ * Winter oder Stadt, je nachdem, welcher davon am häufigsten ist; leere Felder und was «Entfernen» frei macht, bekommen ihn
+ */
+export type Grundboden = 'wiese' | 'winter' | 'stadt'
+export function grundboden(b: Brett): Grundboden {
+  const n = { wiese: 0, winter: 0, stadt: 0 }
+  for (const z of b) for (const f of z) if (f.grund === 'wiese' || f.grund === 'winter' || f.grund === 'stadt') n[f.grund]++
+  return n.winter > n.wiese && n.winter >= n.stadt ? 'winter' : n.stadt > n.wiese && n.stadt > n.winter ? 'stadt' : 'wiese'
 }
 
 /** dasselbe Brett in einer anderen Grösse: oben links bleibt, was Platz hat, der Rest wird Wiese oder fällt weg */
 export function groesseAendern(b: Brett, sp: number, ze: number): Brett {
-  const neu = Array.from({ length: ze }, (_, j) => Array.from({ length: sp }, (_, i): Feld => ({ ...(b[j]?.[i] ?? { grund: 'wiese' }) })))
+  const boden = grundboden(b)
+  const neu = Array.from({ length: ze }, (_, j) => Array.from({ length: sp }, (_, i): Feld => ({ ...(b[j]?.[i] ?? { grund: boden }) })))
   // grosse Kurven, die nicht mehr ganz aufs Brett passen, fallen weg
   for (let j = 0; j < ze; j++) for (let i = 0; i < sp; i++) {
     const f = neu[j][i]

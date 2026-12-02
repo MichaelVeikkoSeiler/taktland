@@ -4,7 +4,7 @@
  * gesäubert und verkleinert), ihre Masse in src/assets/gleisbau-masse.json. Lage, Auswahl und Grösse der Objekte nach festem Zufall je Feld.
  * Ein Baukasten, keine Wirklichkeit: alle Masse und Regeln gewählt.
  */
-import { type Brett, type Feld, flussKanten, strasseAlsBruecke, strasseGerade, strasseUeberGleis, grosseKurve, grossGeometrie, istBahnhof, spalten, strassenKanten, type Stueck, tunnelWeiter, kanteVon, wege, wegPunkte, zeilen } from '../gleisbau'
+import { type Brett, type Feld, flussKanten, strasseAlsBruecke, strasseGerade, strasseUeberGleis, grosseKurve, grossGeometrie, istBahnhof, spalten, strassenKanten, type Stueck, tunnelWeiter, kanteVon, wege, wegPunkte, zeilen, type Grundboden } from '../gleisbau'
 import type { ReactElement } from 'react'
 import MASSE from '../assets/gleisbau-masse.json'
 
@@ -249,8 +249,8 @@ function gebietPfadWenn(b: Brett, gilt: (f: Feld) => boolean, e: number, rund = 
  * Die Wiese aller Felder als ein Muster von 6 × 3 Feldern (Kante, Fläche, Bild je Feld gespiegelt wie früher einzeln), über das ganze Brett: bis 192 × 108
  * Felder wären sonst zehntausende Bilder (seit 2026-11-24, Michael: «Brettgrösse auf 192x108 erhöhen»)
  */
-export function WiesenMuster({ sp, ze, kante, flaeche }: { sp: number; ze: number; kante: string; flaeche: string }) {
-  const wiese = bild('gb_grund_wiese_01')
+export function WiesenMuster({ sp, ze, kante, flaeche, boden = 'wiese' }: { sp: number; ze: number; kante: string; flaeche: string; boden?: Grundboden }) {
+  const wiese = bild(`gb_grund_${boden}_01`)
   const zellen: ReactElement[] = []
   for (let v = 0; v < 3; v++) for (let u = 0; u < 6; u++) {
     const fx = u % 2 === 1, fy = (2 * u + v) % 3 === 0
@@ -280,11 +280,11 @@ export function WiesenMuster({ sp, ze, kante, flaeche }: { sp: number; ze: numbe
   )
 }
 
-export function Landschaft({ brett }: { brett: Brett }) {
+export function Landschaft({ brett, boden = 'wiese' }: { brett: Brett; boden?: Grundboden }) {
   const wiese = bild('gb_grund_wiese_01')
   // nur die Felder mit anderem Grund oder einem Fluss; die Wiese kommt aus WiesenMuster
   const besondere: Array<[number, number]> = []
-  brett.forEach((z, j) => z.forEach((f, i) => { if (f.grund !== 'wiese' || f.fluss) besondere.push([i, j]) }))
+  brett.forEach((z, j) => z.forEach((f, i) => { if (f.grund !== boden || f.fluss) besondere.push([i, j]) }))
   const waldD = gebietPfad(brett, 'wald', 0)
   return (
     <>
