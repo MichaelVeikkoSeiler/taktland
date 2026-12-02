@@ -1457,6 +1457,7 @@ export function Gleisbau() {
   // darüber die Objekte (Bäume, Gipfel, Häuser), nach ihrem Fusspunkt geordnet
   const unten = useMemo(() => (
     <>
+      <defs><clipPath id="gb-brett-clip"><rect x={0} y={0} width={SP} height={ZE} /></clipPath></defs>
       <WiesenMuster sp={SP} ze={ZE} kante={KANTE[boden]} flaeche={boden === 'wiese' ? F.wiese : boden === 'winter' ? '#e8eff9' : '#a9adb4'} boden={boden} />
       {brett.map((z, j) => z.map((f, i) => (f.grund === boden ? null : <GrundBild key={`g${i},${j}`} f={f} i={i} j={j} nurFlaeche boden={boden} />)))}
       <Landschaft brett={brett} boden={boden} />
@@ -1505,7 +1506,7 @@ export function Gleisbau() {
   const sichtSchluessel = sicht ? (sicht.klein ? 'klein' : `${sicht.i0},${sicht.i1},${sicht.j0},${sicht.j1}`) : 'alle'
   const oben = useMemo(() => {
     if (sicht?.klein) return null
-    const l = sicht ? objekte.filter((o) => o.x >= sicht.i0 && o.x <= sicht.i1 && o.y >= sicht.j0 && o.y <= sicht.j1) : objekte
+    const l = sicht ? objekte.filter((o) => o.x >= sicht.i0 - 0.5 && o.x <= sicht.i1 + 0.5 && o.y >= sicht.j0 && o.y <= sicht.j1 + 0.5) : objekte
     const neue: ReactElement[] = []
     brett.forEach((z, j) => z.forEach((f, i) => {
       if (!f.objekt || f.objekt === 'kirche' || f.objekt === 'bauernhof' || f.gleis) return

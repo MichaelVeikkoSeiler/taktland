@@ -497,7 +497,8 @@ export function Landschaft({ brett, boden = 'wiese' }: { brett: Brett; boden?: G
 }
 
 /** ein Objekt: Name des Bilds, Fusspunkt (x, y), Breite in Feldern, gespiegelt */
-export interface Objekt { name: string; x: number; y: number; b: number; spiegeln: boolean }
+/** rand: darf über den Rand des Bretts ragen und wird dort abgeschnitten (Berge, die weitergehen) */
+export interface Objekt { name: string; x: number; y: number; b: number; spiegeln: boolean; rand?: boolean }
 
 /** Breite je Objekt in Feldern (gewählt, nach der Spezifikation mit ChatGPT) */
 const BREITE: Record<string, number> = {
@@ -597,12 +598,12 @@ export function objekteBauen(b: Brett, imTunnel: (b: Brett, x: number, y: number
     return true
   }
   const winter = grundboden(b) === 'winter', bahnhofGebaut = new Set<string>()
-  const setze = (name0: string, x: number, y: number, s: number, z: number, pruefen = true) => {
+  const setze = (name0: string, x: number, y: number, s: number, z: number, pruefen = true, rand = false) => {
     const name = winter ? WINTER[name0] ?? name0 : name0
     const bb = (BREITE[name] ?? 0.2) * s
-    x = Math.max(bb / 2 + 0.03, Math.min(sp - bb / 2 - 0.03, x)) // nicht über den Rand des Bretts
+    if (!rand) x = Math.max(bb / 2 + 0.03, Math.min(sp - bb / 2 - 0.03, x)) // nicht über den Rand des Bretts
     if (pruefen && !frei(x, y, bb, hoehe(name, bb))) return
-    raus.push({ name, x, y, b: bb, spiegeln: z < 0.5 })
+    raus.push({ name, x, y, b: bb, spiegeln: z < 0.5, ...(rand ? { rand: true } : {}) })
   }
   /**
    * Tiefe im Gebirge: 1 am Rand, je Feld weiter innen 1 mehr (auch über Eck); innen grössere Gipfel (Michael, 2026-12-02: «Berge sollen sich wenn über mehrere
@@ -674,7 +675,16 @@ export function objekteBauen(b: Brett, imTunnel: (b: Brett, x: number, y: number
       } else {
         // ein Brett nur aus Berg hat keinen Rand: dort gilt die Mitte als 1
         const t = tiefe.get(`${i},${j}`) ?? 1, gross = Math.min(BERG_HOECHSTENS, 1 + (t - 1) * BERG_GROESSER)
-        setze(t > 1 || z(1) < 0.65 ? waehle(GROSS, z(2)) : waehle(KLEIN, z(2)), i + 0.5 + (z(3) - 0.5) * 0.16, j + 0.8, (0.9 + z(4) * 0.15) * gross, z(5), t === 1)
+        const amRand = i === 0 || j === 0 || i === sp - 1 || j === ze - 1
+        setze(t > 1 || z(1) < 0.65 ? waehle(GROSS, z(2)) : waehle(KLEIN, z(2)), i + 0.5 + (z(3) - 0.5) * 0.16, j + 0.8, (0.9 + z(4) * 0.15) * gross, z(5), t === 1, amRand)
+        /*
+         * am Rand des Bretts geht das Gebirge weiter: je Seite ein Gipfel jenseits des Rands, abgeschnitten (Michael, 2026-12-02: «du kannst die Berge am Rand
+         * sogar gerne abgeschnitten darstellen. Wirkung: es geht dort weiter»; Lage und Grösse gewählt)
+         */
+        if (i === 0) setze(waehle(GROSS, z(30)), -0.1, j + 0.75 + (z(31) - 0.5) * 0.2, (0.95 + z(32) * 0.2) * gross, z(33), false, true)
+        if (i === sp - 1) setze(waehle(GROSS, z(34)), sp + 0.1, j + 0.75 + (z(35) - 0.5) * 0.2, (0.95 + z(36) * 0.2) * gross, z(37), false, true)
+        if (j === 0) setze(waehle(GROSS, z(38)), i + 0.5 + (z(39) - 0.5) * 0.3, 0.3, (0.95 + z(40) * 0.2) * gross, z(41), false, true)
+        if (j === ze - 1) setze(waehle(GROSS, z(42)), i + 0.5 + (z(43) - 0.5) * 0.3, ze + 0.45, (0.95 + z(44) * 0.2) * gross, z(45), false, true)
         if (grund(i + 1, j) === 'berg' && !b[j][i + 1].gleis && z(6) < 0.6) setze(waehle(KLEIN, z(7)), i + 1, j + 0.45, 0.8, z(8))
       }
       if (z(9) < 0.5) setze(waehle(FELS, z(10)), i + 0.15 + z(11) * 0.7, j + 0.9, 0.9 + z(12) * 0.3, z(13))
@@ -723,7 +733,7 @@ export function objekteBauen(b: Brett, imTunnel: (b: Brett, x: number, y: number
 export function ObjektBild({ o }: { o: Objekt }) {
   const h = hoehe(o.name, o.b)
   return (
-    <g>
+    <g clipPath={o.rand ? 'url(#gb-brett-clip)' : undefined}>
       <ellipse cx={o.x + 0.015} cy={o.y + 0.01} rx={o.b * 0.42} ry={o.b * 0.11} fill="rgba(0,0,0,.18)" />
       <image href={bild(o.name)} x={-o.b / 2} y={-h} width={o.b} height={h} preserveAspectRatio="none"
              transform={`translate(${o.x} ${o.y})${o.spiegeln ? ' scale(-1 1)' : ''}`} />
