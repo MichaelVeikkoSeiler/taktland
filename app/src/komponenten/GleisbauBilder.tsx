@@ -210,7 +210,7 @@ export function GelaendeBild({ brett }: { brett: Brett }) {
  * verschoben, bis NATUR_WEIT Felder; gleiche Punkte gleich, so passen Ufer und Wasser und die Viertel der Gebiete weiter genau aneinander; am Rand des Bretts
  * nimmt die Verschiebung bis NATUR_RAND ab, damit Seen und Täler dort bis an die Kante reichen (Werte gewählt)
  */
-const NATUR_WEIT = 0.28, NATUR_FREQ = 0.6, NATUR_RAND = 0.35, NATUR_SCHRITT = 0.04
+const NATUR_WEIT = 0.18, NATUR_FREQ = 0.6, NATUR_RAND = 0.35, NATUR_SCHRITT = 0.04
 const gitter = (i: number, j: number, s: number) => { let h = (i * 374761393 + j * 668265263 + s * 2147483647) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967295 * 2 - 1 }
 function rauschen(x: number, y: number, s: number) {
   const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, a = u * u * u * (u * (u * 6 - 15) + 10), c = v * v * v * (v * (v * 6 - 15) + 10)
