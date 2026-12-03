@@ -50,7 +50,6 @@ import { Auftakt, type AuftaktBild } from './Auftakt'
 import { reiterTon, wischTon } from '../audio'
 import { SPIEL_BEREICHE } from '../spiele'
 import { GESPEICHERT, heuteGespielt } from '../tagesfahrt'
-import { nichtGezaehlt } from '../zaehlen'
 import { useEinstellungen } from '../einstellungen'
 
 export type Bereich = 'bahnhoefe' | 'linien' | 'tunnel' | 'bruecken' | 'bahnuebergaenge' | 'spiele' | 'duell' | 'schweiz11' | 'erraten' | 'wobinich' | 'puzzle' | 'fahrzeit' | 'bilderpuzzle' | 'gleisbau' | 'schweiz3d' | 'modellbahn' | 'standort' | 'logbuch' | 'sammelheft' | 'favoriten' | 'fahrtblatt' | 'einstellungen'
@@ -284,9 +283,8 @@ export function Kopf({ aktiv, startseite, anleitung = false, fahrt = null }: {
           ? <h1 className={`${titel} flex items-center gap-3`}><Bildmarke />Taktland</h1>
           : <a href="#/" className={`${titel} flex items-center gap-3`}><Bildmarke />Taktland</a>}
         {/* ganz rechts; das «i» ist zum Reiter «Info» geworden (Michael, 2026-09-25) */}
-        {/* die Tagesfahrt als Knopf auf jeder Seite (Michael, 2026-11-29: «Oder auf der Höhe von Taktland rechts …?», «Ja gerne so bauen»), vorerst nur
-            auf den eigenen Geräten wie die Tagesfahrt selbst */}
-        {nichtGezaehlt() && <TagesfahrtKnopf />}
+        {/* die Tagesfahrt als Knopf auf jeder Seite, seit 2026-12-03 für alle (Michael: «Tagesfahrt freigeben und ganz vorne zeigen») */}
+        <TagesfahrtKnopf />
         {/* der rote Knopf «Fahren» seit 2026-11-27 weg, «Im Zug: Fahren» ist eine Kachel auf der Startseite (Michael: «Den Fahren Button oben rechts kann weg, da wir da
             auch eine eigene Kachel haben»); die Adresse #/fahrt bleibt */}
       </div>
