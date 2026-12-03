@@ -69,11 +69,13 @@ const GLEISE: Array<{ w: Werkzeug; text: string }> = [
   { w: { art: 'gleis', gleis: 'weiche_l' }, text: 'Weiche L' },
   { w: { art: 'gleis', gleis: 'tweiche' }, text: 'T-Weiche' },
   { w: { art: 'gleis', gleis: 'dreiweg' }, text: 'Dreiweg' },
+  { w: { art: 'gleis', gleis: 'doppelweiche' }, text: 'Doppelweiche' },
   { w: { art: 'gleis', gleis: 'kreuzung' }, text: 'Kreuzung' },
   { w: { art: 'gleis', gleis: 'doppelkurve' }, text: 'Doppelkurve' },
   { w: { art: 'gleis', gleis: 'ueberfuehrung' }, text: 'Überführung' },
-  // Gleis unter einer Strasse durch (Michael, 2026-12-02: «Und es soll auch Unterführungen geben», gewählt: «Gleis unter Strasse»)
-  { w: { art: 'gleisUnter' }, text: 'Unterführung' },
+  // seit 2026-12-03 Gleis unter Gleis (trog; Michael: «Bei der Unterführung muss die unten liegende Strecke auch eine Eisenbahn sein und keine Straße»); das Gleis
+  // unter einer Strasse (gleisUnter, 2026-12-02) gibt es weiter als «Brücke» unter Strasse
+  { w: { art: 'gleis', gleis: 'trog' }, text: 'Unterführung' },
   // Doppelspur (Michael, 2026-11-27): zwei Spuren in einem Feld, Wechsel zwischen ihnen und von einem Gleis auf zwei
   { w: { art: 'gleis', gleis: 'doppel' }, text: 'Doppelspur' },
   { w: { art: 'gleis', gleis: 'doppelbogen' }, text: 'Doppelspur-Kurve' },
@@ -652,7 +654,7 @@ function OberleitungBild({ brett }: { brett: Brett }) {
     wege(g).forEach(([a, c], k) => {
       const pts = wegPunkte({ i, j, ein: a, aus: c } as Stueck, 10)
       linie(pts)
-      if (k || istBahnhof(g) || g.art === 'ueberfuehrung' || f.bau || f.strasse) return
+      if (k || istBahnhof(g) || g.art === 'ueberfuehrung' || g.art === 'trog' || f.bau || f.strasse) return
       // ein Mast in der Mitte des ersten Wegs: an Kurven aussen, sonst auf der Seite ohne Nachbargleis
       const q = pts[5], v = pts[6], u = pts[4], l = Math.hypot(v.x - u.x, v.y - u.y) || 1
       let nx = -(v.y - u.y) / l, ny = (v.x - u.x) / l
@@ -681,6 +683,8 @@ function OberleitungBild({ brett }: { brett: Brett }) {
  * unter allen Gleisen gezeichnet, damit das Gleis des Nachbarfelds darauf liegt (Masse gewählt)
  */
 const UEBER_RAMPE = 0.21, UEBER_BOGEN = 0.09
+/** Farben des Trogs der Unterführung (gewählt) */
+const TROG_WAND = '#55595e', TROG_BODEN = '#73777c'
 function UeberfuehrungRampen({ brett }: { brett: Brett }) {
   // seit 2026-12-02 halb so weit, der Bogen schwächer und der Untergrund verlaufend (Michael: «Nur halb so weit ins Nachbarfeld und etwas weniger abbiegen.
   // Untergrund verlaufend»): die Fläche der Brücke blendet zum Ende hin aus
@@ -696,6 +700,26 @@ function UeberfuehrungRampen({ brett }: { brett: Brett }) {
     return []
   }
   const mitRampe = (f: Feld) => f.gleis?.art === 'ueberfuehrung' || (!!f.bruecke && !f.viadukt && f.grund !== 'wasser' && !f.fluss)
+  // der Trog der Unterführung läuft halb ins Nachbarfeld aus, dunkel bis zum Boden; zum nächsten Trog derselben Achse ohne Auslauf
+  brett.forEach((z, j) => z.forEach((f, i) => {
+    if (f.gleis?.art !== 'trog' || f.teil) return
+    for (const k of wege(f.gleis)[0]) {
+      const n = brett[j + [-1, 0, 1, 0][k]]?.[i + [0, 1, 0, -1][k]]
+      if (n?.gleis?.art === 'trog' && wege(n.gleis)[0].includes((k + 2) % 4)) continue
+      const dx = [0, 1, 0, -1][k], dy = [-1, 0, 1, 0][k], ex = i + 0.5 + dx * 0.5, ey = j + 0.5 + dy * 0.5, L = UEBER_RAMPE * 1.6
+      const id = `gb-trog-${i}-${j}-${k}`
+      teile.push(
+        <g key={id}>
+          <defs>
+            <linearGradient id={id} gradientUnits="userSpaceOnUse" x1={ex} y1={ey} x2={ex + dx * L} y2={ey + dy * L}>
+              <stop offset={0} stopColor={TROG_WAND} stopOpacity={1} /><stop offset={1} stopColor={TROG_WAND} stopOpacity={0} />
+            </linearGradient>
+          </defs>
+          <path d={`M${ex - dx * 0.02},${ey - dy * 0.02} L${ex + dx * L},${ey + dy * L}`} fill="none" stroke={`url(#${id})`} strokeWidth={0.48} />
+        </g>,
+      )
+    }
+  }))
   brett.forEach((z, j) => z.forEach((f, i) => {
     if (!mitRampe(f)) return
     for (const k of obenKanten(f)) {
@@ -729,7 +753,7 @@ function UeberfuehrungRampen({ brett }: { brett: Brett }) {
 
 /** ein Wagen auf dem unteren Gleis einer Überführung, nahe der Mitte: blass wie im Tunnel */
 function unterBruecke(f: Feld | undefined, i: number, j: number, w: WagenLage) {
-  if (f?.gleis?.art !== 'ueberfuehrung') return false
+  if (f?.gleis?.art !== 'ueberfuehrung' && f?.gleis?.art !== 'trog') return false
   const untenSenkrecht = f.gleis.dreh % 2 === 0, senkrecht = Math.abs(Math.sin(w.w)) > 0.7
   return untenSenkrecht === senkrecht && Math.hypot(w.x - i - 0.5, w.y - j - 0.5) < 0.35
 }
@@ -948,6 +972,11 @@ function GleisBild({ f, i, j, name, weiter = [false, false, false, false], wasse
       {g.art === 'kurvenbahnhof' && <image href={bild('gb_bau_perron_kurve_01')} x={i} y={j} width={1} height={1} preserveAspectRatio="none" transform={`rotate(${g.dreh * 90} ${cx} ${cy})`} />}
       {g.art === 'bahnhof' && <image href={bild('gb_bau_perron_gerade_01')} x={i} y={j} width={1} height={1} preserveAspectRatio="none" transform={`rotate(${g.dreh * 90} ${cx} ${cy})`} />}
       {(g.art === 'doppelbahnhof' || g.art === 'doppelbahnhof_m') && <DoppelPerron f={f} i={i} j={j} brett={brett} unter />}
+      {/* Unterführung: das untere Gleis in einem Trog mit dunklen Wänden (Farben gewählt) */}
+      {g.art === 'trog' && (() => {
+        const p = wegPunkte({ i, j, ein: w[0][0], aus: w[0][1] }, 2)
+        return <g><path d={linie(p)} fill="none" stroke={TROG_WAND} strokeWidth={0.48} /><path d={linie(p)} fill="none" stroke={TROG_BODEN} strokeWidth={0.36} /></g>
+      })()}
       {g.art !== 'drehscheibe' && punkte.map(({ p, aktiv }, k) => (
         <g key={k} opacity={aktiv ? 1 : 0.45}>
           {!ueberWasser(f) && <path d={linie(p)} fill="none" stroke={SCHOTTER_RAND} strokeWidth={0.3} />}
@@ -958,6 +987,22 @@ function GleisBild({ f, i, j, name, weiter = [false, false, false, false], wasse
         </g>
       ))}
       {(g.art === 'doppelbahnhof' || g.art === 'doppelbahnhof_m') && <DoppelPerron f={f} i={i} j={j} brett={brett} />}
+      {/* Unterführung: das obere Gleis auf einer kurzen Brücke über den Trog */}
+      {g.art === 'trog' && (() => {
+        const q = wegPunkte({ i, j, ein: w[1][0], aus: w[1][1] }, 2), m = { x: (q[0].x + q[2].x) / 2, y: (q[0].y + q[2].y) / 2 }
+        const p = [0, 1].map((k) => ({ x: m.x + (k ? 1 : -1) * (q[2].x - q[0].x) * 0.3, y: m.y + (k ? 1 : -1) * (q[2].y - q[0].y) * 0.3, w: q[0].w }))
+        return (
+          <g>
+            <path d={linie(p)} transform="translate(0.04 0.06)" fill="none" stroke="rgba(0,0,0,.3)" strokeWidth={0.46} />
+            <path d={linie(p)} fill="none" stroke={F.bruecke} strokeWidth={0.42} />
+            <path d={linie(versetzt(p, 0.2))} fill="none" stroke={F.gelaender} strokeWidth={0.025} />
+            <path d={linie(versetzt(p, -0.2))} fill="none" stroke={F.gelaender} strokeWidth={0.025} />
+            <path d={linie(q)} fill="none" stroke={F.schwelle} strokeWidth={0.22} {...schwellen(q)} />
+            <path d={linie(versetzt(q, 0.065))} fill="none" stroke={F.schiene} strokeWidth={0.028} />
+            <path d={linie(versetzt(q, -0.065))} fill="none" stroke={F.schiene} strokeWidth={0.028} />
+          </g>
+        )
+      })()}
       {/* Überführung: das zweite Gleis auf einer Brücke mit Schatten über dem ersten */}
       {g.art === 'ueberfuehrung' && (() => {
         const p = wegPunkte({ i, j, ein: w[1][0], aus: w[1][1] }, 2)
@@ -2753,7 +2798,7 @@ export function Gleisbau() {
         setDreh(d); n = { ...f, gleis: { ...f.gleis, ...werkzeugGleis('gleiswechsel', d) } }
       } else if (f.gleis?.art === w.gleis) {
         // die Doppelkurve hat nur zwei Lagen
-        const d = ((f.gleis.dreh + 1) % (w.gleis === 'doppelkurve' || w.gleis === 'ueberfuehrung' ? 2 : 4)) as Dreh
+        const d = ((f.gleis.dreh + 1) % (w.gleis === 'doppelkurve' || w.gleis === 'ueberfuehrung' || w.gleis === 'trog' ? 2 : 4)) as Dreh
         setDreh(d); n = { ...f, gleis: { ...f.gleis, dreh: d } }
       } else n = { ...f, gleis: werkzeugGleis(w.gleis, dreh) }
     } else if (w.art === 'viadukt') {

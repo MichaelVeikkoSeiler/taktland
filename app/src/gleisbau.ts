@@ -26,7 +26,7 @@ export const zeilen = (b: Brett) => b.length
 
 export type Grund = 'wiese' | 'wald' | 'wasser' | 'berg' | 'dorf' | 'rebberg' | 'schnee' | 'acker' | 'industrie' | 'winter' | 'stadt'
 export type GleisArt = 'gerade' | 'kurve' | 'weiche' | 'kreuzung' | 'prellbock' | 'bahnhof' | 'kurvenbahnhof' | 'dreiweg' | 'bogen2' | 'bogen3' | 'weiche_l' | 'doppelkurve' | 'ueberfuehrung' | 'tweiche'
-  | 'doppel' | 'doppelbogen' | 'gleiswechsel' | 'xweiche' | 'yweiche' | 'ykurve' | 'drehscheibe' | 'ykurve_l' | 'gleiswechsel_l' | 'bogenweiche' | 'doppelprellbock' | 'bogenweiche_l' | 'doppelbahnhof' | 'doppelbahnhof_m'
+  | 'doppel' | 'doppelbogen' | 'gleiswechsel' | 'xweiche' | 'yweiche' | 'ykurve' | 'drehscheibe' | 'ykurve_l' | 'gleiswechsel_l' | 'bogenweiche' | 'doppelprellbock' | 'bogenweiche_l' | 'doppelbahnhof' | 'doppelbahnhof_m' | 'doppelweiche' | 'trog'
 
 /** Bahnhof auf einer Geraden oder in einer Kurve (seit 2026-11-22; Michael: «Bahnhof darf auch in einer Kurve sein») */
 /** wo eine Ampel stehen kann: an einer Geraden, Kurve oder einem Bahnhof */
@@ -55,9 +55,9 @@ export const bauGleis = (b: Bauart): GleisArt => (b === 'depot' ? 'prellbock' : 
 // seit 2026-11-23 auch gespiegelt, der Abzweig nach links (Michael: «Weichen muss man spiegeln können»)
 // seit 2026-11-27 die T-Weiche: von unten nach links oder rechts, ohne Gerade (Michael: «Wir benötigen noch eine T Weiche»)
 export const istWeiche = (g?: Gleis) => g?.art === 'weiche' || g?.art === 'weiche_l' || g?.art === 'dreiweg' || g?.art === 'tweiche'
-  || g?.art === 'yweiche' || g?.art === 'ykurve' || g?.art === 'gleiswechsel' || g?.art === 'xweiche' || g?.art === 'drehscheibe' || g?.art === 'ykurve_l' || g?.art === 'gleiswechsel_l' || g?.art === 'bogenweiche' || g?.art === 'bogenweiche_l'
+  || g?.art === 'yweiche' || g?.art === 'ykurve' || g?.art === 'gleiswechsel' || g?.art === 'xweiche' || g?.art === 'drehscheibe' || g?.art === 'ykurve_l' || g?.art === 'gleiswechsel_l' || g?.art === 'bogenweiche' || g?.art === 'bogenweiche_l' || g?.art === 'doppelweiche'
 /** wie viele Stellungen eine Weiche hat */
-export const stellungen = (g?: Gleis) => (g?.art === 'dreiweg' || g?.art === 'drehscheibe' ? 3 : 2)
+export const stellungen = (g?: Gleis) => (g?.art === 'dreiweg' || g?.art === 'drehscheibe' || g?.art === 'doppelweiche' ? 3 : 2)
 /** Doppelspur: Stücke mit zwei Spuren in einem Feld (seit 2026-11-27) */
 export const istDoppelspur = (g?: Gleis) => !!g && ['doppel', 'doppelbogen', 'doppelprellbock', 'doppelbahnhof', 'doppelbahnhof_m', 'gleiswechsel', 'gleiswechsel_l', 'xweiche', 'yweiche', 'ykurve', 'ykurve_l'].includes(g.art)
 /** Kurve über 2 × 2 oder 3 × 3 Felder (seit 2026-11-22; Michael: «Kurvenelemente auch in 2x2 und 3x3 Kacheln»); n, sonst 0 */
@@ -142,6 +142,12 @@ const WEGE: Record<GleisArt, Array<[number, number]>> = {
   // Bahnhof an der Doppelspur (Michael, 2026-12-02: «Und Bahnhöfe sollten auch bei Doppelspuren angelegt werden können», gewählt «Beides als Werkzeug»): mit zwei
   // Seitenperrons, und mit Mittelperron, dort laufen die Spuren im Feld auseinander (breitKurve)
   doppelbahnhof: [[6, 4], [10, 8]], doppelbahnhof_m: [[6, 4], [10, 8]],
+  // Doppelweiche (Michael, 2026-12-03: «Eine Gerade von oben nach unten, dann eine Weiche von links, die nach unten führen kann, aber auch nach oben … von oben nach
+  // links und nach unten, von links nach oben und nach unten und von unten nach oben und nach links»): Nord–Süd gerade, dazu West–Süd und West–Nord
+  doppelweiche: [[0, 2], [3, 2], [3, 0]],
+  // Unterführung (Michael, 2026-12-03: «Bei der Unterführung muss die unten liegende Strecke auch eine Eisenbahn sein und keine Straße»): wie die Überführung zwei
+  // Gleise übereinander, das erste (Nord–Süd ohne Drehung) liegt aber unten in einem Trog, das zweite bleibt auf dem Boden
+  trog: [[0, 2], [1, 3]],
   // Prellbock der Doppelspur (Michael, 2026-12-02: «Ausserdem benötigen wir doppelspur prellbock»): beide Spuren von Süden enden in der Mitte
   doppelprellbock: [[6, -1], [10, -1]],
   // X-Weiche (doppelter Gleiswechsel): dazu von S1 hinüber nach N0
@@ -192,6 +198,7 @@ export function wege(g: Gleis): Array<[number, number]> {
   return WEGE[g.art].map(([a, b]) => [drehen(a, g.dreh), drehen(b, g.dreh)])
 }
 
+const w0 = (g: Gleis) => wege(g)
 /** wo ein Zug, der an der Kante «ein» in das Stück fährt, es verlässt: eine Kante, -1 (Prellbock) oder null (kein Weg) */
 export function ausgang(g: Gleis | undefined, ein: number): number | null {
   if (!g) return null
@@ -206,6 +213,14 @@ export function ausgang(g: Gleis | undefined, ein: number): number | null {
       if (g.art === 'xweiche') { if (ein === s1) return x ? n0 : n1; if (ein === n0) return x ? s1 : s0 }
       if (ein === s1) return n1
       if (ein === n0) return s0
+      return null
+    }
+    if (g.art === 'doppelweiche') {
+      // je Stellung (0 gerade, 1 West–Süd, 2 West–Nord) der Weg, der zur Einfahrt passt; sonst der gerade Weg oder, von Westen, der nach Süden
+      const [[n, sd], [w]] = w0(g), st = g.stellung ?? 0
+      if (ein === n) return st === 2 ? w : sd
+      if (ein === sd) return st === 1 ? w : n
+      if (ein === w) return st === 2 ? n : sd
       return null
     }
     if (g.art === 'gleiswechsel_l') {
@@ -497,7 +512,7 @@ export function zufallsBeispiel(sp = SPALTEN, ze = ZEILEN): Brett {
 
 const SPEICHER = 'taktland.gleisbau.v1'
 const GRUENDE: Grund[] = ['wiese', 'wald', 'wasser', 'berg', 'dorf', 'rebberg', 'schnee', 'acker', 'industrie', 'winter', 'stadt']
-const ARTEN: GleisArt[] = ['gerade', 'kurve', 'weiche', 'kreuzung', 'prellbock', 'bahnhof', 'kurvenbahnhof', 'dreiweg', 'bogen2', 'bogen3', 'weiche_l', 'doppelkurve', 'ueberfuehrung', 'tweiche', 'doppel', 'doppelbogen', 'gleiswechsel', 'xweiche', 'yweiche', 'ykurve', 'drehscheibe', 'ykurve_l', 'gleiswechsel_l', 'bogenweiche', 'doppelprellbock', 'bogenweiche_l', 'doppelbahnhof', 'doppelbahnhof_m']
+const ARTEN: GleisArt[] = ['gerade', 'kurve', 'weiche', 'kreuzung', 'prellbock', 'bahnhof', 'kurvenbahnhof', 'dreiweg', 'bogen2', 'bogen3', 'weiche_l', 'doppelkurve', 'ueberfuehrung', 'tweiche', 'doppel', 'doppelbogen', 'gleiswechsel', 'xweiche', 'yweiche', 'ykurve', 'drehscheibe', 'ykurve_l', 'gleiswechsel_l', 'bogenweiche', 'doppelprellbock', 'bogenweiche_l', 'doppelbahnhof', 'doppelbahnhof_m', 'doppelweiche', 'trog']
 
 /** das gemerkte Brett, nur wenn es heil ist */
 export function brettLesen(): Brett | null {
@@ -517,7 +532,7 @@ export function brettLesen(): Brett | null {
  * Zeile, getrennt mit «-», je Feld der Grund (w f s b d) und das Gleis als Zeichen (Art × 4 + Drehung) oder «.». Weitere Teile kommen nach einem
  * weiteren «~» dazu
  */
-const GRUND_Z = 'wfsbdrnaixu', STRASSE_Z = 'WFSBDRNAIXU', GLEIS_Z = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!*()àáâãäåæçèéêëìíîïðñòóôõöøùúûüýþÿĀāĂăĄąĆćĈĉĊċČčĎ'
+const GRUND_Z = 'wfsbdrnaixu', STRASSE_Z = 'WFSBDRNAIXU', GLEIS_Z = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!*()àáâãäåæçèéêëìíîïðñòóôõöøùúûüýþÿĀāĂăĄąĆćĈĉĊċČčĎďĐđĒēĔĕĖ'
 const namenEsc = (n: string) => encodeURIComponent(n).replace(/[.\-_~!*'()]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`)
 export function brettCode(b: Brett): string {
   // Namen der Bahnhöfe als weiterer Teil: «n», dann je Feld Spalte.Zeile.Name, getrennt mit «_»
@@ -1093,11 +1108,11 @@ export function wegPunkte(s: Stueck, n = 10): Array<{ x: number; y: number; w: n
  * Züge, ohne aufeinander zu warten
  */
 // auf der Doppelspur (gerade oder Kurve) belegt ein Zug nur seine Spur: «i,j:s0» oder «i,j:s1»
-const spurEbene = (g?: Gleis) => g?.art === 'ueberfuehrung' || g?.art === 'doppel' || g?.art === 'doppelbogen' || g?.art === 'doppelprellbock' || g?.art === 'doppelbahnhof' || g?.art === 'doppelbahnhof_m'
+const spurEbene = (g?: Gleis) => g?.art === 'ueberfuehrung' || g?.art === 'trog' || g?.art === 'doppel' || g?.art === 'doppelbogen' || g?.art === 'doppelprellbock' || g?.art === 'doppelbahnhof' || g?.art === 'doppelbahnhof_m'
 const ebene = (b: Brett | null, s: Stueck) => {
   if (s.gross) return null
   const a = b?.[s.j]?.[s.i]?.gleis?.art
-  if (a === 'ueberfuehrung') return `${s.i},${s.j}:${kanteVon(s.ein >= 0 ? s.ein : s.aus) % 2}`
+  if (a === 'ueberfuehrung' || a === 'trog') return `${s.i},${s.j}:${kanteVon(s.ein >= 0 ? s.ein : s.aus) % 2}`
   if (a === 'doppel' || a === 'doppelbogen' || a === 'doppelprellbock' || a === 'doppelbahnhof' || a === 'doppelbahnhof_m') return `${s.i},${s.j}:s${seiteVon(s.ein >= 4 ? s.ein : s.aus)}`
   return null
 }
