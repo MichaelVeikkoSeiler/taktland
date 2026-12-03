@@ -531,20 +531,21 @@ export function Anleitung({ index }: { index: BahnhofIndex | null }) {
             der Ich-Form mit der Entstehung, unterschrieben (Michael: «wie die Produktion und Entwicklung und die Idee gewesen ist», «Erwähne aber
             auch, dass Diverses eben doch erfunden ist»), derselbe Text für LinkedIn; 2026-11-05 nach Michaels Wortlaut überarbeitet (Claude Code, Layer für Layer, ohne «Zu main» und ohne
             «gezeichnet und gewählt», Schluss mit den Anforderungen an die KI); 2026-11-12 nach Michaels Wortlaut, alle Absätze in derselben Schriftgrösse
-            (Michael: «diesen Text übernehmen und alles in gleicher üblicher Schriftgrösse») */}
+            (Michael: «diesen Text übernehmen und alles in gleicher üblicher Schriftgrösse»); 2026-12-03 ohne Val de Travers, «Die KI» statt «Claude»,
+            «die wir dann zusammengesetzt haben» (Michael: «Satz mit Val de Travers entfernen. Dann ist es neutral», «Claude durch KI ersetzen») */}
         <div className="mt-2 space-y-3 border-l-2 border-sbb-red pl-4 leading-relaxed">
           <p>Ich bin gerne mit dem Zug unterwegs und wollte mehr über das wissen, woran ich vorbeifahre. Wie heisst der Bahnhof, an dem ich
-            gerade vorbeifahre? Wie heisst die Brücke oder der Tunnel, den wir soeben passieren und wie lange ist er noch? Wieviele Tunnel
-            durchfahre ich im Val de Travers? Aus solchen und ähnlichen Fragen ist Taktland entstanden.</p>
+            gerade vorbeifahre? Wie heisst die Brücke oder der Tunnel, den wir soeben passieren und wie lange ist er noch?
+            Aus solchen und ähnlichen Fragen ist Taktland entstanden.</p>
           <p>Keine einzige schlaue Zeile kann ich codieren. Taktland ist trotzdem eine App mit über tausend Bahnhöfen, mit Linien, Spielen,
             Mitfahren per GPS und einem Führerstand in 3D. Möglich wurde das mit Claude Code, einer KI von Anthropic. Dieser habe ich erklärt,
-            was ich haben will. Claude hat die offenen Daten von SBB, BAV, swisstopo und MeteoSchweiz und auch anderen Quellen herausgesucht und
-            aufbereitet. Und so entstanden Layer für Layer, die dann zusammengesetzt wurden.</p>
-          <p>Meine Rolle war, neue Ideen auszuprobieren, Fehler zu finden und der KI zurückzuspielen, was nicht stimmt oder mir optisch nicht
-            gefällt: im Zug, auf dem Handy und mit der VR-Brille. Und am Anfang stimmte vieles nicht. Einige Züge fuhren mitten durch einen Berg
-            und ich sah Häuser und Bäume von unten. In Solothurn fuhr er mitten durchs Wohnquartier, und auf der Albulalinie ging es zu wie auf
-            einer Achterbahn. Dann folgten ein Bildschirmfoto, ein Satz dazu und die nächste Runde. Eines wurde mir während der Entwicklung
-            bewusst: Fehler wird es immer geben, und das ist auch in Ordnung so.</p>
+            was ich haben will. Die KI hat die offenen Daten von SBB, BAV, swisstopo und MeteoSchweiz und auch anderen Quellen herausgesucht und
+            aufbereitet. Und so entstanden Layer für Layer, die wir dann zusammengesetzt haben.</p>
+          {/* seit 2026-12-03 ohne die Beispiele vom Anfang (Michael: «Meine Rolle ist es, neue Ideen zu finden, die Möglichkeiten zu prüfen, Fehler zu...»,
+              «Löschen: Und am Anfang... bis ... nächste Runde. Dann Eines wurde mir ziemlich schnell bewusst, Unschönheiten wird es») */}
+          <p>Meine Rolle ist es, neue Ideen zu finden, die Möglichkeiten zu prüfen, Fehler zu finden und der KI zurückzuspielen, was nicht stimmt
+            oder mir optisch nicht gefällt: im Zug, auf dem Handy und mit der VR-Brille. Eines wurde mir ziemlich schnell bewusst: Unschönheiten
+            wird es immer geben, und das ist auch in Ordnung so.</p>
           <p>Eine Regel war mir von Anfang an wichtig: Die Angaben werden nicht erfunden. Jede Zahl zu einem Bahnhof, einer Linie oder einem
             Tunnel stammt aus einer genannten Quelle, und was fehlt, steht als Lücke da. Ehrlicherweise ist aber manches doch erfunden, nämlich
             wie es aussieht. Der Zug hat kein echtes Vorbild. Der Führerstand ist ein Bild, das ich mit ChatGPT und Handarbeit gestaltet habe.
