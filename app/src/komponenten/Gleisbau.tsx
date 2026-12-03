@@ -933,7 +933,7 @@ function GleisBild({ f, i, j, name, weiter = [false, false, false, false], wasse
       {g.art === 'drehscheibe' && <DrehscheibeBild f={f} i={i} j={j} />}
       {ueberWasser(f) && !f.viadukt && punkte.map(({ p }, k) => (
         <g key={`b${k}`}>
-          <path d={linie(p)} transform="translate(0.03 0.05)" fill="none" stroke="rgba(0,0,0,.15)" strokeWidth={0.42} />
+          <path d={linie(p)} transform="translate(0.05 0.08)" fill="none" stroke={f.grund === 'wasser' || f.fluss ? 'rgba(0,20,40,.3)' : 'rgba(0,0,0,.15)'} strokeWidth={0.46} />
           <path d={linie(p)} fill="none" stroke={F.bruecke} strokeWidth={0.42} />
           <path d={linie(versetzt(p, 0.2))} fill="none" stroke={F.gelaender} strokeWidth={0.025} />
           <path d={linie(versetzt(p, -0.2))} fill="none" stroke={F.gelaender} strokeWidth={0.025} />
@@ -1119,7 +1119,7 @@ function BogenAst({ G, ast, wasser, brett }: { G: ReturnType<typeof grossGeometr
     <g>
       {stuecke.filter((t) => t.nass).map((t, k) => (
         <g key={`b${k}`}>
-          <path d={linie(t.p)} transform="translate(0.03 0.05)" fill="none" stroke="rgba(0,0,0,.15)" strokeWidth={0.42} />
+          <path d={linie(t.p)} transform="translate(0.05 0.08)" fill="none" stroke="rgba(0,20,40,.3)" strokeWidth={0.46} />
           <path d={linie(t.p)} fill="none" stroke={F.bruecke} strokeWidth={0.42} />
           <path d={linie(versetzt(t.p, 0.2))} fill="none" stroke={F.gelaender} strokeWidth={0.025} />
           <path d={linie(versetzt(t.p, -0.2))} fill="none" stroke={F.gelaender} strokeWidth={0.025} />
@@ -1220,8 +1220,12 @@ function WagenBild({ w, tunnel, farbe = F.karmin, nr = 0 }: { w: WagenLage; tunn
   // eine Lok des Bahnbetriebs in ihrer Farbe
   if (w.art === 0 && w.typ && w.typ in LOKS) farbe = LOKS[w.typ as LokTyp].farbe
   return (
+    <>
+    {/* der Schatten seit 2026-12-03 immer nach unten rechts, auch in Kurven (vorher drehte er mit dem Wagen; Versatz gewählt) */}
+    {!tunnel && <g transform={`translate(${w.x + 0.035} ${w.y + 0.05}) rotate(${(w.w * 180) / Math.PI})`}>
+      <rect x={-halb} y={-0.09} width={WAGEN_LAENGE} height={0.18} rx={0.05} fill="rgba(0,0,0,.22)" />
+    </g>}
     <g transform={`translate(${w.x} ${w.y}) rotate(${(w.w * 180) / Math.PI})`} opacity={tunnel ? 0.28 : 1}>
-      <rect x={-halb + 0.02} y={-0.08} width={WAGEN_LAENGE} height={0.18} rx={0.05} fill="rgba(0,0,0,.18)" />
       <g transform={kopf && !w.vorne ? 'scale(-1 1)' : undefined}>
         {w.gueter && !kopf ? <GueterwagenBild typ={w.typ ?? 'gedeckt'} beladen={!!w.beladen} nr={nr} /> : <>
           <rect x={-halb} y={-0.09} width={WAGEN_LAENGE} height={0.18} rx={kopf ? 0.06 : 0.03} fill={w.gueter ? '#dfe5ea' : '#f4f4f4'} stroke="#2f2f2f" strokeWidth={0.012} />
@@ -1249,6 +1253,7 @@ function WagenBild({ w, tunnel, farbe = F.karmin, nr = 0 }: { w: WagenLage; tunn
         )}
       </g>
     </g>
+    </>
   )
 }
 

@@ -235,6 +235,8 @@ export function GelaendeBild({ brett }: { brett: Brett }) {
  * verschoben, bis NATUR_WEIT Felder; gleiche Punkte gleich, so passen Ufer und Wasser und die Viertel der Gebiete weiter genau aneinander; am Rand des Bretts
  * nimmt die Verschiebung bis NATUR_RAND ab, damit Seen und Täler dort bis an die Kante reichen (Werte gewählt)
  */
+/** wie weit der Schatten der Böschung ins Wasser reicht, nach unten rechts (gewählt) */
+const UFER_SCHATTEN = [0.09, 0.12]
 const NATUR_WEIT = 0.1, NATUR_FREQ = 0.6, NATUR_RAND = 0.35, NATUR_SCHRITT = 0.04
 const gitter = (i: number, j: number, s: number) => { let h = (i * 374761393 + j * 668265263 + s * 2147483647) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967295 * 2 - 1 }
 function rauschen(x: number, y: number, s: number) {
@@ -482,13 +484,24 @@ export function Landschaft({ brett, boden = 'wiese' }: { brett: Brett; boden?: G
                 <g filter="url(#gb-see-rund)">{seeD && <path d={ufer} fill="#fff" />}<path d={mundN} stroke="#fff" strokeWidth={MUENDUNG_UFER} strokeLinecap="round" fill="none" /></g>
                 {linien(0.46)}
               </mask>
-              <mask id="gb-see-wasser" maskUnits="userSpaceOnUse" {...r}>
+              <g id="gb-see-form">
                 <g filter="url(#gb-see-rund)">{seeD && <path d={wasser} fill="#fff" />}<path d={mundN} stroke="#fff" strokeWidth={MUENDUNG_WASSER} strokeLinecap="round" fill="none" /></g>
                 {linien(0.34)}
+              </g>
+              <mask id="gb-see-wasser" maskUnits="userSpaceOnUse" {...r}><use href="#gb-see-form" /></mask>
+              {/* das Wasser am Ufer oben links dunkler, im Schatten der Böschung (Michael, 2026-12-03: «Alles reizt mich»; Versatz und Stärke gewählt):
+                  wo das Wasser ist, aber nicht das um UFER_SCHATTEN verschobene Wasser, weich */}
+              <filter id="gb-see-schwarz" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" {...r}>
+                <feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" /><feGaussianBlur stdDeviation={0.05} />
+              </filter>
+              <mask id="gb-see-schatten" maskUnits="userSpaceOnUse" {...r}>
+                <rect {...r} fill="#fff" />
+                <use href="#gb-see-form" transform={`translate(${UFER_SCHATTEN[0]} ${UFER_SCHATTEN[1]})`} filter="url(#gb-see-schwarz)" />
               </mask>
             </defs>
             <rect {...r} fill={fl.ufer} mask="url(#gb-see-ufer)" />
             <rect {...r} fill={fl.wasser} mask="url(#gb-see-wasser)" />
+            <g mask="url(#gb-see-wasser)"><rect {...r} fill={boden === 'winter' ? '#2b4a6b' : '#103a5c'} opacity={0.38} mask="url(#gb-see-schatten)" /></g>
           </>
         })()}
       </g>
@@ -734,7 +747,9 @@ export function ObjektBild({ o }: { o: Objekt }) {
   const h = hoehe(o.name, o.b)
   return (
     <g clipPath={o.rand ? 'url(#gb-brett-clip)' : undefined}>
-      <ellipse cx={o.x + 0.015} cy={o.y + 0.01} rx={o.b * 0.42} ry={o.b * 0.11} fill="rgba(0,0,0,.18)" />
+      {/* ein weicher Schatten am Fuss, nach unten rechts (Licht von oben links; seit 2026-12-03 grösser und versetzt, gewählt) */}
+      <ellipse cx={o.x + o.b * 0.12} cy={o.y + 0.015} rx={o.b * 0.5} ry={o.b * 0.13} fill="rgba(0,0,0,.12)" />
+      <ellipse cx={o.x + o.b * 0.08} cy={o.y + 0.01} rx={o.b * 0.36} ry={o.b * 0.09} fill="rgba(0,0,0,.14)" />
       <image href={bild(o.name)} x={-o.b / 2} y={-h} width={o.b} height={h} preserveAspectRatio="none"
              transform={`translate(${o.x} ${o.y})${o.spiegeln ? ' scale(-1 1)' : ''}`} />
     </g>
