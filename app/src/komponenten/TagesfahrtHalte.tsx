@@ -321,6 +321,20 @@ function LinienName({ name }: { name: string }) {
   )
 }
 
+/** die Breite eines Elements in Bildpunkten, folgt der Grösse des Fensters; am Anfang 350 */
+function useBreite() {
+  const ref = useRef<HTMLDivElement>(null)
+  const [b, setB] = useState(350)
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const ro = new ResizeObserver(() => setB(Math.max(200, Math.round(el.clientWidth))))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+  return [ref, b] as const
+}
+
 /** die Form der Linie aus der Karte, ohne Karte darunter, gezeichnet wie mit einem Stift; A am Ende beim ersten Bahnhof der Kilometrierung */
 function Silhouette({ stuecke, anfang }: { stuecke: Stueck[]; anfang: [number, number] | null }) {
   let [x0, x1, y0, y1] = [Infinity, -Infinity, Infinity, -Infinity]
@@ -337,7 +351,10 @@ function Silhouette({ stuecke, anfang }: { stuecke: Stueck[]; anfang: [number, n
   const a = anfang && enden.length ? enden.reduce((m, p) => (d(p, anfang) < d(m, anfang) ? p : m)) : null
   const b = a ? enden.reduce((m, p) => (d(p, a) > d(m, a) ? p : m)) : null
   return (
-    <svg viewBox={`${x0 - rand} ${y0 - rand} ${x1 - x0 + 2 * rand} ${y1 - y0 + 2 * rand}`} className="mx-auto h-48 w-full max-w-sm" role="img" aria-label="Form der gesuchten Linie von A nach B">
+    // so breit wie die Form bei 192 Bildpunkten Höhe, höchstens die ganze Breite (seit 2026-12-03, Michael: «Hinweis 1 sollte sich auf einem hellgrauen Feld wie
+    // jetzt befinden, das sich den Proportionen der Strecke, der Form anpasst»)
+    <svg viewBox={`${x0 - rand} ${y0 - rand} ${x1 - x0 + 2 * rand} ${y1 - y0 + 2 * rand}`} className="block h-48 max-w-full"
+         style={{ aspectRatio: `${x1 - x0 + 2 * rand} / ${y1 - y0 + 2 * rand}` }} role="img" aria-label="Form der gesuchten Linie von A nach B">
       {stuecke.map((s, i) => (
         <path key={i} d={s.x.map((x, j) => `${j ? 'L' : 'M'}${x} ${s.y[j]}`).join('')} pathLength={1} fill="none" strokeWidth={breite}
               strokeLinecap="round" strokeLinejoin="round" className="tf-zeichnen stroke-sbb-charcoal dark:stroke-sbb-white" />
@@ -348,14 +365,16 @@ function Silhouette({ stuecke, anfang }: { stuecke: Stueck[]; anfang: [number, n
 }
 
 /** Band der Linie nach ihrer Kilometrierung: Tunnel als Balken, Brücken als Bögen, Bahnhöfe als Punkte, ohne Namen, ein Zug fährt es ab */
-function Band({ l }: { l: TfLinie }) {
-  const B = 350, R = 14
+// seit 2026-12-03 ein Bildpunkt je Einheit über die ganze Breite, so bleibt das Band auch am Desktop niedrig (Michael: «Hinweis 2 auf die ganze Breite so
+// lassen, aber weniger hoch machen. Der Zug soll kleiner sein»)
+function Band({ l, B }: { l: TfLinie; B: number }) {
+  const R = 14
   const alle = [l.km[0], l.km[1], ...l.t.flat(), ...l.b, ...l.h.map(([, k]) => k)]
   const lo = Math.min(...alle), hi = Math.max(...alle)
   const vorwaerts = l.km[0] <= l.km[1]
   const xBei = (k: number) => { const a = (k - lo) / (hi - lo || 1); return R + (vorwaerts ? a : 1 - a) * (B - 2 * R) }
   return (
-    <svg viewBox={`0 0 ${B} 64`} className="w-full" role="img" aria-label="Band der gesuchten Linie von A nach B mit Tunneln, Brücken und Bahnhöfen, ohne Namen">
+    <svg viewBox={`0 0 ${B} 64`} width={B} height={64} className="block" role="img" aria-label="Band der gesuchten Linie von A nach B mit Tunneln, Brücken und Bahnhöfen, ohne Namen">
       <MarkeSvg t="A" x={R} y={52} r={8} /><MarkeSvg t="B" x={B - R} y={52} r={8} />
       <line x1={R} x2={B - R} y1="30" y2="30" strokeWidth="3" className="stroke-sbb-charcoal dark:stroke-sbb-white" />
       {[R, B - R].map((x) => <line key={x} x1={x} x2={x} y1="24" y2="36" strokeWidth="2.5" className="stroke-sbb-charcoal dark:stroke-sbb-white" />)}
@@ -373,7 +392,7 @@ function Band({ l }: { l: TfLinie }) {
       <g>
         {!wenigBewegung() && <animateTransform attributeName="transform" type="translate" from={`${R - 9} 0`} to={`${B - R - 9} 0`} dur="9s" repeatCount="indefinite" />}
         <g transform={wenigBewegung() ? `translate(${R - 9} 0)` : undefined}>
-          <g transform="translate(-1.5 20.5) scale(0.35)"><Adler /></g>
+          <g transform="translate(-2 20) scale(0.4)"><Adler /></g>
         </g>
       </g>
     </svg>
@@ -381,10 +400,11 @@ function Band({ l }: { l: TfLinie }) {
 }
 
 /** Höhen der Bahnhöfe der Linie nach ihrem Kilometer, gerade verbunden */
-function Profil({ l, hoehen }: { l: TfLinie; hoehen: Map<number, number> }) {
+// seit 2026-12-03 so gross wie das Band darüber (Michael: «bei Hinweis 3 die Höhen, auch hier gleiche Größe wie der Hinweis 2»)
+function Profil({ l, hoehen, B }: { l: TfLinie; hoehen: Map<number, number>; B: number }) {
   const pkt = l.h.flatMap(([u, k]) => (hoehen.has(u) ? [{ k, h: hoehen.get(u)! }] : []))
   if (pkt.length < 2) return <p className={LEISE}>Für diese Linie fehlen die Höhen der Bahnhöfe.</p>
-  const B = 350, H = 150, R = 14, OBEN = 16, UNTEN = 20
+  const H = 52, R = 14, OBEN = 14, UNTEN = 8
   const alle = [l.km[0], l.km[1], ...l.t.flat(), ...l.b, ...l.h.map(([, k]) => k)]
   const lo = Math.min(...alle), hi = Math.max(...alle)
   const vorwaerts = l.km[0] <= l.km[1]
@@ -397,8 +417,8 @@ function Profil({ l, hoehen }: { l: TfLinie; hoehen: Map<number, number> }) {
   const sortiert = [...pkt].sort((a, b) => xBei(a.k) - xBei(b.k))
   const hoch = pkt.find((p) => p.h === hmax)!, tief = pkt.find((p) => p.h === hmin)!
   return (
-    <svg viewBox={`0 0 ${B} ${H + 12}`} className="w-full" role="img" aria-label="Höhenprofil aus den Höhen der Bahnhöfe der gesuchten Linie von A nach B">
-      <MarkeSvg t="A" x={R} y={H + 2} r={8} /><MarkeSvg t="B" x={B - R} y={H + 2} r={8} />
+    <svg viewBox={`0 0 ${B} ${H + 12}`} width={B} height={H + 12} className="block" role="img" aria-label="Höhenprofil aus den Höhen der Bahnhöfe der gesuchten Linie von A nach B">
+      <MarkeSvg t="A" x={R} y={H + 3} r={8} /><MarkeSvg t="B" x={B - R} y={H + 3} r={8} />
       <polyline points={sortiert.map((p) => `${xBei(p.k)},${yBei(p.h)}`).join(' ')} fill="none" strokeWidth="2" strokeLinejoin="round"
                 className="stroke-sbb-charcoal dark:stroke-sbb-white" />
       {sortiert.map((p, i) => <circle key={i} cx={xBei(p.k)} cy={yBei(p.h)} r="3" className="fill-fahrt-bahnhof dark:fill-fahrt-bahnhof-hell" />)}
@@ -440,18 +460,20 @@ export function StreckenHalt({ auf, vorrat, lageVon, zustand, punkte, falschTipp
     if (zustand.falsch.length + 1 >= auf.wahlL.length - 1) loesen(0)
   }
   const KARTE = 'mt-3 rounded-lg bg-sbb-milk p-3 dark:bg-sbb-charcoal'
+  const [mass, breite] = useBreite()
   return (
     <div className="mt-2">
       <h2 className="text-xl font-bold">Halt 4: Strecke</h2>
       <p className="mt-1">Welche Linie ist das? Mit jedem falschen Tipp kommt ein Hinweis dazu.</p>
-      <div className={KARTE}>
+      <div ref={mass} aria-hidden="true" className="mx-3 h-0" />
+      <div className={`${KARTE} mx-auto w-fit max-w-full`}>
         <p className="text-sm font-bold">Hinweis 1: die Form</p>
         {linien?.get(l.nr) ? <Silhouette key={l.nr} stuecke={linien.get(l.nr)!} anfang={anfang} /> : <div className="h-48" aria-hidden="true" />}
       </div>
       {stufe >= 2 && (
         <div className={KARTE}>
           <p className="text-sm font-bold">Hinweis 2: Tunnel, Brücken und Bahnhöfe</p>
-          <Band l={l} />
+          <Band l={l} B={breite} />
           <p className={`mt-1 ${LEISE}`}>
             <span className="mr-1 inline-block h-2 w-4 rounded-sm bg-fahrt-tunnel align-middle dark:bg-sbb-storm" />Tunnel,{' '}
             <span className="font-bold text-fahrt-bruecke">⌒</span> Brücke,{' '}
@@ -463,7 +485,7 @@ export function StreckenHalt({ auf, vorrat, lageVon, zustand, punkte, falschTipp
       {stufe >= 3 && (
         <div className={KARTE}>
           <p className="text-sm font-bold">Hinweis 3: die Höhen</p>
-          <Profil l={l} hoehen={hoehen} />
+          <Profil l={l} hoehen={hoehen} B={breite} />
           <p className={`mt-1 ${LEISE}`}>Höhen der Bahnhöfe laut Daten, dazwischen gerade verbunden, kein gemessenes Gelände.</p>
         </div>
       )}
