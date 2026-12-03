@@ -359,7 +359,7 @@ export default function App() {
           <p className="mt-1">
             {/* seit 2026-11-28 nicht mehr nur der Lernfortschritt (Michael: «Guter Vorschlag», auf: heute bleiben auch Favoriten, Fahrten und Bretter auf dem Gerät) */}
             Was du in Taktland speicherst, bleibt auf diesem Gerät: Lernfortschritt, Favoriten, Fahrten, Spielstände und Bretter. Es gibt kein Konto;
-            gezählt wird nur, wie oft Taktland geöffnet wird, nur als Zahlen je Tag.
+            gezählt wird nur, wie oft Taktland und seine Bereiche geöffnet werden, nur als Zahlen je Tag.
           </p>
           <Zuruecksetzen />
           {index && <p className="mt-1">Daten geladen am {index.stand.split('-').map(Number).reverse().join('.')}</p>}

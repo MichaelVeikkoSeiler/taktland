@@ -7,6 +7,44 @@
 $datei = __DIR__ . '/../daten/zaehler.csv';
 $text = is_file($datei) ? file_get_contents($datei) : "tag,web,app,neu\n";
 
+// Bereiche der App (seit 2026-12-03): je Tag und Name eine Zahl
+$bDatei = __DIR__ . '/../daten/bereiche.csv';
+$bText = is_file($bDatei) ? file_get_contents($bDatei) : "tag,bereich,zahl\n";
+if (isset($_GET['bereiche'])) {
+    header('Content-Type: text/csv; charset=utf-8');
+    header('Content-Disposition: attachment; filename="taktland-bereiche.csv"');
+    echo $bText;
+    exit;
+}
+date_default_timezone_set('Europe/Zurich');
+$tage = [];
+for ($i = 0; $i < 30; $i++) $tage[] = date('Y-m-d', strtotime("-$i day"));
+$bereiche = [];
+foreach (array_slice(explode("\n", trim($bText)), 1) as $z) {
+    $t = explode(',', $z);
+    if (count($t) !== 3) continue;
+    [$tag, $b, $n] = $t;
+    $bereiche[$b] ??= ['heute' => 0, 'gestern' => 0, 'w' => 0, 'm' => 0, 'total' => 0];
+    $n = (int) $n;
+    $k = array_search($tag, $tage, true);
+    if ($k === 0) $bereiche[$b]['heute'] += $n;
+    if ($k === 1) $bereiche[$b]['gestern'] += $n;
+    if ($k !== false && $k < 7) $bereiche[$b]['w'] += $n;
+    if ($k !== false) $bereiche[$b]['m'] += $n;
+    $bereiche[$b]['total'] += $n;
+}
+uasort($bereiche, fn($a, $b) => [$b['m'], $b['total']] <=> [$a['m'], $a['total']]);
+/** lesbare Namen, sonst der Name aus der Adresse */
+const NAMEN = [
+    'start' => 'Startseite', 'schweiz3d' => 'Virtuelle Schweiz', 'tagesfahrt' => 'Tagesfahrt geöffnet', 'tagesfahrt-ziel' => 'Tagesfahrt zu Ende gespielt',
+    'fahrt' => 'Mitfahren', 'modellbahn' => 'Probefahren', 'spiele' => 'Spiele (Übersicht)', 'bahnhoefe' => 'Bahnhöfe (Liste)', 'bahnhof' => 'Bahnhofseite',
+    'linie' => 'Linienseite', 'linien' => 'Linien (Liste)', 'strecken' => 'Strecke', 'standort' => 'In deiner Nähe', 'logbuch' => 'Logbuch',
+    'sammelheft' => 'Sammelheft', 'favoriten' => 'Favoriten', 'fahrtblatt' => 'Fahrblatt', 'anleitung' => 'Info', 'einstellungen' => 'Einstellungen',
+    'duell' => 'Duell', 'schweiz11' => 'Geo', 'erraten' => 'Bahnhofsuche', 'wobinich' => 'Wo fahre ich?', 'puzzle' => 'Fahrplan-Puzzle',
+    'fahrzeit' => 'Reisedauer', 'bilderpuzzle' => 'Bilderpuzzle', 'domino' => 'Linien-Domino', 'quartett' => 'Quartett', 'gleisbau' => 'Weichenwerk',
+    'tunnel' => 'Tunnel', 'bruecken' => 'Brücken', 'bahnuebergaenge' => 'Bahnübergänge',
+];
+
 if (isset($_GET['csv'])) {
     header('Content-Type: text/csv; charset=utf-8');
     header('Content-Disposition: attachment; filename="taktland-zaehler.csv"');
@@ -65,5 +103,20 @@ $h = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
    Taktland öffnet, also mehrmals; wie viele verschiedene Geräte es insgesamt waren, zeigt das Total von «neu».</p>
 <?php endif; ?>
 <p style="margin-top:16px"><a href="?csv">Als CSV herunterladen</a></p>
+
+<h1 style="margin-top:32px">Wohin die Leute gehen</h1>
+<p>Wie oft ein Bereich der App geöffnet wurde, ohne Kennung: wer im selben Bereich bleibt, zählt nicht nochmals, wer hin und her wechselt,
+   mehrmals. «Tagesfahrt zu Ende gespielt» zählt fertige Fahrten. Gezählt seit dem 3. Dezember 2026, eigene Geräte ausgenommen.</p>
+<?php if (!$bereiche): ?>
+<p>Noch keine Zahlen.</p>
+<?php else: ?>
+<table>
+  <tr><th>Bereich</th><th>heute</th><th>gestern</th><th>7 Tage</th><th>30 Tage</th><th>Total</th></tr>
+  <?php foreach ($bereiche as $b => $z): ?>
+  <tr><td><?= $h(NAMEN[$b] ?? $b) ?></td><td><?= $zahl($z['heute']) ?></td><td><?= $zahl($z['gestern']) ?></td><td><?= $zahl($z['w']) ?></td><td><?= $zahl($z['m']) ?></td><td><?= $zahl($z['total']) ?></td></tr>
+  <?php endforeach; ?>
+</table>
+<?php endif; ?>
+<p style="margin-top:16px"><a href="?bereiche">Bereiche als CSV herunterladen</a></p>
 </body>
 </html>

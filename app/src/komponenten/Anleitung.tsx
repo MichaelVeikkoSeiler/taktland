@@ -517,7 +517,8 @@ export function Anleitung({ index }: { index: BahnhofIndex | null }) {
           </li>
           <li>
             Gezählt wird nur, wie oft Taktland geöffnet wird: höchstens einmal am Tag
-            «geöffnet» an zaehler.taktland.ch, beim ersten Mal auf einem Gerät «neu». Dort
+            «geöffnet» an zaehler.taktland.ch, beim ersten Mal auf einem Gerät «neu». Dazu beim Wechsel in einen anderen Bereich nur dessen Name,
+            etwa «Tagesfahrt» oder «Bahnhofseite» (ohne welcher Bahnhof), und am Ende einer Tagesfahrt «zu Ende gespielt». Dort
             stehen je Tag nur Zahlen, ohne IP-Adresse, Kennung und Uhrzeit. Der Zähler liegt
             bei cyon in der Schweiz; wie jeder Webserver führt er ein Zugriffsprotokoll, das
             cyon verwaltet.

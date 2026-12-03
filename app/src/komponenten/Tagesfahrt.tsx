@@ -11,7 +11,7 @@ import {
 } from '../tagesfahrt'
 import type { BahnhofIndex } from '../typen'
 import { LOKS } from '../gleisbauFahrzeuge'
-import { nichtGezaehlt } from '../zaehlen'
+import { ereignisZaehlen, nichtGezaehlt } from '../zaehlen'
 import { Ladefehler } from './Ladefehler'
 import { Wortzug } from './TagesfahrtWortzug'
 import { HoehenHalt, KompassHalt, StreckenHalt, ZoomHalt } from './TagesfahrtHalte'
@@ -142,7 +142,10 @@ export function Tagesfahrt({ index }: { index: BahnhofIndex | null }) {
     setSpeicher((alt) => {
       const l = f(laufendAus(alt, auf))
       let tage = alt.tage
-      if ((!tage[tag] || tage[tag].length < HALTE) && l.punkte.every((p) => p !== null)) tage = { ...tage, [tag]: l.punkte as number[] }
+      if ((!tage[tag] || tage[tag].length < HALTE) && l.punkte.every((p) => p !== null)) {
+        tage = { ...tage, [tag]: l.punkte as number[] }
+        ereignisZaehlen('tagesfahrt-ziel')
+      }
       const neu = { laufend: l, tage }
       schreiben(neu)
       return neu

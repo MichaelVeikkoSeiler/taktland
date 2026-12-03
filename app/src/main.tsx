@@ -5,7 +5,7 @@ import './index.css'
 import { serviceWorkerAnmelden } from './serviceWorker'
 import { Gesperrt } from './komponenten/Gesperrt'
 import { useSperre } from './verfuegbar'
-import { oeffnenZaehlen } from './zaehlen'
+import { bereichZaehlen, oeffnenZaehlen } from './zaehlen'
 import { aufklappenHoeren, schreibmaschineHoeren } from './audio'
 import { anwenden as einstellungenAnwenden } from './einstellungen'
 
@@ -18,8 +18,10 @@ function Taktland() {
     // auch wenn die App über Nacht offen blieb: beim Zurückholen am neuen Tag
     const zaehlen = () => { if (document.visibilityState === 'visible') oeffnenZaehlen() }
     zaehlen()
+    bereichZaehlen()
     document.addEventListener('visibilitychange', zaehlen)
-    return () => document.removeEventListener('visibilitychange', zaehlen)
+    window.addEventListener('hashchange', bereichZaehlen)
+    return () => { document.removeEventListener('visibilitychange', zaehlen); window.removeEventListener('hashchange', bereichZaehlen) }
   }, [sperre])
   return sperre ? <Gesperrt sperre={sperre} /> : <App />
 }
