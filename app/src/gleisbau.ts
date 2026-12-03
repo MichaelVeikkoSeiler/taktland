@@ -65,7 +65,7 @@ export const grosseKurve = (g?: Gleis) => (g?.art === 'bogen2' || g?.art === 'bo
 
 export interface Gleis { art: GleisArt; dreh: Dreh; /** nur Weiche: 0 gerade, 1 und 2 abzweigend */ stellung?: 0 | 1 | 2 }
 /** teil: das Feld liegt unter einer grossen Kurve, die im Feld [i, j] (ihrem Anfang) steht */
-export interface Feld { grund: Grund; gleis?: Gleis; teil?: [number, number]; /** eine Strasse im Feld; kreuzt sie eine Gerade, ist es ein Bahnübergang */ strasse?: true
+export interface Feld { grund: Grund; gleis?: Gleis; teil?: [number, number]; /** eine zweite grosse Kurve mit demselben Zentrum über diesem Feld */ teil2?: [number, number]; /** eine Strasse im Feld; kreuzt sie eine Gerade, ist es ein Bahnübergang */ strasse?: true
   /** seit 2026-11-26: wohin die Strasse führt, je Kante ein Bit (1 Nord, 2 Ost, 4 Süd, 8 West), so wie gezogen; fehlt es, verbindet sie sich von selbst */
   strKanten?: number
   /** eine Brücke, auch ohne Wasser darunter (seit 2026-11-24; Michael: «Beim Brückenbau kein See mehr automatisch darunter») */ bruecke?: true
@@ -244,12 +244,13 @@ export function groesseAendern(b: Brett, sp: number, ze: number): Brett {
   // grosse Kurven, die nicht mehr ganz aufs Brett passen, fallen weg
   for (let j = 0; j < ze; j++) for (let i = 0; i < sp; i++) {
     const f = neu[j][i]
-    if (f.teil && !grosseKurve(neu[f.teil[1]]?.[f.teil[0]]?.gleis)) delete f.teil
+    if (f.teil2 && !grosseKurve(neu[f.teil2[1]]?.[f.teil2[0]]?.gleis)) delete f.teil2
+    if (f.teil && !grosseKurve(neu[f.teil[1]]?.[f.teil[0]]?.gleis)) { if (f.teil2) { f.teil = f.teil2; delete f.teil2 } else delete f.teil }
     if (!grosseKurve(f.gleis)) continue
     const G = grossGeometrie(i, j, f.gleis!)
     if ([...G.zellen, [G.ende.i, G.ende.j]].every(([u, v]) => u < sp && v < ze)) continue
     delete f.gleis
-    for (const [u, v] of G.zellen) if (neu[v]?.[u]) delete neu[v][u].teil
+    for (const [u, v] of G.zellen) if (neu[v]?.[u]) teilLoesen(neu[v][u], i, j)
   }
   return neu
 }
@@ -599,8 +600,8 @@ export function brettAusCode(c: string): Brett | null {
     const g = b[j][i].gleis
     if (!grosseKurve(g)) continue
     const G = grossGeometrie(i, j, g!)
-    if (!G.zellen.every(([u, v]) => b[v]?.[u] && !(u === i && v === j ? false : b[v][u].gleis || b[v][u].teil))) { delete b[j][i].gleis; continue }
-    for (const [u, v] of G.zellen) if (u !== i || v !== j) b[v][u].teil = [i, j]
+    if (!G.zellen.every(([u, v]) => b[v]?.[u] && !(u === i && v === j ? false : (b[v][u].gleis || b[v][u].teil) && !teilbar(b, u, v, G, g!)))) { delete b[j][i].gleis; continue }
+    for (const [u, v] of G.zellen) if (u !== i || v !== j) { if (b[v][u].teil) b[v][u].teil2 = [i, j]; else b[v][u].teil = [i, j] }
   }
   return b
 }
@@ -680,7 +681,8 @@ export function brettRand(b: Brett, seite: number, d: 1 | -1): Brett | null {
   const vorn = seite === 0 || seite === 3
   const ziehe = (f: Feld): Feld => {
     if (!vorn || !f.teil) return { ...f }
-    return { ...f, teil: [f.teil[0] + (quer ? d : 0), f.teil[1] + (quer ? 0 : d)] }
+    const zug = (t: [number, number]): [number, number] => [t[0] + (quer ? d : 0), t[1] + (quer ? 0 : d)]
+    return { ...f, teil: zug(f.teil), ...(f.teil2 ? { teil2: zug(f.teil2) } : {}) }
   }
   let neu = x.map((z) => z.map(ziehe))
   // der Boden des Bretts, im Winterland Schnee (Michael, 2026-12-02: «Trotz Winterland entstehen beim Ansetzen Wiesen»)
@@ -694,6 +696,27 @@ export function brettRand(b: Brett, seite: number, d: 1 | -1): Brett | null {
   return neu
 }
 
+/**
+ * ob eine grosse Kurve G das Feld (u, v) mit der Kurve teilen darf, die schon darüber liegt (Michael, 2026-12-03: «die 3×3, 2×2 und die Kurve, die in einer Kachel
+ * Platz hat, alle mit dem gleichen Zentrum, also Kreiszentrum, platzieren … die 2×2 müsste auf die 3×3 gelegt werden können»): nur Kurven 2 × 2 und 3 × 3 mit
+ * demselben Zentrum und anderem Radius, nur eine zweite je Feld; die Gleise kreuzen sich nicht, sie liegen eine Feldbreite auseinander
+ */
+const RUND = (g?: Gleis) => g?.art === 'bogen2' || g?.art === 'bogen3'
+function teilbar(b: Brett, u: number, v: number, G: ReturnType<typeof grossGeometrie>, g: Gleis): boolean {
+  const f = b[v]?.[u]
+  if (!f?.teil || f.gleis || f.teil2 || !RUND(g)) return false
+  const h = b[f.teil[1]]?.[f.teil[0]]?.gleis
+  if (!RUND(h)) return false
+  const H = grossGeometrie(f.teil[0], f.teil[1], h!)
+  return Math.abs(H.cx - G.cx) < 1e-6 && Math.abs(H.cy - G.cy) < 1e-6 && Math.abs(H.r - G.r) > 1e-6
+}
+/** die Kurve aus den Feldern nehmen, über denen sie liegt: teil oder teil2, das andere rückt nach */
+function teilLoesen(f: Feld, hi: number, hj: number) {
+  const ist = (t?: [number, number]) => !!t && t[0] === hi && t[1] === hj
+  if (ist(f.teil2)) delete f.teil2
+  if (ist(f.teil)) { if (f.teil2) { f.teil = f.teil2; delete f.teil2 } else delete f.teil }
+}
+
 export function grosseEntfernen(b: Brett, i: number, j: number): Brett {
   const [hi, hj] = b[j][i].teil ?? [i, j]
   const g = b[hj]?.[hi]?.gleis
@@ -701,7 +724,7 @@ export function grosseEntfernen(b: Brett, i: number, j: number): Brett {
   const G = grossGeometrie(hi, hj, g!)
   const neu = b.map((z) => z.map((f) => ({ ...f })))
   delete neu[hj][hi].gleis
-  for (const [u, v] of G.zellen) if (neu[v]?.[u]) delete neu[v][u].teil
+  for (const [u, v] of G.zellen) if (neu[v]?.[u]) teilLoesen(neu[v][u], hi, hj)
   return neu
 }
 
@@ -710,10 +733,10 @@ export function grosseLegen(b: Brett, i: number, j: number, g: Gleis): Brett | n
   const G = grossGeometrie(i, j, g)
   const imBrett = ([u, v]: [number, number]) => u >= 0 && v >= 0 && u < spalten(b) && v < zeilen(b)
   if (!G.zellen.every(imBrett) || !imBrett([G.ende.i, G.ende.j])) return null
-  if (G.zellen.some(([u, v]) => b[v][u].gleis || b[v][u].teil)) return null
+  if (G.zellen.some(([u, v]) => (b[v][u].gleis || b[v][u].teil) && !((u !== i || v !== j) && teilbar(b, u, v, G, g)))) return null
   const neu = b.map((z) => z.map((f) => ({ ...f })))
   neu[j][i] = { ...neu[j][i], gleis: g }
-  for (const [u, v] of G.zellen) if (u !== i || v !== j) neu[v][u] = { ...neu[v][u], teil: [i, j] }
+  for (const [u, v] of G.zellen) if (u !== i || v !== j) neu[v][u] = neu[v][u].teil ? { ...neu[v][u], teil2: [i, j] } : { ...neu[v][u], teil: [i, j] }
   return neu
 }
 
@@ -983,7 +1006,13 @@ export function anfangZumGriff(i: number, j: number, n: number, d: number): [num
 
 /** das Stück einer grossen Kurve vom Ende «von» aus, das an der Kante in sie hineinführt, oder null */
 function grossStueck(b: Brett, f: Feld, i: number, j: number, ein: number): Stueck | null {
-  const [hi, hj] = f.teil ?? [i, j]
+  // ein Feld unter zwei Kurven mit demselben Zentrum: die, an deren Ende es liegt
+  if (f.teil2) return grossStueckVon(b, f.teil, i, j, ein) ?? grossStueckVon(b, f.teil2, i, j, ein)
+  return grossStueckVon(b, f.teil ?? [i, j], i, j, ein)
+}
+function grossStueckVon(b: Brett, halt: [number, number] | undefined, i: number, j: number, ein: number): Stueck | null {
+  if (!halt) return null
+  const [hi, hj] = halt
   const halter = b[hj]?.[hi]?.gleis
   if (!grosseKurve(halter)) return null
   const G = grossGeometrie(hi, hj, halter!)

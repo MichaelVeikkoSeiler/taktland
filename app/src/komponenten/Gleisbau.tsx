@@ -2548,6 +2548,12 @@ export function Gleisbau() {
         // seit 2026-11-25 auf jeder ihrer Kacheln im Uhrzeigersinn, ausser dort liegt etwas darüber (Michael: «Diese grossen Kurven soll man auf allen seiner
         // Kacheln im Uhrzeigersinn drehen können. Ausser auf einer Kachel steht etwas darüber»): Tunnel, Brücke oder ein Feld ohne Strom
         if (alt?.art !== w.gleis) {
+          // eine andere grosse Kurve mit demselben Zentrum darüber oder darunter (seit 2026-12-03): das angetippte Feld als Griff, gleich gedreht
+          if (alt && (alt.art === 'bogen2' || alt.art === 'bogen3') && (w.gleis === 'bogen2' || w.gleis === 'bogen3')) {
+            const [ki, kj] = anfangZumGriff(i, j, nGross, alt.dreh)
+            const b3 = grosseLegen(brett, ki, kj, { art: w.gleis, dreh: alt.dreh })
+            if (b3) { setDreh(alt.dreh); setBrett(b3); knopfTon(true); return }
+          }
           setMeldung('Das ist eine andere Kurve. Wähle unten dieselbe Kurve, um sie zu drehen, oder «Entfernen».'); return
         }
         if (f.grund === 'berg' || f.bruecke || f.ohneStrom) {
