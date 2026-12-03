@@ -32,6 +32,12 @@ export function GroesseWahl({ sp, ze, waehlen, text, gesperrt = false }: { sp: n
   )
 }
 
+/**
+ * die Standardgrösse eines neuen Bretts: am Desktop (Maus und mindestens 1024 Bildpunkte breit) 22 × 14 quer, sonst 10 × 16 hoch (Michael, 2026-12-03:
+ * «auf einem Desktop-Computer die Standardgröße des Brettes 22, breit 14 hoch»)
+ */
+const amDesktop = () => { try { return window.matchMedia('(hover: hover) and (pointer: fine) and (min-width: 1024px)').matches } catch { return false } }
+
 export const brettLink = (code: string) => `${window.location.origin}${window.location.pathname}#/gleisbau?brett=${code}`
 
 const KNOPF = 'flex size-9 flex-none items-center justify-center rounded-lg border border-sbb-cloud bg-white hover:border-sbb-black dark:border-sbb-iron dark:bg-sbb-midnight dark:hover:border-sbb-white'
@@ -93,7 +99,7 @@ export default function GleisbauBretter({ bretter, setBretter, oeffnen, neu }: {
           </div>
           <p className="mt-3 text-sm">Wie viele Felder breit und hoch?</p>
           {/* 10 × 16 Felder als Vorgabe (Michael, 2026-12-02: «Zudem soll das die Standardgrösse werden»; vorher 8 × 6) */}
-          <GroesseWahl sp={10} ze={16} text="Erstellen" waehlen={(sp, ze) => { setNeuOffen(false); neu(sp, ze, boden) }} />
+          <GroesseWahl sp={amDesktop() ? 22 : 10} ze={amDesktop() ? 14 : 16} text="Erstellen" waehlen={(sp, ze) => { setNeuOffen(false); neu(sp, ze, boden) }} />
         </div>
       )}
       <h2 className="mt-6 text-lg font-bold">Meine Bretter</h2>
