@@ -56,7 +56,10 @@ export function Verlauf({ tage, tag }: { tage: Record<string, number[]>; tag: st
       <h3 className="mt-6 font-bold">Schnitt je Halt</h3>
       <ul className="mt-2 space-y-1.5">
         {HALT_NAMEN.map((n, i) => {
-          const s = schnitt(gespielt.map((t) => tage[t][i]))
+          // den Kompass gibt es erst seit 2026-12-03: nur Tage, an denen der Halt gespielt wurde
+          const mit = gespielt.filter((t) => tage[t].length > i)
+          if (!mit.length) return null
+          const s = schnitt(mit.map((t) => tage[t][i]))
           return (
             <li key={n} className="flex items-center gap-3">
               <span className="w-20 flex-none text-sm">{n}</span>
@@ -81,7 +84,8 @@ export function Verlauf({ tage, tag }: { tage: Record<string, number[]>; tag: st
           ))}
         </ol>
       </details>
-      <p className={`mt-3 ${klein}`}>Nur auf diesem Gerät gespeichert, nicht gesendet und mit niemandem verglichen. Höchstens {GESAMT} Punkte je Fahrt.</p>
+      <p className={`mt-3 ${klein}`}>Nur auf diesem Gerät gespeichert, nicht gesendet und mit niemandem verglichen. Höchstens {GESAMT} Punkte je Fahrt
+        {gespielt.some((t) => tage[t].length < GESAMT / HOECHST) && ', bis 2. Dezember 2026 waren es vier Halte und höchstens 400'}.</p>
     </section>
   )
 }

@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { antwortTon } from '../audio'
 import {
   type Aufgaben, HOEHE_BEISPIELE, HOEHE_BIS, HOEHE_NULL_M, HOEHE_SCHRITT, HOEHE_VOLL_M, HOEHE_VON, hoehePunkte, type Laufend, type TfLinie,
-  type TfVorrat, tippPunkte, TIPP_PUNKTE,
+  type TfVorrat, tippPunkte, TIPP_PUNKTE, KOMPASS_AB_KM, KOMPASS_JE_PLATZ, kompassPunkte, RICHTUNG_TEXT, type Richtung,
 } from '../tagesfahrt'
 import { type Box, KartenPlatz, lage, Netzkarte, type Stueck, useKarte } from './Netzkarte'
 import { Adler, HaltErgebnis, LEISE, ROT, WEISS, wenigBewegung } from './Tagesfahrt'
@@ -507,6 +507,122 @@ export function StreckenHalt({ auf, vorrat, lageVon, zustand, punkte, falschTipp
       {fertig && (
         <HaltErgebnis punkte={punkte} weiter={weiter} letzter={letzter}
                       text={<>Gesucht war die Linie {l.nr}, <b>{l.name.replace(/\s+-\s+/g, ' – ')}</b>. <a className="underline underline-offset-2" href={`#/linie/${l.nr}`}>Zur Linie</a></>} />
+      )}
+    </div>
+  )
+}
+
+/* ---------- Halt 5: Kompass ---------- */
+
+/** der Pfeil der Richtung: N oben, O rechts; gedreht in die gefragte Richtung */
+function Kompass({ r }: { r: Richtung }) {
+  const dreh = { nord: 0, ost: 90, sued: 180, west: 270 }[r]
+  return (
+    <svg viewBox="-30 -30 60 60" className="size-16 flex-none" aria-hidden="true">
+      <circle r="27" strokeWidth="1.5" className="fill-sbb-milk stroke-sbb-cloud dark:fill-sbb-charcoal dark:stroke-sbb-iron" />
+      {(['N', 'O', 'S', 'W'] as const).map((t, i) => {
+        const a = (i * 90 * Math.PI) / 180
+        return <text key={t} x={Math.sin(a) * 20} y={-Math.cos(a) * 20 + 3.5} fontSize="9" textAnchor="middle" className="fill-sbb-metal dark:fill-sbb-storm">{t}</text>
+      })}
+      <g transform={`rotate(${dreh})`}>
+        <path d="M0,-15 L5,2 L0,-1 L-5,2 Z" className="fill-sbb-red" />
+        <path d="M0,15 L5,2 L0,-1 L-5,2 Z" className="fill-sbb-charcoal dark:fill-sbb-white" opacity=".35" />
+      </g>
+    </svg>
+  )
+}
+
+/**
+ * Halt 5 (Michael, 2026-12-03: «welcher Bahnhof liegt nördlicher, östlicher?»): vier Bahnhöfe der Reihe nach antippen, zuerst der, der am
+ * weitesten in der gefragten Richtung liegt. Je richtigem Platz 25 Punkte. Danach die Karte mit den vier Bahnhöfen und je einer Linie quer
+ * zur Richtung, so sieht man, wer weiter liegt. Je zwei liegen mindestens KOMPASS_AB_KM auseinander (Regel 9).
+ */
+export function KompassHalt({ auf, lageVon, zustand, punkte, setReihe, loesen, weiter, letzter }: {
+  auf: Aufgaben; lageVon: (u: number) => [number, number] | null; zustand: { reihe: number[]; fertig: boolean }; punkte: number | null
+  setReihe: (reihe: number[]) => void; loesen: (p: number) => void; weiter: () => void; letzter: boolean
+}) {
+  const { daten, linien, fehler } = useKarte()
+  const { r, wahl, loesung } = auf.kompass
+  const [von, nach, ste] = RICHTUNG_TEXT[r]
+  const fertig = punkte !== null
+  const reihe = zustand.reihe
+  const tippen = (uic: number) => {
+    if (fertig) return
+    const k = reihe.indexOf(uic)
+    // nochmals tippen nimmt ihn und alle danach wieder heraus
+    setReihe(k >= 0 ? reihe.slice(0, k) : [...reihe, uic])
+  }
+  const pruefen = () => {
+    const p = kompassPunkte(reihe, loesung)
+    antwortTon(p === 100 ? 'richtig' : 'falsch')
+    loesen(p)
+  }
+  const orte = loesung.map((b) => { const l = lageVon(b.id) ?? [46.8, 8.2]; const [x, y] = lage(l[0], l[1]); return { b, x, y } })
+  const start: Box = useMemo(() => {
+    const xs = orte.map((o) => o.x), ys = orte.map((o) => o.y)
+    const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
+    return { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, w: Math.max((x1 - x0) * 1.35, (y1 - y0) * 1.35 * 1.6, 0.5) }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [auf])
+  const quer = r === 'nord' || r === 'sued'
+  return (
+    <div className="mt-2">
+      <h2 className="text-xl font-bold">Halt 5: Kompass</h2>
+      <div className="mt-1 flex items-center gap-3">
+        <Kompass r={r} />
+        <p>Tippe die vier Bahnhöfe von {von} nach {nach} an: zuerst der {ste}. Nochmals tippen nimmt einen wieder heraus.</p>
+      </div>
+      <ol className="mt-4 space-y-2">
+        {(fertig ? loesung : wahl).map((b, i) => {
+          const platz = reihe.indexOf(b.id)
+          const ok = fertig && reihe[i] === b.id
+          return (
+            <li key={b.id}>
+              <button type="button" disabled={fertig} onClick={() => tippen(b.id)}
+                      className={`${WEISS} flex w-full items-center gap-3 text-left disabled:!opacity-100
+                                  ${fertig ? (ok ? '!border-[#2e7d32] !bg-[#2e7d32] !text-white' : '!border-sbb-red') : ''}`}>
+                <span className={`inline-flex size-7 flex-none items-center justify-center rounded-full text-sm font-bold
+                                  ${fertig ? (ok ? 'bg-white text-[#2e7d32]' : 'bg-sbb-red text-white') : platz >= 0 ? 'bg-sbb-charcoal text-white dark:bg-sbb-white dark:text-sbb-black' : 'border border-sbb-cloud dark:border-sbb-iron'}`}>
+                  {fertig ? i + 1 : platz >= 0 ? platz + 1 : ''}
+                </span>
+                <span className="flex-1 font-medium">{b.name}</span>
+                {fertig && !ok && <span className="text-sm">dein Platz: {reihe.indexOf(b.id) + 1 || '–'}</span>}
+              </button>
+            </li>
+          )
+        })}
+      </ol>
+      {!fertig && (
+        <>
+          <button type="button" className={`mt-4 ${ROT}`} disabled={reihe.length < loesung.length} onClick={pruefen}>Prüfen</button>
+          <p className={`mt-2 ${LEISE}`}>Je Bahnhof am richtigen Platz {KOMPASS_JE_PLATZ} Punkte. Je zwei liegen mindestens {KOMPASS_AB_KM} km auseinander.</p>
+        </>
+      )}
+      {fertig && (
+        <HaltErgebnis punkte={punkte} weiter={weiter} letzter={letzter}
+                      text={<>Von {von} nach {nach}: {loesung.map((b) => b.name).join(', ')}.</>}>
+          {fehler ? <p className={`mt-3 ${LEISE}`}>Die Karte konnte nicht geladen werden.</p>
+            : !daten || !linien ? <KartenPlatz />
+            : (
+              <Netzkarte daten={daten} linien={linien} start={start} ohneOrte titel="Die vier Bahnhöfe auf der Karte"
+                zeichnen={(px, box, h) => (
+                  <>
+                    {orte.map((o) => quer
+                      ? <line key={`l${o.b.id}`} x1={box.cx - box.w} x2={box.cx + box.w} y1={o.y} y2={o.y} strokeWidth={1} strokeDasharray="4 4" vectorEffect="non-scaling-stroke" className="stroke-sbb-red" />
+                      : <line key={`l${o.b.id}`} y1={box.cy - h} y2={box.cy + h} x1={o.x} x2={o.x} strokeWidth={1} strokeDasharray="4 4" vectorEffect="non-scaling-stroke" className="stroke-sbb-red" />)}
+                    {orte.map((o, i) => (
+                      <g key={o.b.id}>
+                        <circle cx={o.x} cy={o.y} r={9 * px} strokeWidth={2} vectorEffect="non-scaling-stroke" className="fill-sbb-red stroke-white dark:stroke-sbb-midnight" />
+                        <text x={o.x} y={o.y + 4 * px} fontSize={11 * px} textAnchor="middle" className="fill-white font-bold">{i + 1}</text>
+                        <text x={o.x + 13 * px} y={o.y + 4 * px} fontSize={12 * px} strokeWidth={3 * px} paintOrder="stroke"
+                              className="fill-sbb-black stroke-white font-bold dark:fill-sbb-white dark:stroke-sbb-midnight">{o.b.name}</text>
+                      </g>
+                    ))}
+                  </>
+                )}
+                beschriftung={<>Rot die vier Bahnhöfe in der richtigen Reihenfolge, dort, wo der Index der App ihre Lage angibt; gestrichelt je eine Linie {quer ? 'von West nach Ost' : 'von Nord nach Süd'} durch jeden.</>} />
+            )}
+        </HaltErgebnis>
       )}
     </div>
   )

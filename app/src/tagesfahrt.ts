@@ -1,9 +1,11 @@
 /**
  * «Tagesfahrt» (Michael, 2026-11-29): das Tagesspiel, Logik ohne Darstellung (komponenten/Tagesfahrt.tsx).
  *
- * Jeden Tag spielen alle dieselbe Fahrt über vier Halte, je ein Minispiel, je bis 100 Punkte:
+ * Jeden Tag spielen alle dieselbe Fahrt über fünf Halte, je ein Minispiel, je bis 100 Punkte:
  * 1 «Wortzug» (Bahnhof A aus Wagen mit Buchstaben), 2 «Höhe» (wie hoch liegt A?), 3 «Zoom» (welcher Bahnhof B liegt
- * unter dem roten Punkt?), 4 «Strecke» (welche Linie ist das?). Ohne Server: was gefragt wird, folgt allein aus dem
+ * unter dem roten Punkt?), 4 «Strecke» (welche Linie ist das?), 5 «Kompass» (vier Bahnhöfe von Norden nach Süden oder
+ * von Osten nach Westen ordnen; seit 2026-12-03, Michael: «Oder welcher Bahnhof liegt nördlicher, östlicher?», «Nimm diese
+ * als 5. Frage in die Tagesfahrt fix hinein»). Bis 2026-12-02 waren es vier Halte; gemerkte Tage mit vier Punkten bleiben. Ohne Server: was gefragt wird, folgt allein aus dem
  * Datum nach Schweizer Zeit (Europe/Zurich), mit einem festen Zufall und den Vorräten in fester Reihenfolge (Bahnhöfe
  * nach Nummer, Linien nach Nummer). Nur der heutige Tag, einmal, kein Archiv.
  *
@@ -125,6 +127,24 @@ export const HOEHE_BEISPIELE = ['Zürich HB', 'Bern', 'Basel SBB', 'Lugano', 'Ch
 export const ZOOM_ABLENKER_AB_KM = 25
 /** Halt 4: so viele Tunnel und Brücken zusammen hat eine Linie mindestens (wie in pipeline/build_tagesfahrt.py) */
 export const MERKMALE_AB = 3
+/** Halt 5: zwei Bahnhöfe liegen in der gefragten Richtung mindestens so weit auseinander (CLAUDE.md Regel 9; Michael, 2026-12-03:
+ *  «Passt so mit den 10 Kilometer»), sonst kommen sie nicht zusammen dran */
+export const KOMPASS_AB_KM = 10
+/** Halt 5: so viele Bahnhöfe werden geordnet */
+export const KOMPASS_ZAHL = 4
+/** Halt 5: die Richtung, in die geordnet wird: zuerst der, der am weitesten in diese Richtung liegt */
+export type Richtung = 'nord' | 'sued' | 'ost' | 'west'
+export const RICHTUNGEN: Richtung[] = ['nord', 'sued', 'ost', 'west']
+/** «Norden» … und das Gegenteil, für den Satz «von Norden nach Süden» */
+export const RICHTUNG_TEXT: Record<Richtung, [string, string, string]> = {
+  nord: ['Norden', 'Süden', 'nördlichste'], sued: ['Süden', 'Norden', 'südlichste'],
+  ost: ['Osten', 'Westen', 'östlichste'], west: ['Westen', 'Osten', 'westlichste'],
+}
+/** wie weit liegt eine Lage in Richtung r, in km (Breite und Länge in Grad; Länge mit dem Kosinus der mittleren Breite der Schweiz) */
+export function inRichtung(r: Richtung, [lat, lon]: [number, number]): number {
+  const ns = lat * 111.2, ow = lon * 111.32 * Math.cos(46.8 * Math.PI / 180)
+  return r === 'nord' ? ns : r === 'sued' ? -ns : r === 'ost' ? ow : -ow
+}
 
 /** Wörter ab drei Buchstaben, klein, wie in pipeline/build_erraten.py */
 const woerter = (s: string) => new Set((s.toLowerCase().match(/\p{L}{3,}/gu) ?? []))
@@ -148,6 +168,8 @@ export interface Aufgaben {
   linie: TfLinie
   /** die vier Linien zur Wahl, gemischt */
   wahlL: TfLinie[]
+  /** Halt 5: die Richtung, die Bahnhöfe in der gezeigten Reihenfolge (gemischt) und in der richtigen (zuerst der am weitesten in r) */
+  kompass: { r: Richtung; wahl: TfBahnhof[]; loesung: TfBahnhof[] }
 }
 
 /** Abstand in km zweier Lagen (Breite, Länge in Grad), als Kugel */
@@ -207,15 +229,38 @@ export function aufgabenZiehen(v: TfVorrat, tag: string, lage: (uic: number) => 
   }
   if (andere.length < 3) return null
   const wahlL = mischen([linie, ...andere], z)
-  return { tag, a, wagen, b, wahlB, linie, wahlL }
+
+  // Halt 5: aus den 100 grössten, ohne A und B, je zwei mindestens KOMPASS_AB_KM in der Richtung auseinander
+  const r = nimm(RICHTUNGEN, z)
+  const poolK = v.bahnhoefe.filter((x) => x.r !== undefined && x.r <= 100 && x.id !== a.id && x.id !== b.id && lage(x.id))
+  const kNamen = new Set<string>()
+  const gewaehlt: TfBahnhof[] = []
+  for (const x of mischen(poolK, z)) {
+    if (gewaehlt.length >= KOMPASS_ZAHL) break
+    if (kNamen.has(x.name)) continue
+    const w = inRichtung(r, lage(x.id)!)
+    if (gewaehlt.some((y) => Math.abs(inRichtung(r, lage(y.id)!) - w) < KOMPASS_AB_KM)) continue
+    kNamen.add(x.name)
+    gewaehlt.push(x)
+  }
+  if (gewaehlt.length < KOMPASS_ZAHL) return null
+  const loesung = [...gewaehlt].sort((x, y) => inRichtung(r, lage(y.id)!) - inRichtung(r, lage(x.id)!))
+  let kWahl = mischen(gewaehlt, z)
+  for (let i = 0; i < 20 && kWahl.every((x, k) => x.id === loesung[k].id); i++) kWahl = mischen(gewaehlt, z)
+  return { tag, a, wagen, b, wahlB, linie, wahlL, kompass: { r, wahl: kWahl, loesung } }
 }
 
 /* ---------- Wertung ---------- */
 
-export const HALTE = 4
+export const HALTE = 5
+/** bis 2026-12-02 hatte die Fahrt vier Halte; solche Tage bleiben im Verlauf */
+export const HALTE_FRUEHER = 4
 export const HOECHST = 100
 export const GESAMT = HALTE * HOECHST
-export const HALT_NAMEN = ['Wortzug', 'Höhe', 'Karte', 'Strecke']
+export const HALT_NAMEN = ['Wortzug', 'Höhe', 'Karte', 'Strecke', 'Kompass']
+/** Halt 5: je Bahnhof am richtigen Platz (wie beim Fahrplan-Puzzle) */
+export const KOMPASS_JE_PLATZ = HOECHST / KOMPASS_ZAHL
+export const kompassPunkte = (reihe: number[], loesung: TfBahnhof[]) => loesung.filter((b, k) => reihe[k] === b.id).length * KOMPASS_JE_PLATZ
 
 /** Halt 1: jede Hilfe kostet 25 % der Punkte des Halts (gewählt), Aufgeben 0 */
 export const WORT_HILFE_ABZUG = 0.25
@@ -254,7 +299,7 @@ export const SCHLUESSEL = 'taktland.tagesfahrt.v1'
 /** der Stand eines Tages, mitten im Spiel */
 export interface Laufend {
   tag: string
-  /** der Halt, an dem der Zug steht (0 bis 3), 4: am Ziel */
+  /** der Halt, an dem der Zug steht (0 bis 4), 5: am Ziel */
   halt: number
   /** Punkte je gelöstem Halt */
   punkte: Array<number | null>
@@ -267,19 +312,21 @@ export interface Laufend {
   /** Zoom und Strecke: die falschen Tipps (uic bzw. Nummer der Linie), fertig wenn gelöst */
   zoom: { falsch: number[]; fertig: boolean }
   strecke: { falsch: number[]; fertig: boolean }
+  /** Kompass: die getippte Reihenfolge (uic), fertig wenn geprüft; fehlt in Ständen von vor 2026-12-03 */
+  kompass?: { reihe: number[]; fertig: boolean }
 }
 
 export interface Speicher {
   laufend: Laufend | null
-  /** Punkte je Tag, wenn alle vier Halte gespielt sind */
+  /** Punkte je Tag, wenn alle Halte gespielt sind (bis 2026-12-02 vier, seither fünf) */
   tage: Record<string, number[]>
 }
 
 export function neuLaufend(tag: string, n: number): Laufend {
   return {
-    tag, halt: 0, punkte: [null, null, null, null],
+    tag, halt: 0, punkte: Array(HALTE).fill(null),
     wort: { plaetze: Array(n).fill(-1), hilfen: 0, fest: null, aufgegeben: false },
-    hoehe: { tipp: null }, zoom: { falsch: [], fertig: false }, strecke: { falsch: [], fertig: false },
+    hoehe: { tipp: null }, zoom: { falsch: [], fertig: false }, strecke: { falsch: [], fertig: false }, kompass: { reihe: [], fertig: false },
   }
 }
 
@@ -288,7 +335,7 @@ export function lesen(): Speicher {
     const x = JSON.parse(localStorage.getItem(SCHLUESSEL) ?? 'null') as Partial<Speicher> | null
     const tage: Record<string, number[]> = {}
     for (const [k, v] of Object.entries(x?.tage ?? {})) {
-      if (/^\d{4}-\d{2}-\d{2}$/.test(k) && Array.isArray(v) && v.length === HALTE && v.every((p) => Number.isFinite(p))) tage[k] = v
+      if (/^\d{4}-\d{2}-\d{2}$/.test(k) && Array.isArray(v) && (v.length === HALTE || v.length === HALTE_FRUEHER) && v.every((p) => Number.isFinite(p))) tage[k] = v
     }
     const l = x?.laufend
     const laufend = l && typeof l.tag === 'string' && Array.isArray(l.punkte) && l.wort && Array.isArray(l.wort.plaetze) ? l : null
@@ -323,7 +370,7 @@ export function bestwert(tage: Record<string, number[]>): number | null {
 /** für die Startseite: die Punkte von heute, wenn schon gespielt */
 export function heuteGespielt(): number | null {
   const t = lesen().tage[heute()]
-  return t ? summe(t) : null
+  return t && t.length === HALTE ? summe(t) : null
 }
 
 /**

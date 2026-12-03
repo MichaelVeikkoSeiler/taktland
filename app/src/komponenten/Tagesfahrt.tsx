@@ -7,14 +7,14 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { abfahrtsPfiff } from '../audio'
 import {
   type Aufgaben, aufgabenZiehen, datumText, GESAMT, HALT_NAMEN, HALTE, heute, lesen, type Laufend, neuLaufend, probeLesen, probeNeu, schreiben, serie,
-  type Speicher, summe, tagesfahrtLaden, teilenText, type TfVorrat, punktFarbe, wochentag,
+  RICHTUNG_TEXT, type Speicher, summe, tagesfahrtLaden, teilenText, type TfVorrat, punktFarbe, wochentag,
 } from '../tagesfahrt'
 import type { BahnhofIndex } from '../typen'
 import { LOKS } from '../gleisbauFahrzeuge'
 import { nichtGezaehlt } from '../zaehlen'
 import { Ladefehler } from './Ladefehler'
 import { Wortzug } from './TagesfahrtWortzug'
-import { HoehenHalt, StreckenHalt, ZoomHalt } from './TagesfahrtHalte'
+import { HoehenHalt, KompassHalt, StreckenHalt, ZoomHalt } from './TagesfahrtHalte'
 import { Zurueck } from './Zurueck'
 import { Verlauf } from './TagesfahrtVerlauf'
 
@@ -36,7 +36,8 @@ const BAND_FAHRT_MS = 1600
  * nach jedem gelösten Halt zum nächsten. Über jedem gelösten Halt seine Punkte.
  */
 function Fahrtband({ halt, punkte }: { halt: number; punkte: Array<number | null> }) {
-  const B = 350, x0 = 28, schritt = 84
+  // fünf Halte seit 2026-12-03 (vorher vier mit 84 Schritt)
+  const B = 350, x0 = 26, schritt = 62
   const xHalt = (i: number) => x0 + i * schritt
   const xZiel = B - 14
   // am Ziel hält der Zug kurz vor dem Strich, sonst ragte er über den Rand (seit 2026-11-29)
@@ -120,9 +121,19 @@ export function Tagesfahrt({ index }: { index: BahnhofIndex | null }) {
 
   const laufendAus = useCallback((s: Speicher, a: Aufgaben): Laufend => {
     const l = s.laufend
-    if (l && l.tag === tag && l.wort.plaetze.length === a.wagen.length) return l
+    // Stände von vor dem Kompass (vier Halte): die Punkte um den fünften Halt ergänzen, wer fertig war, steht am Kompass
+    const auffuellen = (p: Array<number | null>) => [...p, ...Array(Math.max(0, HALTE - p.length)).fill(null)]
+    if (l && l.tag === tag && l.wort.plaetze.length === a.wagen.length) {
+      if (l.punkte.length >= HALTE && l.kompass) return l
+      const punkte = auffuellen(l.punkte)
+      return { ...l, punkte, kompass: l.kompass ?? { reihe: [], fertig: false }, halt: Math.min(l.halt, punkte.findIndex((p) => p === null) < 0 ? HALTE : l.halt) }
+    }
     const fertig = s.tage[tag]
-    if (fertig) return { ...neuLaufend(tag, a.wagen.length), halt: HALTE, punkte: [...fertig] }
+    if (fertig) {
+      const punkte = auffuellen(fertig)
+      const offen = punkte.findIndex((p) => p === null)
+      return { ...neuLaufend(tag, a.wagen.length), halt: offen < 0 ? HALTE : offen, punkte }
+    }
     return neuLaufend(tag, a.wagen.length)
   }, [tag])
 
@@ -131,7 +142,7 @@ export function Tagesfahrt({ index }: { index: BahnhofIndex | null }) {
     setSpeicher((alt) => {
       const l = f(laufendAus(alt, auf))
       let tage = alt.tage
-      if (!tage[tag] && l.punkte.every((p) => p !== null)) tage = { ...tage, [tag]: l.punkte as number[] }
+      if ((!tage[tag] || tage[tag].length < HALTE) && l.punkte.every((p) => p !== null)) tage = { ...tage, [tag]: l.punkte as number[] }
       const neu = { laufend: l, tage }
       schreiben(neu)
       return neu
@@ -182,6 +193,11 @@ export function Tagesfahrt({ index }: { index: BahnhofIndex | null }) {
                         falschTippen={(nr) => aendern((l) => ({ ...l, strecke: { ...l.strecke, falsch: [...l.strecke.falsch, nr] } }))}
                         loesen={(p) => loesen(3)(p, (l) => ({ ...l, strecke: { ...l.strecke, fertig: true } }))} />
         )}
+        {lauf.halt === 4 && (
+          <KompassHalt auf={auf} lageVon={lageVon} zustand={lauf.kompass ?? { reihe: [], fertig: false }} punkte={lauf.punkte[4]} weiter={weiter} letzter={letzter}
+                       setReihe={(reihe) => aendern((l) => ({ ...l, kompass: { reihe, fertig: false } }))}
+                       loesen={(p) => loesen(4)(p, (l) => ({ ...l, kompass: { reihe: l.kompass?.reihe ?? [], fertig: true } }))} />
+        )}
         {lauf.halt >= HALTE && <Ende auf={auf} punkte={lauf.punkte.map((p) => p ?? 0)} tage={speicher.tage} tag={tag} aufgegeben={lauf.wort.aufgegeben} neu={nichtGezaehlt() ? neuWuerfeln : undefined} />}
       </div>
       {/* unterwegs der eigene Verlauf zugeklappt, damit er die Rätsel nicht verdrängt */}
@@ -212,7 +228,7 @@ function Kopf({ tag, kurz = false }: { tag: string; kurz?: boolean }) {
       <h1 className="mt-4 text-2xl font-bold tracking-tight">Tagesfahrt am {wochentag(tag)}</h1>
       {!kurz && (
         <p className="mt-1 leading-relaxed">
-          Jeden Tag eine neue Fahrt über vier Halte, für alle dieselbe. An jedem Halt ein Rätsel, je bis 100 Punkte.
+          Jeden Tag eine neue Fahrt über fünf Halte, für alle dieselbe. An jedem Halt ein Rätsel, je bis 100 Punkte.
         </p>
       )}
     </>
@@ -258,6 +274,8 @@ function Ende({ auf, punkte, tage, tag, aufgegeben, neu }: { auf: Aufgaben; punk
                 {i === 1 && <><a className={link} href={`#/bahnhof/${auf.a.id}`}>{auf.a.name}</a>, {Math.round(auf.a.hoehe).toLocaleString('de-CH')} m ü. M.</>}
                 {i === 2 && <a className={link} href={`#/bahnhof/${auf.b.id}`}>{auf.b.name}</a>}
                 {i === 3 && <a className={link} href={`#/linie/${auf.linie.nr}`}>Linie {auf.linie.nr}, {auf.linie.name}</a>}
+                {i === 4 && <>von {RICHTUNG_TEXT[auf.kompass.r][0]} nach {RICHTUNG_TEXT[auf.kompass.r][1]}: {auf.kompass.loesung.map((b, k) => (
+                  <span key={b.id}>{k > 0 && ', '}<a className={link} href={`#/bahnhof/${b.id}`}>{b.name}</a></span>))}</>}
               </span>
             </span>
             <span className="flex-none text-right tabular-nums font-bold">{i === 0 && aufgegeben ? <span className="font-normal text-sbb-metal dark:text-sbb-storm">aufgegeben</span> : punkte[i]}</span>
