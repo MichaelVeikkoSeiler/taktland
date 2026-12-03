@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { abfahrtsPfiff } from '../audio'
 import {
-  type Aufgaben, aufgabenZiehen, bestwert, datumText, GESAMT, HALT_NAMEN, HALTE, heute, lesen, type Laufend, neuLaufend, probeLesen, probeNeu, schreiben, serie,
+  type Aufgaben, aufgabenZiehen, datumText, GESAMT, HALT_NAMEN, HALTE, heute, lesen, type Laufend, neuLaufend, probeLesen, probeNeu, schreiben, serie,
   type Speicher, summe, tagesfahrtLaden, teilenText, type TfVorrat, punktFarbe, wochentag,
 } from '../tagesfahrt'
 import type { BahnhofIndex } from '../typen'
@@ -16,6 +16,7 @@ import { Ladefehler } from './Ladefehler'
 import { Wortzug } from './TagesfahrtWortzug'
 import { HoehenHalt, StreckenHalt, ZoomHalt } from './TagesfahrtHalte'
 import { Zurueck } from './Zurueck'
+import { Verlauf } from './TagesfahrtVerlauf'
 
 export const ROT = 'min-h-12 rounded-lg bg-sbb-red px-6 font-bold text-white hover:bg-sbb-red125 disabled:opacity-40'
 export const WEISS = 'min-h-12 rounded-lg border border-sbb-cloud bg-white px-4 font-medium text-sbb-black hover:border-sbb-black disabled:opacity-40 ' +
@@ -183,6 +184,13 @@ export function Tagesfahrt({ index }: { index: BahnhofIndex | null }) {
         )}
         {lauf.halt >= HALTE && <Ende auf={auf} punkte={lauf.punkte.map((p) => p ?? 0)} tage={speicher.tage} tag={tag} aufgegeben={lauf.wort.aufgegeben} neu={nichtGezaehlt() ? neuWuerfeln : undefined} />}
       </div>
+      {/* unterwegs der eigene Verlauf zugeklappt, damit er die Rätsel nicht verdrängt */}
+      {lauf.halt < HALTE && Object.keys(speicher.tage).length > 0 && (
+        <details className="klapp mt-10">
+          <summary className="inline-flex min-h-8 cursor-pointer items-center font-medium underline underline-offset-2">Deine bisherigen Tagesfahrten</summary>
+          <Verlauf tage={speicher.tage} tag={tag} />
+        </details>
+      )}
       {nichtGezaehlt() && lauf.halt < HALTE && (
         <button type="button" className={`mt-8 ${WEISS}`} onClick={neuWuerfeln}>
           Neue Probefahrt mit anderen Bahnhöfen (nur auf deinen Geräten)
@@ -232,7 +240,6 @@ function TeilenKnopf({ text }: { text: string }) {
 
 function Ende({ auf, punkte, tage, tag, aufgegeben, neu }: { auf: Aufgaben; punkte: number[]; tage: Record<string, number[]>; tag: string; aufgegeben: boolean; neu?: () => void }) {
   const gesamt = summe(punkte)
-  const best = bestwert(tage)
   const tageInFolge = serie(tage, tag)
   const text = teilenText(tag, punkte)
   const link = 'font-medium underline underline-offset-2'
@@ -259,7 +266,7 @@ function Ende({ auf, punkte, tage, tag, aufgegeben, neu }: { auf: Aufgaben; punk
       </ol>
       <p className="mt-4 text-4xl font-bold">{gesamt} <span className="text-xl font-normal">von {GESAMT} Punkten</span></p>
       <p className={`mt-1 ${LEISE}`}>
-        {tageInFolge === 1 ? '1 Tag' : `${tageInFolge} Tage`} in Folge gespielt{best !== null ? ` · Bestwert ${best} Punkte` : ''}
+        {tageInFolge === 1 ? '1 Tag' : `${tageInFolge} Tage`} in Folge gespielt
       </p>
       {/* die Vorschau mit denselben Punkten wie oben; geteilt wird der Text (mit Emojis, deren Farbe das Gerät wählt) */}
       <div className="mt-4 max-w-md rounded-lg bg-sbb-milk p-3 text-sm dark:bg-sbb-charcoal">
@@ -269,6 +276,7 @@ function Ende({ auf, punkte, tage, tag, aufgegeben, neu }: { auf: Aufgaben; punk
       </div>
       <div className="mt-3"><TeilenKnopf text={text} /></div>
       <p className="mt-6 font-bold">Morgen gibt es eine neue Fahrt.</p>
+      <Verlauf tage={tage} tag={tag} />
       {/* nur auf den eigenen Geräten, zum Testen (Michael, 2026-11-29: «einen Button am Ende der Fahrt … wo ich die Aufgaben zurücksetzen kann»); weiss, nicht gleich wichtig wie Teilen */}
       {neu && <button type="button" onClick={neu} className={`mt-8 ${WEISS}`}>Aufgaben zurücksetzen, neue Bahnhöfe</button>}
     </div>

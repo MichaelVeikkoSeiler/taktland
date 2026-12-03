@@ -2010,3 +2010,4 @@ lassen»): Auftaktbilder, Bildmarke von 3D-Land und Führerstand mit ChatGPT; so
 
 - 2026-12-03: CLAUDE.md aufgeräumt (Michael: «Setze Folgendes um. 4. Punkt. Claude.md aufräumen»): nur noch der heutige Stand, die Geschichte hier in der Chronik.
 - 2026-12-03: Tagesfahrt für alle, der Knopf oben auf jeder Seite ohne `nichtGezaehlt()` (Michael: «Tagesfahrt freigeben und ganz vorne zeigen»); die neue Probefahrt mit anderen Bahnhöfen bleibt auf den eigenen Geräten.
+- 2026-12-03: Tagesfahrt mit eigenem Verlauf «Deine Tagesfahrten» (Michael: «eine History für jeden Einzelnen, damit er sieht, ob er sich verbessert oder verschlechtert, was die maximale Punktzahl war und die tiefste Punktzahl», «Ein öffentliches Ranking würde ich im Moment noch nicht machen»): Fahrten, höchste, tiefste, Schnitt der letzten 7 gegen die 7 davor, Balken der letzten 30 Tage, Schnitt je Halt, alle Fahrten; nur auf dem Gerät; 7 und 30 gewählt.
