@@ -750,6 +750,11 @@ export function Fahrzeit({ index }: { index: BahnhofIndex | null }) {
   }, [vorrat, index, nr])
   const gewertet = punkte.length > nr && nr >= 0
   const summe = punkte.reduce((a, b) => a + b, 0)
+  // jede neue Runde beginnt oben bei «Runde … von 5» (Michael, 2026-12-03: «Bei jeder neuen Runde im Reisedauer auf diese Höhe springen ok?»)
+  const rundeRef = useRef<HTMLParagraphElement | null>(null)
+  useEffect(() => {
+    if (nr > 0 && nr < RUNDEN) rundeRef.current?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+  }, [nr])
 
   return (
     <div className="px-4 pb-6">
@@ -760,7 +765,7 @@ export function Fahrzeit({ index }: { index: BahnhofIndex | null }) {
       {vorrat && nr >= 0 && nr < RUNDEN && !runde && <p className="mt-4">Es liess sich keine passende Fahrt finden.</p>}
       {vorrat && nr >= 0 && nr < RUNDEN && runde && (
         <div className="mt-5">
-          <p className={LEISE}>Runde {nr + 1} von {RUNDEN} · {summe} Punkte</p>
+          <p ref={rundeRef} className={`scroll-mt-3 ${LEISE}`}>Runde {nr + 1} von {RUNDEN} · {summe} Punkte</p>
           <Bezeichnung f={runde.f} titel={`${zugTitel(runde.f)} von ${name(runde.f.h[runde.von][0])} nach ${name(runde.f.h[runde.bis][0])}`}
                        ziel={runde.f.z !== name(runde.f.h[runde.bis][0]) ? runde.f.z : undefined} />
           <p className={`mt-3 ${LEISE}`}>Hinweise · jeder kostet {Math.round(DAUER_HINWEIS_ABZUG * 100)} % der Punkte dieser Runde</p>
