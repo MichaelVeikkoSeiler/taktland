@@ -520,12 +520,12 @@ const BREITE: Record<string, number> = {
   gb_obj_busch_01: 0.13, gb_obj_busch_02: 0.12, gb_obj_fels_01: 0.14, gb_obj_fels_02: 0.16,
   gb_obj_haus_01: 0.24, gb_obj_haus_02: 0.24, gb_obj_haus_03: 0.26, gb_obj_haus_04: 0.26, gb_obj_haus_05: 0.25, gb_obj_haus_06: 0.22,
   gb_obj_gipfel_gross_01: 0.95, gb_obj_gipfel_gross_02: 1.1, gb_obj_gipfel_gross_03: 1.2,
-  gb_obj_kirche_01: 0.55, gb_obj_bauernhof_01: 0.72, gb_obj_nadelbaum_schnee_01: 0.2,
+  gb_obj_kirche_01: 0.4, gb_obj_bauernhof_01: 0.42, gb_obj_nadelbaum_schnee_01: 0.2,
   gb_obj_gipfel_klein_01: 0.75, gb_obj_gipfel_klein_02: 0.75, gb_obj_gipfel_klein_03: 0.7,
   // Stadt, Winter und Scheune (Michael, 2026-12-02, mit ChatGPT; Breiten gewählt)
   gb_obj_stadt_block_01: 0.44, gb_obj_stadt_buero_01: 0.42, gb_obj_stadt_altstadt_01: 0.22, gb_obj_stadt_altstadt_02: 0.22,
   gb_obj_stadt_hochhaus_01: 0.2, gb_obj_stadt_ecke_01: 0.4, gb_obj_laubbaum_winter_01: 0.26, gb_obj_busch_winter_01: 0.14, gb_obj_scheune_01: 0.28,
-  gb_obj_haus_winter_01: 0.25, gb_obj_haus_winter_02: 0.26, gb_obj_haus_winter_03: 0.27, gb_obj_kirche_winter_01: 0.5, gb_obj_bauernhof_winter_01: 0.72,
+  gb_obj_haus_winter_01: 0.25, gb_obj_haus_winter_02: 0.26, gb_obj_haus_winter_03: 0.27, gb_obj_kirche_winter_01: 0.37, gb_obj_bauernhof_winter_01: 0.42,
   gb_obj_scheune_winter_01: 0.28, gb_obj_nadelbaum_schnee_02: 0.2, gb_obj_fels_winter_01: 0.15, gb_obj_schneemann_01: 0.1, gb_obj_baum_platz_winter_01: 0.2,
   gb_obj_brunnen_winter_01: 0.17, gb_obj_brunnen_winter_02: 0.17, gb_obj_laterne_winter_01: 0.12, gb_obj_stadt_bahnhof_01: 0.85, gb_obj_stadt_parkhaus_01: 0.42,
 }
@@ -662,7 +662,13 @@ export function objekteBauen(b: Brett, imTunnel: (b: Brett, x: number, y: number
     const f = b[j][i], z = (k: number) => zufall(i, j, k)
     const rand = [grund(i, j - 1), grund(i + 1, j), grund(i, j + 1), grund(i - 1, j)].filter((g) => g !== f.grund).length
     // Kirche und Bauernhof, von Hand gesetzt, allein im Feld
-    if (f.objekt && !f.gleis) { if (f.objekt === 'kirche' || f.objekt === 'bauernhof') setze(f.objekt === 'kirche' ? 'gb_obj_kirche_01' : 'gb_obj_bauernhof_01', i + 0.5, j + 0.86, 1, z(1), false); continue }
+    // Kirche und Bauernhof seit 2026-12-03 im Massstab der Dorfhäuser (vorher dreimal so breit; Michael: «Die Grösse der Gebäude wirken im Verhältnis unschön»),
+    // zum Bauernhof eine Scheune daneben (gewählt)
+    if (f.objekt && !f.gleis) {
+      if (f.objekt === 'kirche') setze('gb_obj_kirche_01', i + 0.5, j + 0.82, 1, z(1), false)
+      if (f.objekt === 'bauernhof') { setze('gb_obj_bauernhof_01', i + 0.4, j + 0.66, 1, z(1), false); setze('gb_obj_scheune_01', i + 0.72, j + 0.9, 1, z(2), false) }
+      continue
+    }
     if (f.grund === 'schnee') {
       // im Schnee ein paar verschneite Tannen (gewählt)
       for (let k = 0; k < 3; k++) if (z(k) < 0.4) setze('gb_obj_nadelbaum_schnee_01', i + 0.18 + k * 0.32 + (z(k + 5) - 0.5) * 0.1, j + 0.35 + z(k + 10) * 0.55, 0.85 + z(k + 15) * 0.3, z(k + 20))
