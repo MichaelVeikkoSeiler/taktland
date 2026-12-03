@@ -183,6 +183,8 @@ function malenAnwenden(b: Brett, felder: Array<[number, number]>, w: Werkzeug): 
     if (w.art === 'strasse' && laengs(kk)) continue
     if (w.art === 'grund') {
       if (f.teil || grosseKurve(f.gleis) || f.grund === w.grund) continue
+      // kein Dorf auf einem Fluss (seit 2026-12-03, Michael: «Häuser sollen nicht auf dem Wasser gebaut werden können»)
+      if (w.grund === 'dorf' && f.fluss) continue
       f.grund = w.grund
       if (w.grund === 'wasser' || w.grund === 'berg') delete f.fluss
       // die Strasse bleibt: über Wasser eine Brücke, im Berg ein Tunnel; mit Gleis geht das nicht
@@ -194,7 +196,7 @@ function malenAnwenden(b: Brett, felder: Array<[number, number]>, w: Werkzeug): 
       if (f.hang === h) continue
       f.hang = h; geaendert = true
     } else if (w.art === 'fluss') {
-      if (f.fluss || f.grund === 'wasser' || f.grund === 'berg' || (f.strasse && f.gleis)) continue
+      if (f.fluss || f.grund === 'wasser' || f.grund === 'berg' || f.grund === 'dorf' || f.objekt || (f.strasse && f.gleis)) continue
       f.fluss = true; geaendert = true
     } else if (w.art === 'strasse') {
       if (f.strasse || strasseMoeglich(f)) continue
@@ -2625,6 +2627,8 @@ export function Gleisbau() {
       if (f.fluss) { const { fluss: _, ...ohne } = f; neu(i, j, ohne); knopfTon(false); return }
       if (f.grund === 'wasser' || f.grund === 'berg') { setMeldung('Ein Fluss fliesst über Land, nicht durch einen See oder Berg.'); return }
       if (f.strasse && f.gleis) { setMeldung('Auf einem Bahnübergang hat der Fluss keinen Platz.'); return }
+      // nicht durch Häuser (seit 2026-12-03)
+      if (f.grund === 'dorf' || f.objekt) { setMeldung('Durch Häuser fliesst kein Fluss. Leg ihn daneben.'); return }
       neu(i, j, { ...f, fluss: true }); knopfTon(true)
       return
     }
@@ -2658,6 +2662,8 @@ export function Gleisbau() {
     if (w.art === 'objekt') {
       // Kirche oder Bauernhof allein im Feld; nochmals tippen nimmt es weg
       if (f.gleis) { setMeldung('Auf einem Feld mit Gleis hat das keinen Platz.'); return }
+      // nicht auf Wasser oder einem Fluss (Michael, 2026-12-03: «Häuser sollen nicht auf dem Wasser gebaut werden können»)
+      if (f.objekt !== w.objekt && (f.grund === 'wasser' || f.fluss)) { setMeldung(w.objekt === 'hafenkran' ? 'Der Hafenkran steht am Ufer, auf dem Land neben dem Wasser.' : 'Auf dem Wasser lässt sich nicht bauen.'); return }
       if (f.objekt === w.objekt) { const { objekt: _, ...ohne } = f; neu(i, j, ohne); knopfTon(false); return }
       neu(i, j, { ...f, objekt: w.objekt }); knopfTon(true)
       return
@@ -2768,6 +2774,7 @@ export function Gleisbau() {
         const d = ((f.gleis.dreh + 1) % 4) as Dreh
         setDreh(d); n = { ...f, gleis: { ...f.gleis, dreh: d } }
       } else n = { grund: 'berg', gleis: f.gleis ?? { art: 'gerade', dreh } }
+    } else if (w.art === 'grund' && w.grund === 'dorf' && f.fluss) { setMeldung('Auf dem Fluss lässt sich kein Dorf bauen.'); return
     } else if (w.art === 'grund') { n = { ...f, grund: w.grund === 'wiese' ? grundboden(brett) : w.grund }; if (w.grund === 'wasser' || w.grund === 'berg') delete n.fluss }
     // Entfernen: zuerst das Gleis (die Strasse bleibt), dann die Strasse, dann der Grund
     // Entfernen: zuerst die Ampel, dann das Gleis (samt Brücke; die Strasse bleibt), dann die Strasse, dann der Grund

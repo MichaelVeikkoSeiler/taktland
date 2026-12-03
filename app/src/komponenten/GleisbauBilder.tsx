@@ -702,6 +702,9 @@ export function objekteBauen(b: Brett, imTunnel: (b: Brett, x: number, y: number
       }
       if (z(9) < 0.5) setze(waehle(FELS, z(10)), i + 0.15 + z(11) * 0.7, j + 0.9, 0.9 + z(12) * 0.3, z(13))
       if (rand && z(14) < 0.5) setze(waehle(NADEL, z(15)), i + 0.12 + z(16) * 0.76, j + 0.93, 0.9, z(17))
+    } else if (f.grund === 'dorf' && f.fluss) {
+      // ein Dorf auf einem Fluss aus älteren Brettern: keine Häuser im Wasser (seit 2026-12-03)
+      continue
     } else if (f.grund === 'dorf') {
       const mitKapelle = kapelle.has(`${i},${j}`)
       for (let k = 0; k < 3; k++) {
