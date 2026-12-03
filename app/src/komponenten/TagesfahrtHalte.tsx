@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { antwortTon } from '../audio'
 import {
-  type Aufgaben, HOEHE_BEISPIELE, HOEHE_BIS, HOEHE_NULL_M, HOEHE_SCHRITT, HOEHE_VOLL_M, HOEHE_VON, hoehePunkte, type Laufend, type TfLinie,
+  type Aufgaben, HOEHE_BEISPIELE, HOEHE_NULL_M, HOEHE_SCHRITT, HOEHE_VOLL_M, hoehePunkte, type Laufend, type TfLinie,
   type TfVorrat, tippPunkte, TIPP_PUNKTE, KOMPASS_AB_KM, KOMPASS_JE_PLATZ, kompassPunkte, RICHTUNG_TEXT, type Richtung,
 } from '../tagesfahrt'
 import { type Box, KartenPlatz, lage, Netzkarte, type Stueck, useKarte } from './Netzkarte'
@@ -23,20 +23,21 @@ const BILD_DUNKEL = BILDER['../assets/tagesfahrt-hoehe-dunkel.webp']
 
 /** die Lösung grün wie die richtige Antwort bei der Karte, nicht in Karmin (seit 2026-11-29: Rot hiess sonst «falsch») */
 const LOESUNG_GRUEN = '#2e7d32'
-/** Skala unten gedehnt, oben gestaucht: die meisten Bahnhöfe liegen unter 1'000 m (gewählt, seit 2026-11-29) */
-const SKALA_HOCH = 0.65
+/** seit 2026-12-03 gleichmässig im Ausschnitt (vorher 200 bis 2'200 m, unten gedehnt); je Stufe so hoch ein Beispiel (Michael: «mehr Referenzorte …
+ *  in möglichst regelmäßigen Abständen»; gewählt) */
+const BEISPIEL_STUFE_M = 100
 /** Abstand zweier Beispiele auf der Skala in Prozent der Höhe, sonst fällt das obere weg (gewählt) */
-const BEISPIEL_ABSTAND = 6
+const BEISPIEL_ABSTAND = 4.5
+/** Beschriftung der Skala und des Höhenmessers je so viele Meter (gewählt) */
+const SKALA_SCHRITT_M = 200
 
-/** Anfang des Reglers (gewählt) */
-const REGLER_ANFANG = 1200
-/** der Höhenmesser: 300° Bogen von HOEHE_VON bis HOEHE_BIS (gewählt) */
+/** der Höhenmesser: 300° Bogen über den Ausschnitt (gewählt) */
 const BOGEN = 300
-const winkel = (h: number) => -BOGEN / 2 + ((Math.max(HOEHE_VON, Math.min(HOEHE_BIS, h)) - HOEHE_VON) / (HOEHE_BIS - HOEHE_VON)) * BOGEN
 
-function Hoehenmesser({ wert, echt }: { wert: number; echt: number | null }) {
+function Hoehenmesser({ wert, echt, von, bis }: { wert: number; echt: number | null; von: number; bis: number }) {
+  const winkel = (h: number) => -BOGEN / 2 + ((Math.max(von, Math.min(bis, h)) - von) / (bis - von)) * BOGEN
   const ticks: number[] = []
-  for (let h = HOEHE_VON; h <= HOEHE_BIS; h += 100) ticks.push(h)
+  for (let h = Math.ceil(von / 50) * 50; h <= bis; h += 50) ticks.push(h)
   const punkt = (w: number, r: number): [number, number] => {
     const a = (w - 90) * Math.PI / 180
     return [100 + r * Math.cos(a), 100 + r * Math.sin(a)]
@@ -47,14 +48,14 @@ function Hoehenmesser({ wert, echt }: { wert: number; echt: number | null }) {
       <circle cx="100" cy="100" r="97" className="fill-sbb-granite" />
       <circle cx="100" cy="100" r="90" className="fill-[#1b1b1b]" />
       {ticks.map((h) => {
-        const gross = h % 500 === 0
+        const gross = h % SKALA_SCHRITT_M === 0
         const [x1, y1] = punkt(winkel(h), gross ? 70 : 77)
         const [x2, y2] = punkt(winkel(h), 85)
         return <line key={h} x1={x1} y1={y1} x2={x2} y2={y2} stroke="#fff" strokeWidth={gross ? 2.4 : 1.2} />
       })}
-      {[500, 1000, 1500, 2000].map((h) => {
+      {ticks.filter((h) => h % SKALA_SCHRITT_M === 0).map((h) => {
         const [x, y] = punkt(winkel(h), 56)
-        return <text key={h} x={x} y={y + 4} fontSize="12" textAnchor="middle" fill="#fff" fontWeight="bold">{h.toLocaleString('de-CH')}</text>
+        return <text key={h} x={x} y={y + 4} fontSize="10.5" textAnchor="middle" fill="#fff" fontWeight="bold">{h.toLocaleString('de-CH')}</text>
       })}
       {echt !== null && (() => {
         const [x1, y1] = punkt(winkel(echt), 86)
@@ -75,24 +76,37 @@ export function HoehenHalt({ auf, vorrat, tipp, punkte, loesen, weiter, letzter 
   auf: Aufgaben; vorrat: TfVorrat; tipp: number | null; punkte: number | null
   loesen: (p: number, tipp: number) => void; weiter: () => void; letzter: boolean
 }) {
-  const [wert, setWert] = useState(tipp ?? REGLER_ANFANG)
+  const von = auf.hoeheVon, bis = auf.hoeheBis
+  // am Anfang die Mitte des Ausschnitts; er ist zufällig verschoben, die Mitte verrät nichts
+  const [wert, setWert] = useState(tipp ?? Math.round((von + bis) / 2 / 100) * 100)
   const geprueft = punkte !== null && tipp !== null
   const echt = auf.a.hoehe
   // die Beispiele mit ihrer Höhe aus den Daten; ist A eines davon, fällt sein Fähnchen weg
-  // Lage auf der Skala in Prozent der Höhe des Bilds, oben und unten 6 % Rand (gewählt), unten gedehnt (SKALA_HOCH)
-  const yPct = (h: number) => 6 + (1 - Math.max(0, Math.min(1, (h - HOEHE_VON) / (HOEHE_BIS - HOEHE_VON))) ** SKALA_HOCH) * 88
+  // Lage auf der Skala in Prozent der Höhe des Bilds, oben und unten 6 % Rand (gewählt), gleichmässig im Ausschnitt
+  const yPct = (h: number) => 6 + (1 - Math.max(0, Math.min(1, (h - von) / (bis - von)))) * 88
   const hoeheBei = (pct: number) => {
-    const t = Math.max(0, Math.min(1, 1 - (pct - 6) / 88)) ** (1 / SKALA_HOCH)
-    return Math.round((HOEHE_VON + t * (HOEHE_BIS - HOEHE_VON)) / HOEHE_SCHRITT) * HOEHE_SCHRITT
+    const t = Math.max(0, Math.min(1, 1 - (pct - 6) / 88))
+    return Math.round((von + t * (bis - von)) / HOEHE_SCHRITT) * HOEHE_SCHRITT
   }
-  // je Höhenbereich nur eines: liegt eines auf der Skala näher als BEISPIEL_ABSTAND an einem vorderen der Liste, fällt es weg
+  // je Stufe von BEISPIEL_STUFE_M ein Bahnhof, nie der gesuchte: zuerst die bekannten aus HOEHE_BEISPIELE, dann nach Rang bei den Ein- und
+  // Aussteigenden, dann nach Stufe; liegt einer auf der Skala näher als BEISPIEL_ABSTAND an einem schon gewählten, fällt er weg
   const beispiele = useMemo(() => {
-    const alle = HOEHE_BEISPIELE.flatMap((name) => {
-      const b = vorrat.bahnhoefe.find((x) => x.name === name)
-      return b && b.id !== auf.a.id && b.hoehe >= HOEHE_VON && b.hoehe <= HOEHE_BIS ? [b] : []
-    })
-    const da: typeof alle = []
-    for (const b of alle) if (da.every((x) => Math.abs(yPct(x.hoehe) - yPct(b.hoehe)) >= BEISPIEL_ABSTAND)) da.push(b)
+    const vorne = (b: TfVorrat['bahnhoefe'][number]) => {
+      const k = HOEHE_BEISPIELE.indexOf(b.name)
+      return [k >= 0 ? k : 999, b.r ?? 999, b.s ?? 9, b.id]
+    }
+    const vor = (x: TfVorrat['bahnhoefe'][number], y: TfVorrat['bahnhoefe'][number]) => {
+      const a = vorne(x), c = vorne(y)
+      for (let i = 0; i < a.length; i++) if (a[i] !== c[i]) return a[i] - c[i]
+      return 0
+    }
+    const kandidaten = vorrat.bahnhoefe.filter((b) => b.id !== auf.a.id && b.name !== auf.a.name && b.hoehe >= von && b.hoehe <= bis)
+    const da: typeof kandidaten = []
+    for (let h = von; h < bis; h += BEISPIEL_STUFE_M) {
+      const stufe = kandidaten.filter((b) => b.hoehe >= h && b.hoehe < h + BEISPIEL_STUFE_M).sort(vor)
+      const b = stufe.find((x) => da.every((y) => Math.abs(yPct(y.hoehe) - yPct(x.hoehe)) >= BEISPIEL_ABSTAND))
+      if (b) da.push(b)
+    }
     return da
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [vorrat, auf])
@@ -107,7 +121,8 @@ export function HoehenHalt({ auf, vorrat, tipp, punkte, loesen, weiter, letzter 
       return { ...f, y, yEcht: yPct(f.h) }
     })
   }, [beispiele, geprueft, auf, echt])
-  const skala = [200, 500, 1000, 1500, 2000, 2200]
+  const skala: number[] = []
+  for (let h = Math.ceil(von / SKALA_SCHRITT_M) * SKALA_SCHRITT_M; h <= bis; h += SKALA_SCHRITT_M) skala.push(h)
   // Ziehen an der Skala statt eines waagrechten Reglers (seit 2026-11-29): die Höhe folgt dem Finger
   const skalaRef = useRef<HTMLDivElement | null>(null)
   const ziehtRef = useRef(false)
@@ -121,7 +136,7 @@ export function HoehenHalt({ auf, vorrat, tipp, punkte, loesen, weiter, letzter 
     const d = { ArrowUp: HOEHE_SCHRITT, ArrowRight: HOEHE_SCHRITT, ArrowDown: -HOEHE_SCHRITT, ArrowLeft: -HOEHE_SCHRITT, PageUp: 100, PageDown: -100 }[e.key]
     if (d === undefined) return
     e.preventDefault()
-    setWert((w) => Math.max(HOEHE_VON, Math.min(HOEHE_BIS, w + d)))
+    setWert((w) => Math.max(von, Math.min(bis, w + d)))
   }
   const pruefen = () => {
     const p = hoehePunkte(wert, echt)
@@ -136,7 +151,7 @@ export function HoehenHalt({ auf, vorrat, tipp, punkte, loesen, weiter, letzter 
       {/* ziehen im ganzen Bild, nicht nur an der Skala: der Daumen verdeckte sonst die Zahlen (seit 2026-11-29, Michael: «kann man fast nicht
           erkennen wo man ihn hinschiebt da man mit dem Daumen die Zahlen verdeckt und er ist auch zu fest rechts am Handyrand») */}
       <div ref={skalaRef} role="slider" tabIndex={geprueft ? -1 : 0} aria-label={`Höhe von ${auf.a.name} in Metern über Meer`}
-           aria-valuemin={HOEHE_VON} aria-valuemax={HOEHE_BIS} aria-valuenow={geprueft ? tipp : wert} aria-valuetext={`${m(geprueft ? tipp : wert)} über Meer`}
+           aria-valuemin={von} aria-valuemax={bis} aria-valuenow={geprueft ? tipp : wert} aria-valuetext={`${m(geprueft ? tipp : wert)} über Meer`}
            aria-disabled={geprueft || undefined} onKeyDown={taste}
            onPointerDown={(e) => { if (geprueft) return; ziehtRef.current = true; e.currentTarget.setPointerCapture(e.pointerId); setzenBei(e.clientY) }}
            onPointerMove={(e) => { if (ziehtRef.current) setzenBei(e.clientY) }}
@@ -151,7 +166,7 @@ export function HoehenHalt({ auf, vorrat, tipp, punkte, loesen, weiter, letzter 
             <img src={BILD_HELL} alt="" className="absolute inset-0 size-full object-cover" />
           </picture>
         )}
-        <div className="pointer-events-none absolute left-[3%] top-1/2 w-[46%] -translate-y-1/2"><Hoehenmesser wert={geprueft ? tipp : wert} echt={geprueft ? echt : null} /></div>
+        <div className="pointer-events-none absolute left-[3%] top-1/2 w-[46%] -translate-y-1/2"><Hoehenmesser wert={geprueft ? tipp : wert} echt={geprueft ? echt : null} von={von} bis={bis} /></div>
         {/* der Tipp als rote Linie quer durchs Bild, mit der Zahl links: sichtbar, wo der Daumen auch liegt */}
         <div className="pointer-events-none absolute inset-x-0 z-10 flex -translate-y-1/2 items-center" aria-hidden="true"
              style={{ top: `${yPct(geprueft ? tipp : wert)}%`, transition: wenigBewegung() || ziehtRef.current ? undefined : 'top 250ms ease-out' }}>
@@ -164,9 +179,10 @@ export function HoehenHalt({ auf, vorrat, tipp, punkte, loesen, weiter, letzter 
           {skala.map((h) => (
             /* Zahl und Strich weg, wo ein Fähnchen auf ihrer Höhe steht, sonst überdeckte es sie (gewählt: 3,5 % der Höhe);
                bis 2026-11-29 blieb der Strich allein stehen (Michael: «horizontalen kurzen Strich in der senkrechten Linie») */
-            <div key={h} className={`absolute right-4 flex -translate-y-1/2 items-center ${faehnchen.some((f) => Math.abs(f.y - yPct(h)) < 3.5) ? 'invisible' : ''}`} style={{ top: `${yPct(h)}%` }}>
-              <span className="mr-1 text-[10px] font-medium text-sbb-charcoal dark:text-white">{h.toLocaleString('de-CH')}</span>
-              <span className="h-0.5 w-2 bg-sbb-charcoal/70 dark:bg-white/70" />
+            /* seit 2026-12-03 rechts der Linie, damit die vielen Fähnchen sie nicht verdecken */
+            <div key={h} className="absolute -right-[1.85rem] flex w-[2.6rem] -translate-y-1/2 items-center" style={{ top: `${yPct(h)}%` }}>
+              <span className="h-0.5 w-2 flex-none bg-sbb-charcoal/70 dark:bg-white/70" />
+              <span className="ml-0.5 text-[10px] font-medium text-sbb-charcoal [text-shadow:0_0_3px_#fff] dark:text-white dark:[text-shadow:0_0_3px_#000]">{h.toLocaleString('de-CH')}</span>
             </div>
           ))}
           <svg className="pointer-events-none absolute inset-0 size-full" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
@@ -190,7 +206,7 @@ export function HoehenHalt({ auf, vorrat, tipp, punkte, loesen, weiter, letzter 
         {!geprueft && <button type="button" onClick={pruefen} className={`mt-4 ${ROT}`}>Prüfen</button>}
         {!geprueft && (
           <p className={`mt-2 ${LEISE}`}>
-            Volle Punkte bis {HOEHE_VOLL_M} m daneben, dann weniger, keine mehr ab {HOEHE_NULL_M} m. Die Fähnchen zeigen Beispiele mit ihrer Höhe laut Daten. Die Skala ist unten gedehnt.
+            Volle Punkte bis {HOEHE_VOLL_M} m daneben, dann weniger, keine mehr ab {HOEHE_NULL_M} m. Die Fähnchen zeigen Bahnhöfe mit ihrer Höhe laut Daten. Die Skala zeigt {m(bis - von)}, die Lösung liegt irgendwo darin.
           </p>
         )}
       </div>

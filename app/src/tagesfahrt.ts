@@ -118,6 +118,9 @@ const nimm = <T>(liste: T[], z: () => number): T => liste[Math.floor(z() * liste
 export const WORT = /^\p{L}{4,10}$/u
 /** Halt 2: der Regler, in m ü. M. (gewählt; Bahnhöfe ausserhalb kommen nicht dran) */
 export const HOEHE_VON = 200, HOEHE_BIS = 2200, HOEHE_SCHRITT = 10
+/** Halt 2: die Skala zeigt nur einen Ausschnitt so hoch, je Tag zufällig verschoben, die Lösung mindestens HOEHE_RAND_M vom Rand, unten nie unter
+ *  HOEHE_VON (seit 2026-12-03, Michael: «nicht die ganze Skala … sondern nur den Lösungsbereich», «Ja, so umsetzen mit 1'200 m»; mittig verriete sie die Antwort, Regel 9) */
+export const HOEHE_FENSTER_M = 1200, HOEHE_RAND_M = 200
 /** Halt 2: die Beispiele auf der Skala, Namen wie in den Daten, nach Vorrang: zu nahe am vorderen fällt das hintere weg (gewählt,
  *  Michael: «Basel Zürich Bern Sion Zermatt etc», seit 2026-11-29 mehr: «Rechts mehr bekannte Orte verteilt über die Höhen») */
 export const HOEHE_BEISPIELE = ['Zürich HB', 'Bern', 'Basel SBB', 'Lugano', 'Chur', 'St. Moritz', 'Zermatt', 'Davos Platz', 'Andermatt', 'Engelberg',
@@ -168,6 +171,9 @@ export interface Aufgaben {
   linie: TfLinie
   /** die vier Linien zur Wahl, gemischt */
   wahlL: TfLinie[]
+  /** Halt 2: der Ausschnitt der Skala in m ü. M. */
+  hoeheVon: number
+  hoeheBis: number
   /** Halt 5: die Richtung, die Bahnhöfe in der gezeigten Reihenfolge (gemischt) und in der richtigen (zuerst der am weitesten in r) */
   kompass: { r: Richtung; wahl: TfBahnhof[]; loesung: TfBahnhof[] }
 }
@@ -247,7 +253,11 @@ export function aufgabenZiehen(v: TfVorrat, tag: string, lage: (uic: number) => 
   const loesung = [...gewaehlt].sort((x, y) => inRichtung(r, lage(y.id)!) - inRichtung(r, lage(x.id)!))
   let kWahl = mischen(gewaehlt, z)
   for (let i = 0; i < 20 && kWahl.every((x, k) => x.id === loesung[k].id); i++) kWahl = mischen(gewaehlt, z)
-  return { tag, a, wagen, b, wahlB, linie, wahlL, kompass: { r, wahl: kWahl, loesung } }
+  // Halt 2: der Ausschnitt der Skala, zuletzt gezogen, damit die anderen Halte des Tages gleich bleiben
+  const vonMin = Math.max(HOEHE_VON, a.hoehe - HOEHE_FENSTER_M + HOEHE_RAND_M)
+  const vonMax = Math.max(vonMin, a.hoehe - HOEHE_RAND_M)
+  const hoeheVon = Math.round((vonMin + z() * (vonMax - vonMin)) / HOEHE_SCHRITT) * HOEHE_SCHRITT
+  return { tag, a, wagen, b, wahlB, linie, wahlL, kompass: { r, wahl: kWahl, loesung }, hoeheVon, hoeheBis: hoeheVon + HOEHE_FENSTER_M }
 }
 
 /* ---------- Wertung ---------- */
