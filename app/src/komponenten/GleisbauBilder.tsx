@@ -543,7 +543,8 @@ const STADT_STUFEN = [
   ['gb_obj_stadt_block_01', 'gb_obj_stadt_buero_01'],
   ['gb_obj_stadt_buero_01', 'gb_obj_stadt_hochhaus_01'],
 ]
-const STADT_GROESSER = 0.12, STADT_HOECHSTENS = 1.4
+/** Breite des einen Gebäudes je Feld nach der Stufe, in Feldern, und des Hochhauses in der Mitte (gewählt) */
+const STADT_BREITE = [0.56, 0.66, 0.74, 0.8], HOCHHAUS_BREIT = 0.36, HOCHHAUS_ANTEIL = 0.3, STADT_HOEHE = 0.85
 /**
  * im Winter die Winterfassung jedes Objekts (Michael, 2026-12-02: «Sommer oder Winter oder Urban», die Bilder mit ChatGPT): Häuser, Kirche, Bauernhof,
  * Scheune, Bäume, Büsche und Felsen mit Schnee; die Zuordnung gewählt, die Kapelle bleibt ohne Schnee
@@ -759,17 +760,21 @@ export function objekteBauen(b: Brett, imTunnel: (b: Brett, x: number, y: number
       if (bf && !bahnhofGebaut.has(`${bf[0]},${bf[1]}`)) { bahnhofGebaut.add(`${bf[0]},${bf[1]}`); setze('gb_obj_stadt_bahnhof_01', i + 0.5, j + 0.88, 1, z(1)); continue }
       const t = Math.min(stadtTiefe.get(`${i},${j}`) ?? 1, STADT_STUFEN.length), stufe = STADT_STUFEN[t - 1]
       // die Art des Quartiers: je 3 × 3 Felder eine, in drei von vier Fällen gilt sie, sonst ein Gebäude der Stufe nach Zufall
-      const quartier = zufall(Math.floor(i / 3), Math.floor(j / 3), 77), gross = Math.min(STADT_HOECHSTENS, 1 + (t - 1) * STADT_GROESSER)
-      for (let k = 0; k < 2; k++) {
-        let name = z(k + 60) < 0.75 ? waehle(stufe, quartier) : waehle(stufe, z(k + 11))
-        // höchstens ein Hochhaus je Feld, vorne steht dann ein Bürohaus; Hochhäuser wachsen nur wenig, sonst stehen sie über mehrere Reihen als Wand (gewählt)
-        if (k === 1 && name.includes('hochhaus')) name = 'gb_obj_stadt_buero_01'
-        const hoch = name.includes('hochhaus'), g = hoch ? Math.min(gross, 1.1) : gross
-        const x = i + 0.3 + k * 0.4 + (z(k) - 0.5) * 0.06, y = j + 0.5 + k * 0.42
-        setze(name, x, y, (0.95 + z(k + 20) * 0.1) * g, z(k + 40))
-        // schmale Altstadthäuser zu zweit, gleicher Art (eine Reihe)
-        if (name.includes('altstadt')) setze(name, x + (k ? -0.24 : 0.24) * g, y - 0.02, 0.95 * g, z(k + 55))
-      }
+      const quartier = zufall(Math.floor(i / 3), Math.floor(j / 3), 77)
+      /*
+       * seit 2026-12-03 ein Gebäude je Feld, gegen die Mitte grösser, Hochhäuser ragen über das Feld darüber (Michael: «Die Hochhäuser sollen gegen die Mitte noch
+       * etwas größer sein. Dort soll dann nur noch ein Gebäude auf einer Kachel sein … Pro Kachel allgemein nur ein Gebäude. Hochhäuser dürfen überragend sein über
+       * das darüber angeordnete Kachelfeld»): so breit wie STADT_BREITE der Stufe, Hochhäuser schmal und je Stufe höher (gewählt)
+       */
+      let name = z(60) < 0.75 ? waehle(stufe, quartier) : waehle(stufe, z(11))
+      // Hochhäuser nur einzeln zwischen den Bürohäusern, sonst stehen sie über mehrere Reihen als Wand (Anteil gewählt)
+      if (name.includes('hochhaus') && z(61) > HOCHHAUS_ANTEIL) name = 'gb_obj_stadt_buero_01'
+      const hoch = name.includes('hochhaus')
+      const roh = stadtTiefe.get(`${i},${j}`) ?? 1, hochMass = Math.min(1.6, 1 + Math.max(0, roh - STADT_STUFEN.length) * 0.15)
+      const s = hoch ? (HOCHHAUS_BREIT * hochMass) / (BREITE[name] ?? 0.2) : (STADT_BREITE[t - 1] / (BREITE[name] ?? 0.3)) * (0.94 + z(20) * 0.1)
+      // ausser Hochhäusern höchstens so hoch wie ein Feld (schmale Altstadthäuser wurden sonst zu Türmen)
+      const sH = hoch ? s : Math.min(s, STADT_HOEHE / Math.max(1e-6, hoehe(name, BREITE[name] ?? 0.3)))
+      setze(name, i + 0.5 + (z(0) - 0.5) * 0.06, j + 0.9, sH, z(40), !hoch)
     } else if (f.grund === 'winter') {
       // Winter wie die Wiese, mit verschneiten Büschen und kahlen Bäumen (Michael, 2026-12-02: «Als Boden je Feld»)
       if (z(18) > wieseDicht) continue
@@ -907,10 +912,11 @@ export function StrassenBild({ brett }: { brett: Brett }) {
       {dd && <path d={dd} stroke={STRASSE_GELAENDER} strokeWidth={STRASSE_B + 2 * GEHSTEIG + 0.08} fill="none" />}
       {dd && <path d={dd} stroke={STRASSE_DECK} strokeWidth={STRASSE_B + 2 * GEHSTEIG + 0.04} fill="none" />}
       {tunnel.length > 0 && <path d={tunnel.join(' ')} stroke={TUNNEL_DUNKEL} strokeWidth={STRASSE_B * 0.55} strokeDasharray="0.08 0.06" fill="none" opacity={0.35} />}
-      {d && <path d={d} stroke={RANDSTEIN} strokeWidth={STRASSE_B + 2 * GEHSTEIG + 0.02} strokeLinecap="round" fill="none" />}
-      {d && <path d={d} stroke={GEHSTEIG_FARBE} strokeWidth={STRASSE_B + 2 * GEHSTEIG} strokeLinecap="round" fill="none" />}
-      {d && <path d={d} stroke={RANDSTEIN} strokeWidth={STRASSE_B + 0.02} strokeLinecap="round" fill="none" />}
-      {d && <path d={d} stroke={BELAG} strokeWidth={STRASSE_B} strokeLinecap="round" fill="none" />}
+      {/* seit 2026-12-03 ohne runde Enden: am Rand des Bretts endet die Strasse mit einer Kante (Michael) */}
+      {d && <path d={d} stroke={RANDSTEIN} strokeWidth={STRASSE_B + 2 * GEHSTEIG + 0.02} strokeLinecap="butt" fill="none" />}
+      {d && <path d={d} stroke={GEHSTEIG_FARBE} strokeWidth={STRASSE_B + 2 * GEHSTEIG} strokeLinecap="butt" fill="none" />}
+      {d && <path d={d} stroke={RANDSTEIN} strokeWidth={STRASSE_B + 0.02} strokeLinecap="butt" fill="none" />}
+      {d && <path d={d} stroke={BELAG} strokeWidth={STRASSE_B} strokeLinecap="butt" fill="none" />}
       {extra}
       {striche.map((t, n) => <Mittellinie key={n} {...t} />)}
     </g>

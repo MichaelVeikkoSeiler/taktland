@@ -28,7 +28,15 @@ export function strassenNetz(b: Brett) {
     if (l.length) k.set(`${i},${j}`, l)
   }
   const verbunden = (i: number, j: number, r: number) => !!k.get(`${i + DX[r]},${j + DY[r]}`)?.includes((r + 2) % 4)
-  return { k, verbunden }
+  /*
+   * am Rand des Bretts geht die Strasse hinaus (Michael, 2026-12-03: «das Ende am Spielrand des Brettes soll keinen Bogen geben, sondern die Straße soll einfach
+   * eine Kante haben. Autos und Busse, die dorthin fahren, verschwinden und neue tauchen auf»): die Kanten, die aus dem Brett führen
+   */
+  const sp = spalten(b), ze = zeilen(b)
+  const aussen = (i: number, j: number, r: number) => { const u = i + DX[r], v = j + DY[r]; return u < 0 || v < 0 || u >= sp || v >= ze }
+  const raender: Array<[number, number, number]> = []
+  for (const [key, l] of k) { const [i, j] = key.split(',').map(Number); for (const r of l) if (aussen(i, j, r) && b[j][i].grund !== 'berg') raender.push([i, j, r]) }
+  return { k, verbunden, aussen, raender }
 }
 type Netz = ReturnType<typeof strassenNetz>
 
@@ -159,7 +167,7 @@ export class Bus {
   private einfahren(netz: Netz, i: number, j: number, ein: number) {
     this.i = i; this.j = j; this.gehalten = false
     const k = netz.k.get(`${i},${j}`) ?? []
-    const weiter = k.filter((r) => r !== ein && netz.verbunden(i, j, r))
+    const weiter = k.filter((r) => r !== ein && (netz.verbunden(i, j, r) || netz.aussen(i, j, r)))
     if (!weiter.length) { this.weg = wendeweg(i, j, ein); return }
     // geradeaus etwas häufiger als abbiegen (gewählt)
     const gerade = weiter.find((r) => r === (ein + 2) % 4)
@@ -225,6 +233,12 @@ export class Bus {
     // ins nächste Feld
     if (this.s >= this.weg.laenge) {
       const rest = this.s - this.weg.laenge, aus = this.weg.aus
+      // aus dem Brett hinaus: der Bus verschwindet und kommt an einem Rand nach Zufall wieder herein
+      if (netz.aussen(this.i, this.j, aus) && netz.raender.length) {
+        const [ri, rj, rr] = netz.raender[Math.floor(Math.random() * netz.raender.length)]
+        this.einfahren(netz, ri, rj, rr); this.s = 0; this.tempo = BUS_TEMPO * 0.6
+        return null
+      }
       if (!netz.verbunden(this.i, this.j, aus)) { this.weg = wendeweg(this.i, this.j, aus); this.s = 0; return null }
       this.einfahren(netz, this.i + DX[aus], this.j + DY[aus], (aus + 2) % 4)
       this.s = Math.min(rest, this.weg.laenge)
