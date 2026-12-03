@@ -277,7 +277,8 @@ export const WORT_HILFE_ABZUG = 0.25
 export const wortPunkte = (hilfen: number, aufgegeben: boolean) => aufgegeben ? 0 : Math.round(HOECHST * (1 - WORT_HILFE_ABZUG * hilfen))
 
 /** Halt 2 «locker» (Michael): volle Punkte bis HOEHE_VOLL_M daneben, dann gleichmässig weniger, keine ab HOEHE_NULL_M */
-export const HOEHE_VOLL_M = 100, HOEHE_NULL_M = 600
+/** seit 2026-12-03 strenger (Michael: «Die Bewertung beim 2. Halt darf leicht strenger sein»; vorher 100 und 600, gewählt) */
+export const HOEHE_VOLL_M = 50, HOEHE_NULL_M = 450
 export function hoehePunkte(tipp: number, echt: number): number {
   const d = Math.abs(tipp - echt)
   if (d <= HOEHE_VOLL_M) return HOECHST
