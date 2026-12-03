@@ -75,7 +75,7 @@ const GLEISE: Array<{ w: Werkzeug; text: string }> = [
   { w: { art: 'gleis', gleis: 'ueberfuehrung' }, text: 'Überführung' },
   // seit 2026-12-03 Gleis unter Gleis (trog; Michael: «Bei der Unterführung muss die unten liegende Strecke auch eine Eisenbahn sein und keine Straße»); das Gleis
   // unter einer Strasse (gleisUnter, 2026-12-02) gibt es weiter als «Brücke» unter Strasse
-  { w: { art: 'gleis', gleis: 'trog' }, text: 'Unterführung' },
+  // seit 2026-12-03 ohne eigenes Werkzeug (Michael: «Wir haben ja die Überführung, diese kann ich ja drehen, so habe ich alles, was ich brauche»); alte Bretter zeigen sie weiter
   // Doppelspur (Michael, 2026-11-27): zwei Spuren in einem Feld, Wechsel zwischen ihnen und von einem Gleis auf zwei
   { w: { art: 'gleis', gleis: 'doppel' }, text: 'Doppelspur' },
   { w: { art: 'gleis', gleis: 'doppelbogen' }, text: 'Doppelspur-Kurve' },
