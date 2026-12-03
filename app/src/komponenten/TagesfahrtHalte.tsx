@@ -10,7 +10,6 @@ import {
 } from '../tagesfahrt'
 import { type Box, KartenPlatz, lage, Netzkarte, type Stueck, useKarte } from './Netzkarte'
 import { LuftbildZoom } from './TagesfahrtLuftbild'
-import { nichtGezaehlt } from '../zaehlen'
 import { Adler, HaltErgebnis, LEISE, ROT, WEISS, wenigBewegung } from './Tagesfahrt'
 
 // Höhen auf den Meter (die Daten haben Zentimeter), mit Apostroph
@@ -241,8 +240,8 @@ export function ZoomHalt({ auf, lageVon, zustand, punkte, falschTippen, loesen, 
   falschTippen: (uic: number) => void; loesen: (p: number) => void; weiter: () => void; letzter: boolean
 }) {
   const { daten, linien, fehler } = useKarte()
-  // das Luftbild vorerst nur auf den eigenen Geräten (2026-12-03)
-  const luft = nichtGezaehlt()
+  // das Luftbild seit 2026-12-03 für alle (Michael: «Luftbild bei der Karte für alle freigeben»)
+  const luft = true
   const [lat, lon] = lageVon(auf.b.id) ?? [46.8, 8.2]
   const [x, y] = lage(lat, lon)
   const fertig = punkte !== null
