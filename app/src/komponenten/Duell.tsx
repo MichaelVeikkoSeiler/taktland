@@ -338,10 +338,11 @@ export function Duell(_: { index: BahnhofIndex | null }) {
       </div>
 
       {/* die Regel in einem Satz (Michael, 2026-12-03: «Lassen wir es endlos aber die Methodik evtl klarer erklären. Aha ok ich muss mehr nacheinander
-          richtig haben. Sollen User denken») */}
+          richtig haben. Sollen User denken»; der Satz zum Taktfahrplan: «Vermerken dass die Bahn auch Endlos ist. Irgendeinen Kontext zur Bahn finden») */}
       <p className="mt-3 text-[15px] leading-snug">
         Wie viele schaffst du <b>hintereinander</b>? Jede richtige Antwort verlängert deine Serie, eine falsche beginnt sie von vorn.
-        Je länger die Serie, desto knapper liegen die Zahlen.
+        Je länger die Serie, desto knapper liegen die Zahlen. Ein Ende gibt es nicht, wie beim Taktfahrplan: Ist eine Serie vorbei, fährt gleich die
+        nächste ab.
       </p>
 
       {/* Die Auswahl steht ausserhalb des Frageteils: Beim Wechsel wird die

@@ -2025,3 +2025,4 @@ lassen»): Auftaktbilder, Bildmarke von 3D-Land und Führerstand mit ChatGPT; so
 - 2026-12-03: «Über Taktland»: «Fehler zu suchen» statt «Fehler zu finden» (Michael: «Aber "Fehler zu suchen" bitte»).
 - 2026-12-03: Reisedauer: jede neue Runde rollt zu «Runde … von 5» (Michael: «Bei jeder neuen Runde im Reisedauer auf diese Höhe springen ok?»); hier nicht im Browser geprüft, der Fahrplan fehlt in dieser Sitzung.
 - 2026-12-03: Duell bleibt endlos, die Regel klarer: oben «Wie viele schaffst du hintereinander? …», nach dem Tipp «Richtig · Serie N» (mit «neuer Bestwert!») oder «Nicht ganz · deine Serie endet bei N» (Michael: «Lassen wir es endlos aber die Methodik evtl klarer erklären. Aha ok ich muss mehr nacheinander richtig haben. Sollen User denken»).
+- 2026-12-03: Duell: «Ein Ende gibt es nicht, wie beim Taktfahrplan: Ist eine Serie vorbei, fährt gleich die nächste ab.» (Michael: «Vermerken dass die Bahn auch Endlos ist. Irgendeinen Kontext zur Bahn finden»).
