@@ -543,7 +543,7 @@ export function Anleitung({ index }: { index: BahnhofIndex | null }) {
             aufbereitet. Und so entstanden Layer für Layer, die wir dann zusammengesetzt haben.</p>
           {/* seit 2026-12-03 ohne die Beispiele vom Anfang (Michael: «Meine Rolle ist es, neue Ideen zu finden, die Möglichkeiten zu prüfen, Fehler zu...»,
               «Löschen: Und am Anfang... bis ... nächste Runde. Dann Eines wurde mir ziemlich schnell bewusst, Unschönheiten wird es») */}
-          <p>Meine Rolle ist es, neue Ideen zu finden, die Möglichkeiten zu prüfen, Fehler zu finden und der KI zurückzuspielen, was nicht stimmt
+          <p>Meine Rolle ist es, neue Ideen zu finden, die Möglichkeiten zu prüfen, Fehler zu suchen und der KI zurückzuspielen, was nicht stimmt
             oder mir optisch nicht gefällt: im Zug, auf dem Handy und mit der VR-Brille. Eines wurde mir ziemlich schnell bewusst: Unschönheiten
             wird es immer geben, und das ist auch in Ordnung so.</p>
           <p>Eine Regel war mir von Anfang an wichtig: Die Angaben werden nicht erfunden. Jede Zahl zu einem Bahnhof, einer Linie oder einem
