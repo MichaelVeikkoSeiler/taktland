@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { antwortTon } from '../audio'
 import {
   type Aufgaben, HOEHE_BEISPIELE, HOEHE_NULL_M, HOEHE_SCHRITT, HOEHE_VOLL_M, hoehePunkte, type Laufend, type TfLinie,
-  type TfVorrat, tippPunkte, TIPP_PUNKTE, KOMPASS_AB_KM, KOMPASS_JE_PLATZ, kompassPunkte, RICHTUNG_TEXT, type Richtung,
+  type TfVorrat, tippPunkte, TIPP_PUNKTE, KOMPASS_AB_KM, KOMPASS_JE_PLATZ, kompassPunkte, inRichtung, RICHTUNG_TEXT, type Richtung,
 } from '../tagesfahrt'
 import { type Box, KartenPlatz, lage, Netzkarte, type Stueck, useKarte } from './Netzkarte'
 import { Adler, HaltErgebnis, LEISE, ROT, WEISS, wenigBewegung } from './Tagesfahrt'
@@ -126,6 +126,16 @@ export function HoehenHalt({ auf, vorrat, tipp, punkte, loesen, weiter, letzter 
   // Ziehen an der Skala statt eines waagrechten Reglers (seit 2026-11-29): die Höhe folgt dem Finger
   const skalaRef = useRef<HTMLDivElement | null>(null)
   const ziehtRef = useRef(false)
+  // die Seite darf beim Ziehen nicht mitrollen (Michael, 2026-12-03: «verschiebt es meistens das ganze Bild im Hintergrund, wenn ich am roten Regler
+  // die Höhe verstellen will»): touch-action allein genügt nicht jedem Browser (Safari), darum touchmove ohne passive abfangen
+  useEffect(() => {
+    const el = skalaRef.current
+    if (!el || geprueft) return
+    const halten = (e: TouchEvent) => { if (e.cancelable) e.preventDefault() }
+    el.addEventListener('touchstart', halten, { passive: false })
+    el.addEventListener('touchmove', halten, { passive: false })
+    return () => { el.removeEventListener('touchstart', halten); el.removeEventListener('touchmove', halten) }
+  }, [geprueft])
   const setzenBei = (clientY: number) => {
     const r = skalaRef.current?.getBoundingClientRect()
     if (!r || geprueft) return
@@ -163,7 +173,7 @@ export function HoehenHalt({ auf, vorrat, tipp, punkte, loesen, weiter, letzter 
         {BILD_HELL && (
           <picture>
             {BILD_DUNKEL && <source srcSet={BILD_DUNKEL} media="(prefers-color-scheme: dark)" />}
-            <img src={BILD_HELL} alt="" className="absolute inset-0 size-full object-cover" />
+            <img src={BILD_HELL} alt="" draggable={false} className="pointer-events-none absolute inset-0 size-full select-none object-cover [-webkit-touch-callout:none] [-webkit-user-drag:none]" />
           </picture>
         )}
         <div className="pointer-events-none absolute left-[3%] top-1/2 w-[46%] -translate-y-1/2"><Hoehenmesser wert={geprueft ? tipp : wert} echt={geprueft ? echt : null} von={von} bis={bis} /></div>
@@ -581,6 +591,13 @@ export function KompassHalt({ auf, lageVon, zustand, punkte, setReihe, loesen, w
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [auf])
   const quer = r === 'nord' || r === 'sued'
+  // in der Auflösung je Bahnhof, wie weit er vom vorigen in der Richtung liegt (Michael, 2026-12-03: «Spannend hingegen wären die Diferenzen in
+  // Kilometern angegeben»; gerechnet aus der Lage im Index der App wie die Regel der 10 km, auf den km gerundet)
+  const richtungWort = { nord: 'südlicher', sued: 'nördlicher', ost: 'westlicher', west: 'östlicher' }[r]
+  const abstand = (i: number) => {
+    const a = lageVon(loesung[i - 1].id), b = lageVon(loesung[i].id)
+    return a && b ? Math.round(inRichtung(r, a) - inRichtung(r, b)) : null
+  }
   return (
     <div className="mt-2">
       <h2 className="text-xl font-bold">Halt 5: Kompass</h2>
@@ -604,6 +621,9 @@ export function KompassHalt({ auf, lageVon, zustand, punkte, setReihe, loesen, w
                 <span className="flex-1 font-medium">{b.name}</span>
                 {fertig && !ok && <span className="text-sm">dein Platz: {reihe.indexOf(b.id) + 1 || '–'}</span>}
               </button>
+              {fertig && i < loesung.length - 1 && abstand(i + 1) !== null && (
+                <p className="py-1 pl-4 text-sm text-sbb-metal dark:text-sbb-storm">↓ {abstand(i + 1)!.toLocaleString('de-CH')} km {richtungWort}</p>
+              )}
             </li>
           )
         })}
@@ -620,7 +640,7 @@ export function KompassHalt({ auf, lageVon, zustand, punkte, setReihe, loesen, w
           {fehler ? <p className={`mt-3 ${LEISE}`}>Die Karte konnte nicht geladen werden.</p>
             : !daten || !linien ? <KartenPlatz />
             : (
-              <Netzkarte daten={daten} linien={linien} start={start} ohneOrte titel="Die vier Bahnhöfe auf der Karte"
+              <Netzkarte daten={daten} linien={linien} start={start} ohneOrte ohneNamen titel="Die vier Bahnhöfe auf der Karte"
                 zeichnen={(px, box, h) => (
                   <>
                     {orte.map((o) => quer
