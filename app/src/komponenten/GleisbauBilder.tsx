@@ -536,7 +536,14 @@ const FELS = ['gb_obj_fels_01', 'gb_obj_fels_02']
 const GROSS = ['gb_obj_gipfel_gross_01', 'gb_obj_gipfel_gross_02', 'gb_obj_gipfel_gross_03']
 const KLEIN = ['gb_obj_gipfel_klein_01', 'gb_obj_gipfel_klein_02', 'gb_obj_gipfel_klein_03']
 const HAEUSER = ['gb_obj_haus_01', 'gb_obj_haus_02', 'gb_obj_haus_03', 'gb_obj_haus_05']
-const STADT = ['gb_obj_stadt_block_01', 'gb_obj_stadt_buero_01', 'gb_obj_stadt_altstadt_01', 'gb_obj_stadt_altstadt_02', 'gb_obj_stadt_hochhaus_01', 'gb_obj_stadt_ecke_01', 'gb_obj_stadt_parkhaus_01']
+/** Gebäude der Stadt je Tiefe: am Rand Altstadt und Eckhäuser, dann Wohnblöcke, innen Bürohäuser und Hochhäuser (gewählt) */
+const STADT_STUFEN = [
+  ['gb_obj_stadt_altstadt_01', 'gb_obj_stadt_altstadt_02', 'gb_obj_stadt_ecke_01'],
+  ['gb_obj_stadt_block_01', 'gb_obj_stadt_ecke_01', 'gb_obj_stadt_parkhaus_01'],
+  ['gb_obj_stadt_block_01', 'gb_obj_stadt_buero_01'],
+  ['gb_obj_stadt_buero_01', 'gb_obj_stadt_hochhaus_01'],
+]
+const STADT_GROESSER = 0.12, STADT_HOECHSTENS = 1.4
 /**
  * im Winter die Winterfassung jedes Objekts (Michael, 2026-12-02: «Sommer oder Winter oder Urban», die Bilder mit ChatGPT): Häuser, Kirche, Bauernhof,
  * Scheune, Bäume, Büsche und Felsen mit Schnee; die Zuordnung gewählt, die Kapelle bleibt ohne Schnee
@@ -640,6 +647,29 @@ export function objekteBauen(b: Brett, imTunnel: (b: Brett, x: number, y: number
     }
   }
   const BERG_GROESSER = 0.4, BERG_HOECHSTENS = 2
+  /*
+   * Stadt wie das Gebirge (Michael, 2026-12-03: «Je höher die Ansammlung, desto höher und größer die Gebäude, ähnliche Gebäude zueinander, damit es sich wie
+   * Quartiere verhält»): Tiefe 1 am Rand der Bebauung (neben anderem Grund, Gleis, Strasse oder dem Rand des Bretts), innen je Feld 1 mehr; je Tiefe andere
+   * Gebäude (STADT_STUFEN), grösser, und je Quartier von 3 × 3 Feldern dieselbe Art (gewählt)
+   */
+  const bebaut = (i: number, j: number) => { const f = b[j]?.[i]; return !!f && f.grund === 'stadt' && !f.gleis && !f.teil && !f.strasse && !f.objekt }
+  const stadtTiefe = new Map<string, number>()
+  {
+    let rand: Array<[number, number]> = []
+    for (let j = 0; j < ze; j++) for (let i = 0; i < sp; i++) {
+      if (!bebaut(i, j)) continue
+      let aussen = false
+      for (let v = j - 1; v <= j + 1; v++) for (let u = i - 1; u <= i + 1; u++) if (!bebaut(u, v)) aussen = true
+      if (aussen) { stadtTiefe.set(`${i},${j}`, 1); rand.push([i, j]) }
+    }
+    for (let t = 2; rand.length; t++) {
+      const neu: Array<[number, number]> = []
+      for (const [i, j] of rand) for (let v = j - 1; v <= j + 1; v++) for (let u = i - 1; u <= i + 1; u++) {
+        if (bebaut(u, v) && !stadtTiefe.has(`${u},${v}`)) { stadtTiefe.set(`${u},${v}`, t); neu.push([u, v]) }
+      }
+      rand = neu
+    }
+  }
   // je Dorf (zusammenhängende Dorffelder) das Feld mit der Kapelle
   const kapelle = new Set<string>()
   const gesehen = new Set<string>()
@@ -727,11 +757,18 @@ export function objekteBauen(b: Brett, imTunnel: (b: Brett, x: number, y: number
       // je Bahnhof nur eines, auf dem ersten Stadtfeld daneben
       const bf = [[0, -1], [1, 0], [0, 1], [-1, 0]].map(([di, dj]) => [i + di, j + dj]).find(([u, v]) => istBahnhof(b[v]?.[u]?.gleis))
       if (bf && !bahnhofGebaut.has(`${bf[0]},${bf[1]}`)) { bahnhofGebaut.add(`${bf[0]},${bf[1]}`); setze('gb_obj_stadt_bahnhof_01', i + 0.5, j + 0.88, 1, z(1)); continue }
+      const t = Math.min(stadtTiefe.get(`${i},${j}`) ?? 1, STADT_STUFEN.length), stufe = STADT_STUFEN[t - 1]
+      // die Art des Quartiers: je 3 × 3 Felder eine, in drei von vier Fällen gilt sie, sonst ein Gebäude der Stufe nach Zufall
+      const quartier = zufall(Math.floor(i / 3), Math.floor(j / 3), 77), gross = Math.min(STADT_HOECHSTENS, 1 + (t - 1) * STADT_GROESSER)
       for (let k = 0; k < 2; k++) {
-        const name = waehle(STADT, z(k + 11)), schmal = name.includes('altstadt') || name.includes('hochhaus')
+        let name = z(k + 60) < 0.75 ? waehle(stufe, quartier) : waehle(stufe, z(k + 11))
+        // höchstens ein Hochhaus je Feld, vorne steht dann ein Bürohaus; Hochhäuser wachsen nur wenig, sonst stehen sie über mehrere Reihen als Wand (gewählt)
+        if (k === 1 && name.includes('hochhaus')) name = 'gb_obj_stadt_buero_01'
+        const hoch = name.includes('hochhaus'), g = hoch ? Math.min(gross, 1.1) : gross
         const x = i + 0.3 + k * 0.4 + (z(k) - 0.5) * 0.06, y = j + 0.5 + k * 0.42
-        setze(name, x, y, 0.95 + z(k + 20) * 0.1, z(k + 40))
-        if (schmal) setze(waehle(STADT.filter((n) => n.includes('altstadt')), z(k + 50)), x + (k ? -0.24 : 0.24), y - 0.02, 0.95, z(k + 55))
+        setze(name, x, y, (0.95 + z(k + 20) * 0.1) * g, z(k + 40))
+        // schmale Altstadthäuser zu zweit, gleicher Art (eine Reihe)
+        if (name.includes('altstadt')) setze(name, x + (k ? -0.24 : 0.24) * g, y - 0.02, 0.95 * g, z(k + 55))
       }
     } else if (f.grund === 'winter') {
       // Winter wie die Wiese, mit verschneiten Büschen und kahlen Bäumen (Michael, 2026-12-02: «Als Boden je Feld»)
