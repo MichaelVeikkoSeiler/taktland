@@ -115,7 +115,7 @@ export const SPIELE: Spiel[] = [
     kurz: 'Zwei Bahnhöfe, Strecken oder Tunnel: Wer liegt bei einer Zahl vorne?',
     bild: { hell: duellHell, dunkel: duellDunkel, alt: 'Illustration: ein grosser und ein kleiner Bahnhof nebeneinander.' },
     beschreibung: 'Zwei Bahnhöfe, Strecken oder Tunnel treten gegeneinander an. Du wählst, wer bei '
-      + 'einer Zahl aus den Daten vorne liegt, und baust Runde um Runde deine Serie auf.',
+      + 'einer Zahl aus den Daten vorne liegt. Wie viele schaffst du hintereinander? Ein Fehler beginnt die Serie von vorn.',
   },
   {
     id: 'schweiz11', titel: 'Geo', status: 'spielbereit', adresse: '#/schweiz11',

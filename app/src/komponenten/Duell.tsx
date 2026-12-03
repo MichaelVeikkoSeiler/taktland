@@ -305,8 +305,11 @@ export function Duell(_: { index: BahnhofIndex | null }) {
     // ein neuer Bestwert klingt anders als ein einfaches «Richtig» (Michael, 2026-10-01)
     antwortTon(!richtig ? 'falsch' : neueSerie > (stand.rekorde[auswahl] ?? 0) ? 'bestwert' : 'richtig')
     setSerie(neueSerie)
+    setVorher({ serie, rekord: stand.rekorde[auswahl] ?? 0 })
     setStand(duellstandMerken(auswahl, richtig, richtig ? neueSerie : serie))
   }
+  /** die Serie und der Bestwert vor dem letzten Tipp, für den Satz nach der Auflösung */
+  const [vorher, setVorher] = useState<{ serie: number; rekord: number } | null>(null)
 
   const rekord = stand.rekorde[auswahl] ?? 0
 
@@ -333,6 +336,13 @@ export function Duell(_: { index: BahnhofIndex | null }) {
           {quote !== null && <> · {quote}% richtig</>}
         </p>
       </div>
+
+      {/* die Regel in einem Satz (Michael, 2026-12-03: «Lassen wir es endlos aber die Methodik evtl klarer erklären. Aha ok ich muss mehr nacheinander
+          richtig haben. Sollen User denken») */}
+      <p className="mt-3 text-[15px] leading-snug">
+        Wie viele schaffst du <b>hintereinander</b>? Jede richtige Antwort verlängert deine Serie, eine falsche beginnt sie von vorn.
+        Je länger die Serie, desto knapper liegen die Zahlen.
+      </p>
 
       {/* Die Auswahl steht ausserhalb des Frageteils: Beim Wechsel wird die
           Runde kurz verworfen, und ein Feld, das dabei verschwindet, lässt
@@ -421,7 +431,11 @@ export function Duell(_: { index: BahnhofIndex | null }) {
                   ? 'border-sbb-green bg-sbb-green-bg text-sbb-black dark:bg-sbb-green/15 dark:text-sbb-white'
                   : 'border-sbb-red bg-sbb-white text-sbb-black dark:bg-sbb-midnight dark:text-sbb-white'
               }`}>
-                <p className="font-bold">{getroffen ? 'Richtig' : 'Nicht ganz'}</p>
+                <p className="font-bold">
+                  {getroffen
+                    ? `Richtig · Serie ${serie}${vorher && serie > vorher.rekord && vorher.rekord > 0 ? ', neuer Bestwert!' : ''}`
+                    : `Nicht ganz${vorher && vorher.serie > 0 ? ` · deine Serie endet bei ${vorher.serie}` : ''}`}
+                </p>
                 {/* «führt mit 304 Züge pro Tag» wäre falsch gebeugt, und die
                     Einheiten lassen sich nicht zuverlässig beugen. Der
                     Doppelpunkt umgeht das. */}
