@@ -9,6 +9,8 @@ import {
   type TfVorrat, tippPunkte, TIPP_PUNKTE, KOMPASS_AB_KM, KOMPASS_JE_PLATZ, kompassPunkte, inRichtung, RICHTUNG_TEXT, type Richtung,
 } from '../tagesfahrt'
 import { type Box, KartenPlatz, lage, Netzkarte, type Stueck, useKarte } from './Netzkarte'
+import { LuftbildZoom } from './TagesfahrtLuftbild'
+import { nichtGezaehlt } from '../zaehlen'
 import { Adler, HaltErgebnis, LEISE, ROT, WEISS, wenigBewegung } from './Tagesfahrt'
 
 // Höhen auf den Meter (die Daten haben Zentimeter), mit Apostroph
@@ -239,6 +241,8 @@ export function ZoomHalt({ auf, lageVon, zustand, punkte, falschTippen, loesen, 
   falschTippen: (uic: number) => void; loesen: (p: number) => void; weiter: () => void; letzter: boolean
 }) {
   const { daten, linien, fehler } = useKarte()
+  // das Luftbild vorerst nur auf den eigenen Geräten (2026-12-03)
+  const luft = nichtGezaehlt()
   const [lat, lon] = lageVon(auf.b.id) ?? [46.8, 8.2]
   const [x, y] = lage(lat, lon)
   const fertig = punkte !== null
@@ -277,8 +281,13 @@ export function ZoomHalt({ auf, lageVon, zustand, punkte, falschTippen, loesen, 
   return (
     <div className="mt-2">
       <h2 className="text-xl font-bold">Halt 3: Karte</h2>
-      <p className="mt-1">Welcher Bahnhof liegt unter dem roten Punkt? Jeder falsche Tipp zoomt die Karte weiter hinaus.</p>
-      {fehler ? <p className={`mt-3 ${LEISE}`}>Die Karte konnte nicht geladen werden.</p>
+      <p className="mt-1">Welcher Bahnhof liegt unter dem roten Punkt? Jeder falsche Tipp zoomt {luft ? 'das Luftbild' : 'die Karte'} weiter hinaus.</p>
+      {luft ? (
+        <>
+          <LuftbildZoom lat={lat} lon={lon} stufe={fertig ? 3 : zustand.falsch.length} linien={linien} name={fertig ? auf.b.name : null} />
+          <p className={`mt-1 ${LEISE}`}>Luftbild: SWISSIMAGE, swisstopo. Rot der gesuchte Bahnhof, dort, wo der Index der App seine Lage angibt. Weiter draussen dunkel die Bahnlinien.</p>
+        </>
+      ) : fehler ? <p className={`mt-3 ${LEISE}`}>Die Karte konnte nicht geladen werden.</p>
         : !daten || !linien ? <KartenPlatz />
         : (
           <Netzkarte daten={daten} linien={linien} start={start} ohneOrte ohneNamen starr titel="Karte um den gesuchten Bahnhof"

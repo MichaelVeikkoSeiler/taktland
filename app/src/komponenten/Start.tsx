@@ -8,8 +8,9 @@ import fahrtHell from '../assets/auftakt-fahrt-hell.webp'
 import fahrtDunkel from '../assets/auftakt-fahrt-dunkel.webp'
 import bahnhoefeHell from '../assets/auftakt-bahnhoefe-hell.webp'
 import bahnhoefeDunkel from '../assets/auftakt-bahnhoefe-dunkel.webp'
-import standortHell from '../assets/auftakt-standort-hell.webp'
-import standortDunkel from '../assets/auftakt-standort-dunkel.webp'
+import gleisbauHell from '../assets/auftakt-gleisbau-hell.webp'
+import gleisbauDunkel from '../assets/auftakt-gleisbau-dunkel.webp'
+import { nichtGezaehlt } from '../zaehlen'
 import logbuchHell from '../assets/auftakt-logbuch-hell.webp'
 import logbuchDunkel from '../assets/auftakt-logbuch-dunkel.webp'
 import probefahrenHell from '../assets/auftakt-probefahren.webp'
@@ -39,7 +40,10 @@ const GROSS = [
 const KLEIN = [
   { titel: 'Bahnhöfe und Strecken', adresse: '#/bahnhoefe', hell: bahnhoefeHell, dunkel: bahnhoefeDunkel,
     text: (i: BahnhofIndex) => `${zahl(i.bahnhoefe_gesamt)} Bahnhöfe nachschlagen` },
-  { titel: 'In deiner Nähe', adresse: '#/standort', hell: standortHell, dunkel: standortDunkel, klasse: NUR_KLEIN, text: () => 'Was um dich herum liegt' },
+  // seit 2026-12-03 statt «In deiner Nähe» der Hinweis auf das kommende Spiel (Michael: «Bei Ausserdem statt «In deiner Nähe» Werbung für das
+  // bevorstehende bald fertige Spiel «Weichenwerk» machen»); öffnet nur auf den eigenen Geräten, für alle anderen ohne Link
+  { titel: 'Weichenwerk', adresse: '#/gleisbau', hell: gleisbauHell, dunkel: gleisbauDunkel, klasse: NUR_KLEIN, bald: true,
+    text: () => 'Gleise legen, Weichen stellen, Züge fahren lassen' },
   { titel: 'Mitfahren', adresse: '#/fahrt', hell: fahrtHell, dunkel: fahrtDunkel, klasse: NUR_DESKTOP, text: () => 'Im Zug per GPS, was als Nächstes kommt' },
   { titel: 'Reisetasche', adresse: '#/logbuch', hell: logbuchHell, dunkel: logbuchDunkel, text: () => 'Logbuch, Sammelheft, Favoriten, Fahrtblatt' },
 ]
@@ -102,14 +106,20 @@ export function Start({ index }: { index: BahnhofIndex }) {
       <ul className="mt-2 grid gap-2 md:grid-cols-3">
         {KLEIN.map((k) => (
           <li key={k.titel} className={'klasse' in k && k.klasse ? k.klasse : 'flex'}>
-            <a href={k.adresse} className="kachel kachel-link flex w-full items-center gap-3 p-2">
-              <picture className="flex-none">
-                <source srcSet={k.dunkel} media="(prefers-color-scheme: dark)" />
-                <img src={k.hell} alt="" loading="lazy" className="h-12 w-16 rounded-md object-cover" />
-              </picture>
-              <span className="min-w-0 leading-tight"><span className="block font-bold">{k.titel}</span>
-                <span className="block text-sm text-sbb-metal dark:text-sbb-storm">{k.text(index)}</span></span>
-            </a>
+            {(() => {
+              const inhalt = <>
+                <picture className="flex-none">
+                  <source srcSet={k.dunkel} media="(prefers-color-scheme: dark)" />
+                  <img src={k.hell} alt="" loading="lazy" className="h-12 w-16 rounded-md object-cover" />
+                </picture>
+                <span className="min-w-0 leading-tight"><span className="flex items-center gap-2 font-bold">{k.titel}
+                  {'bald' in k && <span className="rounded bg-sbb-red px-1.5 py-px text-[11px] font-bold uppercase tracking-wide text-white">Bald</span>}</span>
+                  <span className="block text-sm text-sbb-metal dark:text-sbb-storm">{k.text(index)}</span></span>
+              </>
+              return 'bald' in k && !nichtGezaehlt()
+                ? <div className="kachel flex w-full items-center gap-3 p-2">{inhalt}</div>
+                : <a href={k.adresse} className="kachel kachel-link flex w-full items-center gap-3 p-2">{inhalt}</a>
+            })()}
           </li>
         ))}
       </ul>
