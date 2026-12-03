@@ -596,13 +596,13 @@ export function KompassHalt({ auf, lageVon, zustand, punkte, setReihe, loesen, w
   const start: Box = useMemo(() => {
     const xs = orte.map((o) => o.x), ys = orte.map((o) => o.y)
     const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
-    return { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, w: Math.max((x1 - x0) * 1.35, (y1 - y0) * 1.35 * 1.6, 0.5) }
+    // Rand für die Namen rechts der Punkte (gewählt)
+    return { cx: (x0 + x1) / 2 + 0.1, cy: (y0 + y1) / 2, w: Math.max((x1 - x0) * 1.3 + 0.7, (y1 - y0) * 1.35 * 1.6 + 0.3, 0.6) }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [auf])
   const quer = r === 'nord' || r === 'sued'
   // in der Auflösung je Bahnhof, wie weit er vom vorigen in der Richtung liegt (Michael, 2026-12-03: «Spannend hingegen wären die Diferenzen in
   // Kilometern angegeben»; gerechnet aus der Lage im Index der App wie die Regel der 10 km, auf den km gerundet)
-  const richtungWort = { nord: 'südlicher', sued: 'nördlicher', ost: 'westlicher', west: 'östlicher' }[r]
   const abstand = (i: number) => {
     const a = lageVon(loesung[i - 1].id), b = lageVon(loesung[i].id)
     return a && b ? Math.round(inRichtung(r, a) - inRichtung(r, b)) : null
@@ -630,9 +630,6 @@ export function KompassHalt({ auf, lageVon, zustand, punkte, setReihe, loesen, w
                 <span className="flex-1 font-medium">{b.name}</span>
                 {fertig && !ok && <span className="text-sm">dein Platz: {reihe.indexOf(b.id) + 1 || '–'}</span>}
               </button>
-              {fertig && i < loesung.length - 1 && abstand(i + 1) !== null && (
-                <p className="py-1 pl-4 text-sm text-sbb-metal dark:text-sbb-storm">↓ {abstand(i + 1)!.toLocaleString('de-CH')} km {richtungWort}</p>
-              )}
             </li>
           )
         })}
@@ -655,17 +652,50 @@ export function KompassHalt({ auf, lageVon, zustand, punkte, setReihe, loesen, w
                     {orte.map((o) => quer
                       ? <line key={`l${o.b.id}`} x1={box.cx - box.w} x2={box.cx + box.w} y1={o.y} y2={o.y} strokeWidth={1} strokeDasharray="4 4" vectorEffect="non-scaling-stroke" className="stroke-sbb-red" />
                       : <line key={`l${o.b.id}`} y1={box.cy - h} y2={box.cy + h} x1={o.x} x2={o.x} strokeWidth={1} strokeDasharray="4 4" vectorEffect="non-scaling-stroke" className="stroke-sbb-red" />)}
+                    {/* der Abstand zwischen je zwei Linien auf der Karte, mit Pfeil (seit 2026-12-03, Michael: «Die Distanzangaben … sollen auf der Karte
+                        zwischen den Linien schön platziert werden»): oben oder unten, links oder rechts, wo die beiden Bahnhöfe weiter weg sind */}
+                    {orte.slice(1).map((o, k) => {
+                      const v = orte[k], km = abstand(k + 1)
+                      if (km === null) return null
+                      const rand = 16 * px
+                      const text = `${km.toLocaleString('de-CH')} km`
+                      const schrift = { fontSize: 11 * px, strokeWidth: 3 * px, paintOrder: 'stroke' as const,
+                        className: 'fill-sbb-black stroke-white font-bold dark:fill-sbb-white dark:stroke-sbb-midnight' }
+                      const pfeil = (x1: number, y1: number, x2: number, y2: number) => {
+                        const l = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / l, uy = (y2 - y1) / l, sp = 4 * px
+                        const kopf = (x: number, y: number, d: number) => `M${x - d * ux * sp - uy * sp},${y - d * uy * sp + ux * sp} L${x},${y} L${x - d * ux * sp + uy * sp},${y - d * uy * sp - ux * sp}`
+                        return <path d={`M${x1},${y1} L${x2},${y2} ${kopf(x1, y1, -1)} ${kopf(x2, y2, 1)}`} fill="none" strokeWidth={1.3} vectorEffect="non-scaling-stroke"
+                                     className="stroke-sbb-black dark:stroke-sbb-white" />
+                      }
+                      if (!quer) {
+                        const oben = box.cy - h / 2 + rand, unten = box.cy + h / 2 - rand
+                        const y = Math.min(Math.abs(o.y - oben), Math.abs(v.y - oben)) >= Math.min(Math.abs(o.y - unten), Math.abs(v.y - unten)) ? oben : unten
+                        const a = Math.min(o.x, v.x) + 2 * px, b = Math.max(o.x, v.x) - 2 * px
+                        // ist der Abstand zu schmal für die Zahl, steht sie rechts daneben
+                        const eng = b - a < 46 * px
+                        return <g key={`d${o.b.id}`}>{pfeil(a, y, b, y)}<text x={eng ? b + 6 * px : (a + b) / 2} y={eng ? y + 4 * px : y - 4 * px} textAnchor={eng ? 'start' : 'middle'} {...schrift}>{text}</text></g>
+                      }
+                      const links = box.cx - box.w / 2 + 2 * rand, rechts = box.cx + box.w / 2 - 2 * rand
+                      const x = Math.min(Math.abs(o.x - links), Math.abs(v.x - links)) >= Math.min(Math.abs(o.x - rechts), Math.abs(v.x - rechts)) ? links : rechts
+                      const a = Math.min(o.y, v.y) + 2 * px, b = Math.max(o.y, v.y) - 2 * px
+                      return <g key={`d${o.b.id}`}>{pfeil(x, a, x, b)}<text x={x + (x === links ? 5 : -5) * px} y={(a + b) / 2 + 4 * px} textAnchor={x === links ? 'start' : 'end'} {...schrift}>{text}</text></g>
+                    })}
                     {orte.map((o, i) => (
                       <g key={o.b.id}>
                         <circle cx={o.x} cy={o.y} r={9 * px} strokeWidth={2} vectorEffect="non-scaling-stroke" className="fill-sbb-red stroke-white dark:stroke-sbb-midnight" />
                         <text x={o.x} y={o.y + 4 * px} fontSize={11 * px} textAnchor="middle" className="fill-white font-bold">{i + 1}</text>
-                        <text x={o.x + 13 * px} y={o.y + 4 * px} fontSize={12 * px} strokeWidth={3 * px} paintOrder="stroke"
-                              className="fill-sbb-black stroke-white font-bold dark:fill-sbb-white dark:stroke-sbb-midnight">{o.b.name}</text>
+                        {/* liegt ein Bahnhof davor nah daneben, steht der Name links, sonst überdecken sich die Namen */}
+                        {(() => {
+                          const links = orte.slice(0, i).some((v) => Math.abs(v.y - o.y) < 16 * px && Math.abs(v.x - o.x) < 130 * px && v.x <= o.x + 2 * px)
+                            && orte.slice(0, i).every((v) => !(Math.abs(v.y - o.y) < 16 * px && v.x < o.x && o.x - v.x > 130 * px))
+                          return <text x={o.x + (links ? -13 : 13) * px} y={o.y + 4 * px} fontSize={12 * px} strokeWidth={3 * px} paintOrder="stroke" textAnchor={links ? 'end' : 'start'}
+                                       className="fill-sbb-black stroke-white font-bold dark:fill-sbb-white dark:stroke-sbb-midnight">{o.b.name}</text>
+                        })()}
                       </g>
                     ))}
                   </>
                 )}
-                beschriftung={<>Rot die vier Bahnhöfe in der richtigen Reihenfolge, dort, wo der Index der App ihre Lage angibt; gestrichelt je eine Linie {quer ? 'von West nach Ost' : 'von Nord nach Süd'} durch jeden.</>} />
+                beschriftung={<>Rot die vier Bahnhöfe in der richtigen Reihenfolge, dort, wo der Index der App ihre Lage angibt; gestrichelt je eine Linie {quer ? 'von West nach Ost' : 'von Nord nach Süd'} durch jeden, dazwischen der Abstand in dieser Richtung, gerechnet aus der Lage und auf den km gerundet.</>} />
             )}
         </HaltErgebnis>
       )}

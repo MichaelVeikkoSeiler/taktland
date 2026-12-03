@@ -38,12 +38,12 @@ const GROSS = [
 ]
 /** darunter, was hinter den anderen Reitern steckt */
 const KLEIN = [
-  { titel: 'Bahnhöfe und Strecken', adresse: '#/bahnhoefe', hell: bahnhoefeHell, dunkel: bahnhoefeDunkel,
-    text: (i: BahnhofIndex) => `${zahl(i.bahnhoefe_gesamt)} Bahnhöfe nachschlagen` },
-  // seit 2026-12-03 statt «In deiner Nähe» der Hinweis auf das kommende Spiel (Michael: «Bei Ausserdem statt «In deiner Nähe» Werbung für das
+  // seit 2026-12-03 an erster Stelle (Michael: «Weichenwerk soll bei Ausserdem an erster Stelle sein»), statt «In deiner Nähe» der Hinweis auf das kommende Spiel (Michael: «Bei Ausserdem statt «In deiner Nähe» Werbung für das
   // bevorstehende bald fertige Spiel «Weichenwerk» machen»); öffnet nur auf den eigenen Geräten, für alle anderen ohne Link
   { titel: 'Weichenwerk', adresse: '#/gleisbau', hell: gleisbauHell, dunkel: gleisbauDunkel, klasse: NUR_KLEIN, bald: true,
     text: () => 'Gleise legen, Weichen stellen, Züge fahren lassen' },
+  { titel: 'Bahnhöfe und Strecken', adresse: '#/bahnhoefe', hell: bahnhoefeHell, dunkel: bahnhoefeDunkel,
+    text: (i: BahnhofIndex) => `${zahl(i.bahnhoefe_gesamt)} Bahnhöfe nachschlagen` },
   { titel: 'Mitfahren', adresse: '#/fahrt', hell: fahrtHell, dunkel: fahrtDunkel, klasse: NUR_DESKTOP, text: () => 'Im Zug per GPS, was als Nächstes kommt' },
   { titel: 'Reisetasche', adresse: '#/logbuch', hell: logbuchHell, dunkel: logbuchDunkel, text: () => 'Logbuch, Sammelheft, Favoriten, Fahrtblatt' },
 ]
