@@ -1273,6 +1273,9 @@ const ZUG_BILDER = import.meta.glob<string>('../assets/gleisbau/zug/*.webp', { e
 const ZUG_BILD_PX = 470
 /** so lang wird jedes Bild gezeichnet: der Abstand zweier Wagen ist WAGEN_LAENGE + WAGEN_LUECKE (0,5), die Puffer berühren sich fast (gewählt) */
 const ZUG_BILD_LAENGE = 0.49, ZUG_BILD_KURZ = 0.4
+/** quer breiter als im Bild, die Länge bleibt (Michael, 2026-12-04: «Sind die Züge im Verhältnis zu den Gleisen zu klein? Allerdings müssen 2 Wagen … pro Kachel
+ *  Platz haben»; gewählt aus 1, 1,3 und 1,55) */
+const ZUG_BILD_BREITER = 1.4
 function zugBildName(w: WagenLage): string | null {
   const kopf = w.art === 0 || w.art === 3
   if (w.art === 0) return `lok_${w.typ && w.typ in LOKS ? w.typ : w.diesel ? 'baer' : 'libelle'}`
@@ -1292,7 +1295,7 @@ function ZugBild({ name: grund, nr }: { name: string; nr: number }) {
   // die Länge nicht aus dem Bild, sondern fest: knapp über WAGEN_LAENGE, damit die Lücke zum Nachbarn klein bleibt (Michael, 2026-12-04: «Die Lücken
   // zwischen den einzelnen Fahrzeugen sind wohl etwas zu gross»); die Höhe im gemeinsamen Massstab, die Rangierlok kürzer (gewählt)
   const laenge = name === 'lok_murmeli' ? ZUG_BILD_KURZ : ZUG_BILD_LAENGE
-  const k = WAGEN_LAENGE / ZUG_BILD_PX, mitte = (m.koerper[0] + m.koerper[1]) / 2
+  const k = (WAGEN_LAENGE / ZUG_BILD_PX) * ZUG_BILD_BREITER, mitte = (m.koerper[0] + m.koerper[1]) / 2
   // die Container in vier Farben wie bisher, aus dem blauen gedreht (gewählt)
   const dreh = name === 'wagen_container_beladen' ? [0, 160, 250, 205][nr % 4] : 0
   return <image href={url} x={-laenge / 2} y={-mitte * k} width={laenge} height={m.h * k} preserveAspectRatio="none"
@@ -1309,7 +1312,7 @@ function WagenBild({ w, tunnel, farbe = F.karmin, nr = 0 }: { w: WagenLage; tunn
     <>
     {/* der Schatten seit 2026-12-03 immer nach unten rechts, auch in Kurven (vorher drehte er mit dem Wagen; Versatz gewählt) */}
     {!tunnel && <g transform={`translate(${w.x + 0.035} ${w.y + 0.05}) rotate(${(w.w * 180) / Math.PI})`}>
-      {bildName ? <rect x={-halb + 0.01} y={-0.058} width={WAGEN_LAENGE - 0.02} height={0.116} rx={0.035} fill="rgba(0,0,0,.22)" />
+      {bildName ? <rect x={-halb + 0.01} y={-0.058 * ZUG_BILD_BREITER} width={WAGEN_LAENGE - 0.02} height={0.116 * ZUG_BILD_BREITER} rx={0.035} fill="rgba(0,0,0,.22)" />
         : <rect x={-halb} y={-0.09} width={WAGEN_LAENGE} height={0.18} rx={0.05} fill="rgba(0,0,0,.22)" />}
     </g>}
     <g transform={`translate(${w.x} ${w.y}) rotate(${(w.w * 180) / Math.PI})`} opacity={tunnel ? 0.28 : 1}>
@@ -1319,7 +1322,7 @@ function WagenBild({ w, tunnel, farbe = F.karmin, nr = 0 }: { w: WagenLage; tunn
           <rect x={-halb + 0.04} y={-0.045} width={WAGEN_LAENGE - 0.08} height={0.09} rx={0.02} fill="#d9d9d9" />
         </>}
         {/* mit Bild nur die Lampen: vorne warm, hinten rot */}
-        {kopf && bildName && [-0.038, 0.038].map((yy) => (
+        {kopf && bildName && [-0.038 * ZUG_BILD_BREITER, 0.038 * ZUG_BILD_BREITER].map((yy) => (
           <circle key={yy} cx={halb - 0.008} cy={yy} r={0.014} fill={w.vorne ? '#fff3c4' : '#d61f2c'} />
         ))}
         {kopf && !bildName && (
