@@ -41,7 +41,7 @@ const NAMEN = [
     'linie' => 'Linienseite', 'linien' => 'Linien (Liste)', 'strecken' => 'Strecke', 'standort' => 'In deiner Nähe', 'logbuch' => 'Logbuch',
     'sammelheft' => 'Sammelheft', 'favoriten' => 'Favoriten', 'fahrtblatt' => 'Fahrblatt', 'anleitung' => 'Info', 'einstellungen' => 'Einstellungen',
     'duell' => 'Duell', 'schweiz11' => 'Geo', 'erraten' => 'Bahnhofsuche', 'wobinich' => 'Wo fahre ich?', 'puzzle' => 'Fahrplan-Puzzle',
-    'fahrzeit' => 'Reisedauer', 'bilderpuzzle' => 'Bilderpuzzle', 'domino' => 'Linien-Domino', 'quartett' => 'Quartett', 'gleisbau' => 'Weichenwerk',
+    'fahrzeit' => 'Reisedauer', 'bilderpuzzle' => 'Puzzle', 'domino' => 'Linien-Domino', 'quartett' => 'Quartett', 'gleisbau' => 'Gleisbau', 'memory' => 'Memory',
     'tunnel' => 'Tunnel', 'bruecken' => 'Brücken', 'bahnuebergaenge' => 'Bahnübergänge',
 ];
 
@@ -80,18 +80,27 @@ $h = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
   th:first-child, td:first-child { text-align: left; }
   th { font-weight: 600; }
   tfoot td { font-weight: 700; border-top: 2px solid #212121; border-bottom: 0; }
+  /* die beiden Teile nebeneinander, auf schmalen Bildschirmen untereinander (Michael, 2026-12-04: «neben den bisherigen anordnen statt unterhalb») */
+  .spalten { display: flex; flex-wrap: wrap; gap: 32px 56px; align-items: flex-start; }
+  .spalten > section { flex: 1 1 420px; min-width: 0; max-width: 100%; overflow-x: auto; }
+  .spalten p { max-width: none; }
+  h2 { font-size: 20px; margin: 0 0 8px; }
+  th small { display: block; font-weight: 400; color: #767676; }
 </style>
 </head>
 <body>
 <h1>Zähler Taktland</h1>
-<p>web: Aufrufe der Webseite. app: Geräte, die die App an diesem Tag geöffnet haben.
-   neu: davon zum ersten Mal. Ohne Netz, mit Werbeblocker oder hinter manchem Firmenfilter
+<div class="spalten">
+<section>
+<h2>taktland.ch und App</h2>
+<p>taktland.ch: wie oft die Webseite aufgerufen wurde (jeder Aufruf zählt). App: wie viele Geräte die App (taktland.ch/app) an diesem
+   Tag geöffnet haben, davon neu: zum ersten Mal. Ohne Netz, mit Werbeblocker oder hinter manchem Firmenfilter
    zählt nichts; die Zahlen sind eine Untergrenze.</p>
 <?php if (!$zeilen): ?>
 <p>Noch keine Zahlen.</p>
 <?php else: ?>
 <table>
-  <tr><th>Tag</th><th>web</th><th>app</th><th>neu</th></tr>
+  <tr><th>Tag</th><th>taktland.ch<small>Aufrufe</small></th><th>App<small>Geräte</small></th><th>davon neu<small>Geräte</small></th></tr>
   <?php foreach ($zeilen as [$tag, $web, $app, $neu]): ?>
   <tr><td><?= $h($tag) ?></td><td><?= $h($web) ?></td><td><?= $h($app) ?></td><td><?= $h($neu) ?></td></tr>
   <?php endforeach; ?>
@@ -99,12 +108,14 @@ $h = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
   <tr><td>Total, <?= count($zeilen) ?> Tage</td><td><?= $zahl($summe[0]) ?></td><td><?= $zahl($summe[1]) ?></td><td><?= $zahl($summe[2]) ?></td></tr>
   </tfoot>
 </table>
-<p style="margin-top:12px">Total: die Summe aller Tage. Bei «app» zählt ein Gerät an jedem Tag, an dem es
-   Taktland öffnet, also mehrmals; wie viele verschiedene Geräte es insgesamt waren, zeigt das Total von «neu».</p>
+<p style="margin-top:12px">Total: die Summe aller Tage. Bei «App» zählt ein Gerät an jedem Tag, an dem es
+   Taktland öffnet, also mehrmals; wie viele verschiedene Geräte es insgesamt waren, zeigt das Total von «davon neu».</p>
 <?php endif; ?>
 <p style="margin-top:16px"><a href="?csv">Als CSV herunterladen</a></p>
+</section>
 
-<h1 style="margin-top:32px">Wohin die Leute gehen</h1>
+<section>
+<h2>Wohin die Leute in der App gehen</h2>
 <p>Wie oft ein Bereich der App geöffnet wurde, ohne Kennung: wer im selben Bereich bleibt, zählt nicht nochmals, wer hin und her wechselt,
    mehrmals. «Tagesfahrt zu Ende gespielt» zählt fertige Fahrten. Gezählt seit dem 3. Dezember 2026, eigene Geräte ausgenommen.</p>
 <?php if (!$bereiche): ?>
@@ -118,5 +129,7 @@ $h = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
 </table>
 <?php endif; ?>
 <p style="margin-top:16px"><a href="?bereiche">Bereiche als CSV herunterladen</a></p>
+</section>
+</div>
 </body>
 </html>
