@@ -57,15 +57,11 @@ const BOEDEN: Array<{ grund: string; deko: string[]; gewicht: number }> = [
 ].filter((b) => gb(b.grund))
 /**
  * Gleisbilder für die Ansicht von oben: das Fahrzeug immer auf dem geraden Gleis in der Mitte, dazu eine Weiche nach oben oder unten, ein zweites Gleis oder
- * eine Kurve in der Ecke; je Bild die freien Plätze für den Schmuck (x von, x bis, y). Formen und Gewichte gewählt.
+ * eine Kurve in der Ecke; je Bild die freien Plätze für den Schmuck (x von, x bis, y). Formen und Gewichte gewählt. Weichen und Kurven seit 2026-12-04 wieder
+ * weg (Michael: «weichen und kurven entfernen»), nur das gerade Gleis bleibt.
  */
 const GLEISBILDER: Array<{ gewicht: number; extra: string[]; platz: Array<[number, number, number]> }> = [
   { gewicht: 2, extra: [], platz: [[40, 160, 48], [240, 360, 252]] },
-  { gewicht: 2, extra: ['M 40 150 C 150 150 230 130 330 -40'], platz: [[40, 130, 48], [60, 360, 252]] },
-  { gewicht: 2, extra: ['M 360 150 C 250 150 170 170 70 340'], platz: [[40, 360, 48], [270, 360, 252]] },
-  { gewicht: 1, extra: ['M -10 258 L 410 258'], platz: [[40, 160, 48], [240, 360, 48]] },
-  { gewicht: 2, extra: ['M 245 340 C 245 260 290 228 410 228'], platz: [[40, 360, 48], [40, 160, 252]] },
-  { gewicht: 1, extra: ['M -10 42 C 110 42 150 72 155 -40'], platz: [[250, 360, 48], [40, 360, 252]] },
 ]
 const gewichtet = <T extends { gewicht: number },>(l: T[]) => {
   let r = Math.random() * l.reduce((a, b) => a + b.gewicht, 0)
