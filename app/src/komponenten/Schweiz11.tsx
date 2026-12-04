@@ -423,9 +423,18 @@ function Spiel({ pool, partie, index, nochmals, schliessen }: {
     }
   }
   const summe = (i: number) => antworten.reduce((a, r) => a + (r[i]?.punkte ?? 0), 0)
+  // jede neue Frage beginnt oben (Michael, 2026-12-04: «Auch bei Geo bei jeder neuen Runde hochspringen»): die Fläche und alle Spalten, die rollen
+  const flaeche = useRef<HTMLDivElement | null>(null)
+  useEffect(() => {
+    const el = flaeche.current
+    if (!el) return
+    el.scrollTop = 0
+    el.querySelectorAll<HTMLElement>('*').forEach((x) => { if (x.scrollTop) x.scrollTop = 0 })
+    window.scrollTo(0, 0)
+  }, [frage, phase])
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-sbb-white text-sbb-black dark:bg-sbb-midnight dark:text-sbb-white"
+    <div ref={flaeche} className="fixed inset-0 z-50 flex flex-col bg-sbb-white text-sbb-black dark:bg-sbb-midnight dark:text-sbb-white"
          role="dialog" aria-label="Geo">
       <Kopf text={phase !== 'ende' && <> · Frage {frage + 1} von {aufgaben.length}{gruppe && phase === 'frage' ? ` · ${spieler[wer]}` : ''}</>}
             rest={phase === 'frage' ? f.rest : null} beendenText={phase === 'ende' ? 'Schliessen' : 'Beenden'}
