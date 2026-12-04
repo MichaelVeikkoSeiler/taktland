@@ -1271,6 +1271,8 @@ function GueterwagenBild({ typ, beladen, nr }: { typ: string; beladen: boolean; 
  */
 const ZUG_BILDER = import.meta.glob<string>('../assets/gleisbau/zug/*.webp', { eager: true, import: 'default' })
 const ZUG_BILD_PX = 470
+/** so lang wird jedes Bild gezeichnet: der Abstand zweier Wagen ist WAGEN_LAENGE + WAGEN_LUECKE (0,5), die Puffer berühren sich fast (gewählt) */
+const ZUG_BILD_LAENGE = 0.49, ZUG_BILD_KURZ = 0.4
 function zugBildName(w: WagenLage): string | null {
   const kopf = w.art === 0 || w.art === 3
   if (w.art === 0) return `lok_${w.typ && w.typ in LOKS ? w.typ : w.diesel ? 'baer' : 'libelle'}`
@@ -1287,10 +1289,13 @@ function ZugBild({ name: grund, nr }: { name: string; nr: number }) {
   const url = ZUG_BILDER[`../assets/gleisbau/zug/${name}.webp`]
   const m = (zugMasse as Record<string, { w: number; h: number; koerper: number[] }>)[name]
   if (!url || !m) return null
+  // die Länge nicht aus dem Bild, sondern fest: knapp über WAGEN_LAENGE, damit die Lücke zum Nachbarn klein bleibt (Michael, 2026-12-04: «Die Lücken
+  // zwischen den einzelnen Fahrzeugen sind wohl etwas zu gross»); die Höhe im gemeinsamen Massstab, die Rangierlok kürzer (gewählt)
+  const laenge = name === 'lok_murmeli' ? ZUG_BILD_KURZ : ZUG_BILD_LAENGE
   const k = WAGEN_LAENGE / ZUG_BILD_PX, mitte = (m.koerper[0] + m.koerper[1]) / 2
   // die Container in vier Farben wie bisher, aus dem blauen gedreht (gewählt)
   const dreh = name === 'wagen_container_beladen' ? [0, 160, 250, 205][nr % 4] : 0
-  return <image href={url} x={(-m.w / 2) * k} y={-mitte * k} width={m.w * k} height={m.h * k}
+  return <image href={url} x={-laenge / 2} y={-mitte * k} width={laenge} height={m.h * k} preserveAspectRatio="none"
                 style={dreh ? { filter: `hue-rotate(${dreh}deg)` } : undefined} />
 }
 
