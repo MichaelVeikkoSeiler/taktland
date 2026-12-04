@@ -364,7 +364,7 @@ function Spiel({ bild, wahl, gemerkt, merken, vorlageAendern, schliessen, abbrec
 }
 
 /** kurz Konfetti in den Farben von Taktland */
-function konfettiWerfen(c: HTMLCanvasElement) {
+export function konfettiWerfen(c: HTMLCanvasElement) {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
   const ctx = c.getContext('2d')
   if (!ctx) return
