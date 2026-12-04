@@ -103,12 +103,10 @@ export default function ZugMemory() {
           <p className="mt-1 leading-relaxed">Finde zwei gleiche Bilder. Tippe zwei Karten an. Sind sie gleich, bleiben sie offen.</p>
           <p className="mt-4 font-bold">Wie viele Karten?</p>
           <div className="mt-2 flex flex-wrap gap-3">
+            {/* nur die Zahl, ohne rote Rechtecke (Michael, 2026-12-04: «Die Zahlen reichen aus») */}
             {GROESSEN.map((n) => (
               <button key={n} type="button" onClick={() => { setPaare(n); setSammlung(null); setKarten([]) }} aria-label={`${n * 2} Karten`}
-                      className="kachel kachel-link flex min-w-24 flex-col items-center gap-2 px-5 py-4">
-                <span className={`grid gap-0.5 ${n > 8 ? 'grid-cols-8' : 'grid-cols-4 gap-1'}`} aria-hidden="true">
-                  {Array.from({ length: n * 2 }, (_, i) => <span key={i} className={`block rounded-sm bg-sbb-red ${n > 8 ? 'h-2 w-1.5' : 'h-4 w-3'}`} />)}
-                </span>
+                      className="kachel kachel-link flex min-w-20 items-center justify-center px-5 py-4">
                 <span className="text-2xl font-bold">{n * 2}</span>
               </button>
             ))}
