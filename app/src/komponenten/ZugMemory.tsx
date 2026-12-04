@@ -8,6 +8,8 @@ import { antwortTon } from '../audio'
 import { konfettiWerfen } from './Bilderpuzzle'
 import { Zurueck } from './Zurueck'
 import { BILDER } from '../bilderpuzzle'
+import { partieMerken } from '../spielverlauf'
+import { SpielVerlauf } from './SpielVerlauf'
 
 const SEITE = import.meta.glob<string>('../assets/gleisbau/zug/seite_*.webp', { eager: true, import: 'default' })
 const OBEN = import.meta.glob<string>('../assets/gleisbau/zug/{lok,wagen}_*.webp', { eager: true, import: 'default' })
@@ -39,6 +41,23 @@ type Sammlung = keyof typeof SAMMLUNGEN
 const GROESSEN = [3, 6, 8, 24, 32]
 /** so lange bleibt ein falsches Paar offen (gewählt) */
 const FALSCH_MS = 1100
+/**
+ * die Karten so gross wie möglich (Michael, 2026-12-04: «Allgemein bei Memory die Karten so groß wie möglich abbilden»): die Zahl der Spalten, bei der die
+ * Karten am grössten sind und alle zugleich auf den Bildschirm passen; passt keine, auf dem Handy 4 Spalten (mehr Zeilen, man rollt), breiter 8
+ */
+function spaltenWaehlen(n: number, breite: number, hoehe: number, abstand: number) {
+  let beste = 0, besteW = 0
+  for (let c = 2; c <= Math.min(n, 10); c++) {
+    const r = Math.ceil(n / c), w = (breite - abstand * (c - 1)) / c
+    if (r * w * 0.75 + abstand * (r - 1) <= hoehe && w > besteW) { beste = c; besteW = w }
+  }
+  return beste || (breite < 640 ? 4 : 8)
+}
+/**
+ * Punkte für die Historie (Michael, 2026-12-04: «es soll auch eine Historie geben, so wie bei den anderen Spielen»): je Paar ein Zug ist das Beste; 100 Punkte,
+ * wenn jedes Paar beim ersten Versuch passt, sonst Paare durch Züge mal 100 (gewählt)
+ */
+const punkteVon = (paare: number, zuege: number) => Math.round((100 * paare) / Math.max(paare, zuege))
 
 /**
  * ein Stück Gleisbau als Grund der Fahrzeugkarten (Michael, 2026-12-04: «die Wagen sind immer unten, kannst du diese in die Mitte setzen und sie auf einen
@@ -132,12 +151,26 @@ export default function ZugMemory() {
   const [sammlung, setSammlung] = useState<Sammlung | null>(null)
   const [karten, setKarten] = useState<Karte[]>([])
   const [sperre, setSperre] = useState(false)
+  // gezählte Züge: je zwei aufgedeckte Karten einer
+  const [zuege, setZuege] = useState(0)
+  const brett = useRef<HTMLDivElement | null>(null)
+  const [mass, setMass] = useState({ b: 0, h: 0 })
+  useEffect(() => {
+    const el = brett.current
+    if (!el) return
+    const neu = () => setMass({ b: el.clientWidth, h: window.innerHeight })
+    neu()
+    const ro = new ResizeObserver(neu); ro.observe(el)
+    window.addEventListener('resize', neu)
+    return () => { ro.disconnect(); window.removeEventListener('resize', neu) }
+  }, [karten.length])
   const konfetti = useRef<HTMLCanvasElement | null>(null)
   const lob = useRef<HTMLDivElement | null>(null)
   const fertig = karten.length > 0 && karten.every((k) => k.gefunden)
 
   useEffect(() => {
     if (!fertig) return
+    if (paare) partieMerken('memory', punkteVon(paare, zuege), 100, `${paare * 2} Karten · ${sammlung === 'stimmung' ? 'Stimmungsbilder' : 'Rollmaterial'} · ${zuege} Züge`)
     const t = window.setTimeout(() => {
       antwortTon('bestwert')
       if (konfetti.current) konfettiWerfen(konfetti.current)
@@ -145,15 +178,21 @@ export default function ZugMemory() {
       lob.current?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
     }, 350)
     return () => window.clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fertig])
 
-  const starten = (n: number, sm: Sammlung) => { setPaare(n); setSammlung(sm); setKarten(legen(n, SAMMLUNGEN[sm])); setSperre(false) }
+  const starten = (n: number, sm: Sammlung) => {
+    setPaare(n); setSammlung(sm); setKarten(legen(n, SAMMLUNGEN[sm])); setSperre(false); setZuege(0)
+    // das Brett ganz ins Bild, damit es den Bildschirm nutzt
+    window.setTimeout(() => brett.current?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }), 50)
+  }
   const tippen = (k: Karte) => {
     if (sperre || k.offen || k.gefunden) return
     const offen = karten.filter((x) => x.offen && !x.gefunden)
     const neu = karten.map((x) => (x.id === k.id ? { ...x, offen: true } : x))
     setKarten(neu)
     if (offen.length !== 1) return
+    setZuege((z) => z + 1)
     const a = offen[0]
     if (a.motiv === k.motiv) {
       antwortTon('richtig')
@@ -166,8 +205,9 @@ export default function ZugMemory() {
 
   // Spalten: auf dem Handy 3 bei 6 Karten, sonst 4; breiter mehr
   // auf dem Handy hoch bei 48 und 64 Karten nur 4 Spalten, dafür mehr Zeilen (Michael, 2026-12-04: «Weniger Spalten dafür mehr Zeilen im Hochformat auf dem Mobile»)
-  const spalten = paare === 3 ? 'grid-cols-3' : (paare ?? 0) > 8 ? 'grid-cols-4 sm:grid-cols-8' : 'grid-cols-3 sm:grid-cols-4'
   const klein = (paare ?? 0) > 8
+  const abstand = klein ? 4 : 8
+  const spalten = mass.b ? spaltenWaehlen((paare ?? 0) * 2, mass.b, mass.h - 16, abstand) : (klein ? 4 : 3)
   const motive = sammlung ? SAMMLUNGEN[sammlung] : ROLLMATERIAL
   return (
     <div className="px-4 pb-8">
@@ -186,7 +226,8 @@ export default function ZugMemory() {
               </button>
             ))}
           </div>
-          <p className="mt-6 text-sm text-sbb-metal dark:text-sbb-storm">Ab 4 Jahren. Ohne Punkte, ohne Zeit. Die Loks und Wagen sind erfunden.</p>
+          <p className="mt-6 text-sm text-sbb-metal dark:text-sbb-storm">Ab 4 Jahren, ohne Zeit. Am Schluss zählen die Züge: 100 Punkte, wenn jedes Paar beim ersten Versuch passt. Die Loks und Wagen sind erfunden.</p>
+          <SpielVerlauf spiel="memory" zugeklappt />
         </>
       ) : !karten.length ? (
         <>
@@ -205,7 +246,7 @@ export default function ZugMemory() {
         </>
       ) : (
         <>
-          <div className={`relative mt-4 grid ${klein ? 'gap-1 sm:gap-2' : 'gap-2 sm:gap-3'} ${spalten}`}>
+          <div ref={brett} className="relative mt-4 grid scroll-mt-2" style={{ gap: abstand, gridTemplateColumns: `repeat(${spalten}, minmax(0, 1fr))` }}>
             {karten.map((k) => {
               const zu = !k.offen && !k.gefunden
               const { url, wort, voll } = motive[k.motiv]
@@ -231,12 +272,14 @@ export default function ZugMemory() {
           {fertig ? (
             <div ref={lob} className="mt-6 text-center" aria-live="polite">
               <p className="text-3xl font-bold">Super gemacht!</p>
+              <p className="mt-2 text-sbb-metal dark:text-sbb-storm">{paare} Paare in {zuege} Zügen · {punkteVon(paare, zuege)} Punkte</p>
               <div className="mt-4 flex justify-center gap-3">
                 <button type="button" onClick={() => starten(paare, sammlung ?? 'roll')} aria-label="Nochmals spielen"
                         className="flex size-16 items-center justify-center rounded-full bg-sbb-red text-3xl font-bold text-white">↻</button>
                 <button type="button" onClick={() => setPaare(null)} aria-label="Andere Grösse"
                         className="flex size-16 items-center justify-center rounded-full border border-sbb-cloud bg-white text-xl dark:border-sbb-iron dark:bg-sbb-midnight">▦</button>
               </div>
+              <div className="text-left"><SpielVerlauf spiel="memory" /></div>
             </div>
           ) : (
             <button type="button" onClick={() => setPaare(null)} className="mt-6 text-sm text-sbb-metal underline underline-offset-2 dark:text-sbb-storm">Andere Grösse</button>

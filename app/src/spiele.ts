@@ -156,7 +156,7 @@ export const SPIELE: Spiel[] = [
     id: 'memory', titel: 'Memory', status: 'spielbereit', adresse: '#/memory',
     kurz: 'Zwei gleiche Bilder finden: Loks und Wagen oder Stimmungsbilder.',
     bild: { hell: memoryHell, dunkel: memoryDunkel, alt: 'Illustration: Ein Kind und ein Erwachsener spielen im Zug am Fenstertisch Memory mit karminroten Karten, das Kind hält eine Karte mit einer roten Lok hoch, draussen ein See und Berge.' },
-    beschreibung: 'Karten umdrehen und zwei gleiche finden, mit Loks und Wagen oder mit Stimmungsbildern, von 6 bis 64 Karten. Ohne Punkte und ohne Zeit.',
+    beschreibung: 'Karten umdrehen und zwei gleiche finden, mit Loks und Wagen oder mit Stimmungsbildern, von 6 bis 64 Karten. Ohne Zeit, am Schluss zählen die Züge.',
   },
   // Michael, 2026-11-22: «Man soll Gleise auf ein Layout legen können. Tunnel und Brücken und Bahnhöfe stehen auch zur Verfügung», «Nimm mal
   // Gleisbau»; das Bild der Kachel vorerst das der Modellbahn; seit 2026-11-26 an letzter Stelle, nach Reisedauer (Michael: «Bitte setze das neue Spiel Gleisbau … einfach an letzter Stelle»)

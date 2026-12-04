@@ -4,7 +4,7 @@
  * (localStorage SCHLUESSEL), nichts wird gesendet. Die Tagesfahrt hat ihren eigenen Speicher (src/tagesfahrt.ts).
  */
 
-export type SpielId = 'geo' | 'erraten' | 'puzzle' | 'dauer' | 'domino' | 'wobinich' | 'duell'
+export type SpielId = 'geo' | 'erraten' | 'puzzle' | 'dauer' | 'domino' | 'wobinich' | 'duell' | 'memory'
 
 export interface Partie {
   /** Zeitpunkt, ISO */
