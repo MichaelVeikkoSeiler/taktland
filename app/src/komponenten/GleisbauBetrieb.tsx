@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react'
 import { AUFTRAEGE, type Auftrag, auftragErzeugt, type Betrieb, brauchtWagen, frei, SPARTEN, type Sparte, STUFEN, type Stufe, stufeOffen, WIEDERHOLT_ANTEIL } from '../gleisbauBetrieb'
 import { GUETER, type LokTyp, LOKS, type WagenTyp, WAGEN_ARTEN, type Zusammenstellung, MEHR_LOKS, zugkraftVon } from '../gleisbauFahrzeuge'
 
+const SEITE = import.meta.glob<string>('../assets/gleisbau/zug/seite_*.webp', { eager: true, import: 'default' })
 const chf = (n: number) => `CHF ${Math.round(n).toLocaleString('de-CH')}`
 const KNOPF_ROT = 'min-h-11 rounded-lg bg-sbb-red px-4 font-bold text-white hover:bg-sbb-red125 disabled:opacity-40'
 const KNOPF_WEISS = 'min-h-11 rounded-lg border border-sbb-cloud bg-white px-4 font-bold hover:border-sbb-black disabled:opacity-40 dark:border-sbb-iron dark:bg-sbb-midnight'
@@ -59,6 +60,10 @@ function Sterne({ n }: { n: number }) {
 
 /** eine Lok oder ein Wagen als kleines Bild von der Seite (gewählt) */
 export function FahrzeugBild({ lok, wagen, klasse = 'h-6 w-14' }: { lok?: LokTyp; wagen?: WagenTyp; klasse?: string }) {
+  // seit 2026-12-04 die Seitenansichten aus Michaels Sammelbild (ChatGPT, Rollmaterial/chatgpt_alle_seite_2026-12-04.png); Güterwagen beladen
+  const name = lok ? `seite_lok_${lok}` : `seite_wagen_${{ rungen: 'rungen_beladen', schuett: 'schuett_beladen', container: 'container_beladen', auto: 'auto_beladen' }[wagen as string] ?? wagen ?? 'person'}`
+  const url = SEITE[`../assets/gleisbau/zug/${name}.webp`]
+  if (url) return <img src={url} alt="" aria-hidden="true" className={`${klasse} flex-none object-contain object-bottom`} />
   if (lok) {
     const f = LOKS[lok].farbe
     return (
