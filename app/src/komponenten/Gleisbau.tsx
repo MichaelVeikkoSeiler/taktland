@@ -157,6 +157,48 @@ const GRUPPEN = [
 ]
 
 /**
+ * Unterkategorien je Reiter (Michael, 2026-12-04: «Gleise unterteilen in Unterkategorien wie Gerade, Weichen, Doppelspur, Kreuzungen, Speziell. Je nach
+ * Unterkategorie gibt es Elemente wie z.B. eine Kurvenweiche die zu Kurven, Weichen und Doppelspur gehört. Dann weiter Kategorie Gebäude mit Unterkategorien
+ * Bahnhöfe, Güter, Industrie, Häuser, Urban»): ein Element darf in mehreren stehen; «Alle» zeigt alles wie bisher; «Entfernen» steht in jeder. Zuordnung gewählt.
+ */
+const gl = (...a: string[]) => (w: Werkzeug) => w.art === 'gleis' && a.includes(w.gleis)
+const ob = (...a: string[]) => (w: Werkzeug) => w.art === 'objekt' && a.includes(w.objekt)
+const ba = (...a: string[]) => (w: Werkzeug) => w.art === 'bau' && a.includes(w.bau)
+const ar = (...a: string[]) => (w: Werkzeug) => a.includes(w.art)
+const gr = (...a: string[]) => (w: Werkzeug) => w.art === 'grund' && a.includes(w.grund)
+const oder = (...f: Array<(w: Werkzeug) => boolean>) => (w: Werkzeug) => f.some((g) => g(w))
+const UNTER: Record<string, Array<[string, (w: Werkzeug) => boolean]>> = {
+  Gleise: [
+    ['Gerade', oder(ar('linie'), gl('gerade', 'prellbock'))],
+    ['Kurven', gl('kurve', 'bogen2', 'bogen3', 'doppelkurve', 'doppelbogen', 'bogenweiche', 'bogenweiche_l', 'ykurve', 'ykurve_l')],
+    ['Weichen', gl('weiche', 'weiche_l', 'tweiche', 'dreiweg', 'doppelweiche', 'yweiche', 'ykurve', 'ykurve_l', 'bogenweiche', 'bogenweiche_l', 'gleiswechsel', 'xweiche')],
+    ['Doppelspur', gl('doppel', 'doppelbogen', 'yweiche', 'ykurve', 'ykurve_l', 'bogenweiche', 'bogenweiche_l', 'gleiswechsel', 'xweiche', 'doppelprellbock')],
+    ['Kreuzungen', gl('kreuzung', 'doppelkurve', 'doppelweiche', 'xweiche', 'ueberfuehrung')],
+    ['Speziell', oder(ar('strom', 'gleisUnter'), gl('ueberfuehrung', 'drehscheibe', 'doppelprellbock', 'dreiweg'))],
+  ],
+  Bauwerke: [
+    ['Bahnhöfe', oder(gl('bahnhof', 'doppelbahnhof', 'doppelbahnhof_m'), ar('name', 'knoten', 'passerelle'), ba('unterfuehrung'))],
+    ['Brücken und Tunnel', oder(ar('bruecke', 'viadukt', 'tunnel'), ba('galerie', 'laerm'))],
+    ['Betrieb', oder(ar('ampel'), ob('stellwerk', 'unterwerk', 'wasserturm'), ba('depot'))],
+    ['Güter', oder(ba('gueter'), ob('hafenkran', 'tankstelle'))],
+    ['Industrie', oder(ob('unterwerk', 'tankstelle', 'hafenkran'), ba('depot'))],
+    ['Häuser', ob('bauernhof', 'kirche', 'stellwerk', 'wasserturm')],
+  ],
+  Landschaft: [
+    ['Natur', oder(gr('wiese', 'wald', 'wasser', 'berg'), ar('fluss', 'hang'))],
+    ['Land', oder(gr('acker', 'rebberg'), ob('bauernhof'))],
+    ['Siedlung', oder(gr('dorf'), ob('kirche'))],
+  ],
+}
+/** Häuser stehen auch unter Bauwerke (Michael nannte sie bei «Gebäude») */
+GRUPPEN[2].l.splice(GRUPPEN[2].l.length - 1, 0, ...LANDSCHAFT.filter((x) => x.w.art === 'objekt'))
+/** die Unterkategorie, in der ein Werkzeug steht; «Alle» enthält alles */
+const inUnter = (reiter: string, unter: string, w: Werkzeug) => {
+  const u = UNTER[reiter]?.find(([n]) => n === unter)
+  return !u || w.art === 'weg' || u[1](w)
+}
+
+/**
  * Taktfahrplan (Michael, 2026-11-24: «Ich denke an ein Taktsystem nach Vorbild vom Schweizerischen ÖV», «Im gleichen Spiel ergänzen und evtl wenn man den Takt
  * aktiviert erscheinen dazu passende Features»): eine Spielminute dauert eine Sekunde, die Uhr beginnt um 7 Uhr (beides gewählt); an Knoten fahren die Züge zur
  * nächsten Taktzeit ab, frühestens nach dem üblichen Halt
@@ -752,11 +794,30 @@ function UeberfuehrungRampen({ brett }: { brett: Brett }) {
   )
 }
 
-/** ein Wagen auf dem unteren Gleis einer Überführung, nahe der Mitte: blass wie im Tunnel */
-function unterBruecke(f: Feld | undefined, i: number, j: number, w: WagenLage) {
-  if (f?.gleis?.art !== 'ueberfuehrung' && f?.gleis?.art !== 'trog') return false
-  const untenSenkrecht = f.gleis.dreh % 2 === 0, senkrecht = Math.abs(Math.sin(w.w)) > 0.7
-  return untenSenkrecht === senkrecht && Math.hypot(w.x - i - 0.5, w.y - j - 0.5) < 0.35
+/**
+ * Brücken, unter denen etwas durchfährt: das obere Gleis einer Überführung oder Unterführung (darunter ein Zug) und ein Gleis auf einer Brücke über eine
+ * Strasse (darunter ein Bus). Seit 2026-12-04 wird die Brücke über den Fahrzeugen nochmals gezeichnet, statt den Wagen darunter ganz auszublenden: er fährt
+ * so Stück für Stück unter ihr durch (Michael: «das muss fliessen passieren»). senk: das obere Gleis führt von oben nach unten.
+ */
+interface Deck { i: number; j: number; senk: boolean; strasse: boolean }
+function deckeFinden(b: Brett): Deck[] {
+  const l: Deck[] = []
+  b.forEach((z, j) => z.forEach((f, i) => {
+    const g = f.gleis
+    if (!g || f.teil) return
+    if (g.art === 'ueberfuehrung' || g.art === 'trog') l.push({ i, j, senk: g.dreh % 2 === 1, strasse: false })
+    else if (g.art === 'gerade' && f.bruecke && f.strasse && !f.strBruecke && f.grund !== 'wasser' && !f.fluss) l.push({ i, j, senk: g.dreh % 2 === 0, strasse: true })
+  }))
+  return l
+}
+/** ein Wagen auf dem oberen Gleis einer solchen Brücke oder auf dem Weg hinauf: er gehört über die Brücke */
+function aufDeck(d: Deck[], w: WagenLage) {
+  const senkrecht = Math.abs(Math.sin(w.w)) > 0.7
+  return d.some((k) => {
+    const dx = w.x - k.i - 0.5, dy = w.y - k.j - 0.5
+    const laengs = k.senk ? dy : dx, quer = k.senk ? dx : dy
+    return senkrecht === k.senk && Math.abs(quer) < 0.3 && Math.abs(laengs) < 0.5 + WAGEN_LAENGE / 2 + 0.05
+  })
 }
 
 function imTunnel(b: Brett, x: number, y: number) {
@@ -943,6 +1004,47 @@ function DoppelPerron({ f, i, j, brett, unter = false }: { f: Feld; i: number; j
   )
 }
 
+/**
+ * das obere Gleis einer Überführung oder Unterführung samt Brücke; seit 2026-12-04 eigene Komponente, damit es über den Wagen und Bussen darunter nochmals
+ * gezeichnet werden kann (Michael: «Wenn Züge oder Individualverkehr unter einer Brücke fährt, müssen sie nicht ein Wagen nach dem anderen komplett ausblenden
+ * sondern das muss fliessen passieren»)
+ */
+function ObenGleis({ g, i, j }: { g: NonNullable<Feld['gleis']>; i: number; j: number }) {
+  const w = wege(g)
+  // Unterführung: das obere Gleis auf einer kurzen Brücke über den Trog
+  if (g.art === 'trog') {
+        const q = wegPunkte({ i, j, ein: w[1][0], aus: w[1][1] }, 2), m = { x: (q[0].x + q[2].x) / 2, y: (q[0].y + q[2].y) / 2 }
+        const p = [0, 1].map((k) => ({ x: m.x + (k ? 1 : -1) * (q[2].x - q[0].x) * 0.3, y: m.y + (k ? 1 : -1) * (q[2].y - q[0].y) * 0.3, w: q[0].w }))
+        return (
+          <g>
+            <path d={linie(p)} transform="translate(0.04 0.06)" fill="none" stroke="rgba(0,0,0,.3)" strokeWidth={0.46} />
+            <path d={linie(p)} fill="none" stroke={F.bruecke} strokeWidth={0.42} />
+            <path d={linie(versetzt(p, 0.2))} fill="none" stroke={F.gelaender} strokeWidth={0.025} />
+            <path d={linie(versetzt(p, -0.2))} fill="none" stroke={F.gelaender} strokeWidth={0.025} />
+            <path d={linie(q)} fill="none" stroke={F.schwelle} strokeWidth={0.22} {...schwellen(q)} />
+            <path d={linie(versetzt(q, 0.065))} fill="none" stroke={F.schiene} strokeWidth={0.028} />
+            <path d={linie(versetzt(q, -0.065))} fill="none" stroke={F.schiene} strokeWidth={0.028} />
+          </g>
+        )
+  }
+  // Überführung: das zweite Gleis auf einer Brücke mit Schatten über dem ersten
+  if (g.art === 'ueberfuehrung') {
+        const p = wegPunkte({ i, j, ein: w[1][0], aus: w[1][1] }, 2)
+        return (
+          <g>
+            <path d={linie(p)} transform="translate(0.04 0.06)" fill="none" stroke="rgba(0,0,0,.25)" strokeWidth={0.46} />
+            <path d={linie(p)} fill="none" stroke={F.bruecke} strokeWidth={0.42} />
+            <path d={linie(versetzt(p, 0.2))} fill="none" stroke={F.gelaender} strokeWidth={0.025} />
+            <path d={linie(versetzt(p, -0.2))} fill="none" stroke={F.gelaender} strokeWidth={0.025} />
+            <path d={linie(p)} fill="none" stroke={F.schwelle} strokeWidth={0.22} {...schwellen(p)} />
+            <path d={linie(versetzt(p, 0.065))} fill="none" stroke={F.schiene} strokeWidth={0.028} />
+            <path d={linie(versetzt(p, -0.065))} fill="none" stroke={F.schiene} strokeWidth={0.028} />
+          </g>
+        )
+  }
+  return null
+}
+
 function GleisBild({ f, i, j, name, weiter = [false, false, false, false], wasser, brett }: {
   f: Feld; i: number; j: number; name?: string; weiter?: boolean[]; wasser?: (u: number, v: number) => boolean; brett?: Brett
 }) {
@@ -988,37 +1090,7 @@ function GleisBild({ f, i, j, name, weiter = [false, false, false, false], wasse
         </g>
       ))}
       {(g.art === 'doppelbahnhof' || g.art === 'doppelbahnhof_m') && <DoppelPerron f={f} i={i} j={j} brett={brett} />}
-      {/* Unterführung: das obere Gleis auf einer kurzen Brücke über den Trog */}
-      {g.art === 'trog' && (() => {
-        const q = wegPunkte({ i, j, ein: w[1][0], aus: w[1][1] }, 2), m = { x: (q[0].x + q[2].x) / 2, y: (q[0].y + q[2].y) / 2 }
-        const p = [0, 1].map((k) => ({ x: m.x + (k ? 1 : -1) * (q[2].x - q[0].x) * 0.3, y: m.y + (k ? 1 : -1) * (q[2].y - q[0].y) * 0.3, w: q[0].w }))
-        return (
-          <g>
-            <path d={linie(p)} transform="translate(0.04 0.06)" fill="none" stroke="rgba(0,0,0,.3)" strokeWidth={0.46} />
-            <path d={linie(p)} fill="none" stroke={F.bruecke} strokeWidth={0.42} />
-            <path d={linie(versetzt(p, 0.2))} fill="none" stroke={F.gelaender} strokeWidth={0.025} />
-            <path d={linie(versetzt(p, -0.2))} fill="none" stroke={F.gelaender} strokeWidth={0.025} />
-            <path d={linie(q)} fill="none" stroke={F.schwelle} strokeWidth={0.22} {...schwellen(q)} />
-            <path d={linie(versetzt(q, 0.065))} fill="none" stroke={F.schiene} strokeWidth={0.028} />
-            <path d={linie(versetzt(q, -0.065))} fill="none" stroke={F.schiene} strokeWidth={0.028} />
-          </g>
-        )
-      })()}
-      {/* Überführung: das zweite Gleis auf einer Brücke mit Schatten über dem ersten */}
-      {g.art === 'ueberfuehrung' && (() => {
-        const p = wegPunkte({ i, j, ein: w[1][0], aus: w[1][1] }, 2)
-        return (
-          <g>
-            <path d={linie(p)} transform="translate(0.04 0.06)" fill="none" stroke="rgba(0,0,0,.25)" strokeWidth={0.46} />
-            <path d={linie(p)} fill="none" stroke={F.bruecke} strokeWidth={0.42} />
-            <path d={linie(versetzt(p, 0.2))} fill="none" stroke={F.gelaender} strokeWidth={0.025} />
-            <path d={linie(versetzt(p, -0.2))} fill="none" stroke={F.gelaender} strokeWidth={0.025} />
-            <path d={linie(p)} fill="none" stroke={F.schwelle} strokeWidth={0.22} {...schwellen(p)} />
-            <path d={linie(versetzt(p, 0.065))} fill="none" stroke={F.schiene} strokeWidth={0.028} />
-            <path d={linie(versetzt(p, -0.065))} fill="none" stroke={F.schiene} strokeWidth={0.028} />
-          </g>
-        )
-      })()}
+      {(g.art === 'trog' || g.art === 'ueberfuehrung') && <ObenGleis g={g} i={i} j={j} />}
       {(g.art === 'prellbock' || g.art === 'doppelprellbock') && punkte.map(({ p: pp }, k) => {
         const ende = pp[pp.length - 1], q = { x: ende.x, y: ende.y }, wq = ende.w, hoch = g.art === 'prellbock' ? 0.36 : 0.3
         return (
@@ -1317,7 +1389,10 @@ function WagenBild({ w, tunnel, farbe = F.karmin, nr = 0 }: { w: WagenLage; tunn
     </g>}
     <g transform={`translate(${w.x} ${w.y}) rotate(${(w.w * 180) / Math.PI})`} opacity={tunnel ? 0.28 : 1}>
       <g transform={kopf && !w.vorne ? 'scale(-1 1)' : undefined}>
-        {bildName ? <ZugBild name={bildName} nr={nr} /> : w.gueter && !kopf ? <GueterwagenBild typ={w.typ ?? 'gedeckt'} beladen={!!w.beladen} nr={nr} /> : <>
+        {/* von oben leicht schräg gezeichnet: fährt der Wagen nach links oder oben, gespiegelt, damit man immer von unten an die Seite sieht; gewechselt wird auf
+            der Diagonale unten links und oben rechts, in Kurven also bei 45° (Michael, 2026-12-04: «die Zugwagen und Loks wenn sie nach links fahren jeweils
+            spiegelt … Die Wagen müssten also immer bei Position 45 Grad in den Kurven wechseln») */}
+        {bildName ? <g transform={Math.sin(w.w) + Math.cos(w.w) < 0 ? 'scale(1 -1)' : undefined}><ZugBild name={bildName} nr={nr} /></g> : w.gueter && !kopf ? <GueterwagenBild typ={w.typ ?? 'gedeckt'} beladen={!!w.beladen} nr={nr} /> : <>
           <rect x={-halb} y={-0.09} width={WAGEN_LAENGE} height={0.18} rx={kopf ? 0.06 : 0.03} fill={w.gueter ? '#dfe5ea' : '#f4f4f4'} stroke="#2f2f2f" strokeWidth={0.012} />
           <rect x={-halb + 0.04} y={-0.045} width={WAGEN_LAENGE - 0.08} height={0.09} rx={0.02} fill="#d9d9d9" />
         </>}
@@ -1634,6 +1709,7 @@ export function Gleisbau() {
   // das Blatt «Als Auftrag teilen» (seit 2026-11-27)
   const [eigenBlatt, setEigenBlatt] = useState(false)
   const [reiter, setReiter] = useState('Gleise')
+  const [unter, setUnter] = useState('Alle')
   const [zielOffen, setZielOffen] = useState(false)
   const [geloest, setGeloest] = useState(false)
   const [geteilt, setGeteilt] = useState(false)
@@ -1725,6 +1801,22 @@ export function Gleisbau() {
   ), [brett, namen])
   const objekte = useMemo(() => objekteBauen(brett, imTunnel), [brett])
   const strassenOben = useMemo(() => <StrassenUeberBild brett={brett} />, [brett])
+  const decks = useMemo(() => deckeFinden(brett), [brett])
+  const deckBild = useMemo(() => decks.length ? (
+    <g pointerEvents="none">
+      {decks.map((d) => { const f = brett[d.j][d.i]
+        return d.strasse ? <GleisBild key={`d${d.i},${d.j}`} f={f} i={d.i} j={d.j} brett={brett} /> : <ObenGleis key={`d${d.i},${d.j}`} g={f.gleis!} i={d.i} j={d.j} /> })}
+    </g>
+  ) : null, [decks, brett])
+  /** die Wagen der Züge; oben: nur die auf einer Brücke, unter der etwas durchfährt (sie kommen nach ihr) */
+  const wagenZeichnen = (oben: boolean) => wagen.flatMap((l, z) => l.slice().reverse().map((w, k) => {
+    if (aufDeck(decks, w) !== oben) return null
+    const fi = Math.floor(w.x), fj = Math.floor(w.y), f = brett[fj]?.[fi]
+    // im Tunnel, unter einer Galerie und im Depot unsichtbar (Michael, 2026-11-26: «Alles, was in einem Tunnel drin ist, muss unsichtbar sein», «Im Depot soll
+    // der Zug auch unsichtbar sein»); unter einer Brücke seit 2026-12-04 nicht mehr, die Brücke liegt darüber
+    if (imTunnel(brett, w.x, w.y) || (bauGilt(f) && (f!.bau === 'galerie' || f!.bau === 'depot'))) return null
+    return <WagenBild key={`${z}-${k}`} nr={k + z * 7} w={w} tunnel={bauGilt(f) && f!.bau !== 'gueter'} farbe={zuege.current[z]?.art === 'gueter' ? GUETER_LOK : z ? ZUG_FARBEN[(z - 1) % ZUG_FARBEN.length] : F.karmin} />
+  }))
   const oberleitung = useMemo(() => <OberleitungBild brett={brett} />, [brett])
   // Bäume, Häuser und Büsche nur, wo man sie erkennt: ab 10 Bildpunkten je Feld und nur im sichtbaren Ausschnitt (grosse Bretter bis 192 × 108)
   const [buehneGr, setBuehneGr] = useState({ w: 0, h: 0 })
@@ -3174,19 +3266,16 @@ export function Gleisbau() {
           <rect x={-RAHMEN_B} y={-RAHMEN_B} width={SP + 2 * RAHMEN_B} height={ZE + 2 * RAHMEN_B} rx={0.14} fill="transparent" />
           {/* im Tunnel und unter einer Überführung ist ein Wagen unsichtbar (Michael, 2026-11-25: «Züge im Tunnel oder unter Brücken unsichtbar machen»),
               unter dem Dach von Depot und Galerie blass wie bisher */}
-          {wagen.flatMap((l, z) => l.slice().reverse().map((w, k) => {
-            const fi = Math.floor(w.x), fj = Math.floor(w.y), f = brett[fj]?.[fi]
-            // auch unter einer Galerie unsichtbar (Michael, 2026-11-26: «Alles, was in einem Tunnel drin ist, muss unsichtbar sein»)
-            // seit 2026-11-26 auch im Depot (Michael: «Im Depot soll der Zug auch unsichtbar sein»)
-            if (imTunnel(brett, w.x, w.y) || unterBruecke(f, fi, fj, w) || (bauGilt(f) && (f!.bau === 'galerie' || f!.bau === 'depot'))) return null
-            return <WagenBild key={`${z}-${k}`} nr={k + z * 7} w={w} tunnel={bauGilt(f) && f!.bau !== 'gueter'} farbe={zuege.current[z]?.art === 'gueter' ? GUETER_LOK : z ? ZUG_FARBEN[(z - 1) % ZUG_FARBEN.length] : F.karmin} />
-          }))}
+          {wagenZeichnen(false)}
           {oben}
           {oberleitung}
           {strassenOben}
           <PasserelleBild brett={brett} />
           {/* die Busse, im Strassentunnel unsichtbar */}
           {faehrt && busLagen.map((l, k) => (l.tunnel ? null : <BusBild key={`bus${k}`} x={l.x} y={l.y} w={l.w} farbe={BUS_FARBEN[(busse.current[k]?.nr ?? k) % BUS_FARBEN.length]} />))}
+          {/* die Brücken nochmals über Wagen und Bussen darunter, dann die Wagen auf ihnen (seit 2026-12-04) */}
+          {deckBild}
+          {wagenZeichnen(true)}
           <SchrankenBild brett={brett} wagen={wagen.flat()} />
           {/* abgestellte Wagen, längs zum Gleis */}
           {brett.flatMap((z, j) => z.map((f, i) => f.wagen && wagenGilt(f)
@@ -3541,13 +3630,22 @@ export function Gleisbau() {
                   <button type="button" onClick={() => { setZugWahlFeld('neu'); knopfTon(true) }}
                           className={`${hinweis?.werkzeug === 'Züge' ? LEUCHTEN : ''} shrink-0 rounded-lg px-1.5 py-1 text-[13px] font-bold text-sbb-metal sm:px-3 sm:text-sm dark:text-sbb-storm ${auftrag ? 'order-last' : 'order-1'}`}>Züge</button>
                   {gruppen.map((g, gk) => (
-                    <button key={g.titel} type="button" role="tab" aria-selected={reiter === g.titel} onClick={() => setReiter(g.titel)}
+                    <button key={g.titel} type="button" role="tab" aria-selected={reiter === g.titel} onClick={() => { setReiter(g.titel); setUnter('Alle') }}
                             className={`${gk ? 'order-2' : ''} ${hinweisReiter === g.titel && reiter !== g.titel ? LEUCHTEN : ''} shrink-0 rounded-lg px-1.5 py-1 text-[13px] font-bold sm:px-3 sm:text-sm ${reiter === g.titel ? 'bg-sbb-milk dark:bg-sbb-midnight' : 'text-sbb-metal dark:text-sbb-storm'}`}>{g.titel}</button>
                   ))}
                 </div>
+                {/* Unterkategorien als kleine Chips (seit 2026-12-04); im Tutorial und im Auftrag immer alles, damit der Hinweis sein Werkzeug findet */}
+                {!auftrag && !hinweis?.werkzeug && UNTER[reiter] && (
+                  <div className="flex gap-1 overflow-x-auto px-2 pt-1 [scrollbar-width:none]" aria-label="Unterkategorie">
+                    {['Alle', ...UNTER[reiter].map(([n]) => n)].map((n) => (
+                      <button key={n} type="button" aria-pressed={unter === n} onClick={() => { setUnter(n); knopfTon(true) }}
+                              className={`shrink-0 rounded-full border px-2.5 py-0.5 text-xs ${unter === n ? 'border-[#5a5a5a] bg-[#5a5a5a] text-white' : 'border-sbb-cloud text-sbb-metal dark:border-sbb-iron dark:text-sbb-storm'}`}>{n}</button>
+                    ))}
+                  </div>
+                )}
                 <KnopfBoden.Provider value={boden}>
                 <div className="flex gap-1.5 overflow-x-auto px-2 pb-1 pt-1.5 [scrollbar-width:none]">
-                  {(gruppen.find((g) => g.titel === reiter) ?? gruppen[0]).l.filter(({ w }) => (takt > 0 || w.art !== 'knoten') && !(auftrag && ((w.art === 'zug' && w.zug === 'g') || w.art === 'wagen')) && !(!aufgabe && w.art === 'zug'))
+                  {(gruppen.find((g) => g.titel === reiter) ?? gruppen[0]).l.filter(({ w }) => (auftrag || hinweis?.werkzeug || inUnter(reiter, unter, w)) && (takt > 0 || w.art !== 'knoten') && !(auftrag && ((w.art === 'zug' && w.zug === 'g') || w.art === 'wagen')) && !(!aufgabe && w.art === 'zug'))
                     .map(({ w, text }) => ({ w, text: auftrag && w.art === 'zug' ? 'Zug einsetzen' : w.art === 'grund' && w.grund === 'wiese' ? BODEN_NAME[boden] : text })).map(({ w, text }) => (
                     <button key={`${text}${JSON.stringify(w)}`} type="button" aria-pressed={gleich(w, werkzeug)} title={gleich(w, werkzeug) ? 'Nochmals tippen dreht' : undefined}
                             onClick={() => { if (gleich(w, werkzeug)) { setDreh(((dreh + 1) % 4) as Dreh); knopfTon(true) } else setWerkzeug(w) }}
