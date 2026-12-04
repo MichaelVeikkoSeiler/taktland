@@ -3,7 +3,7 @@
  * dann «Zug Memory»): Kartenpaare mit den Loks und Wagen aus Michaels Seitenansichten (assets/gleisbau/zug/seite_*.webp). Ohne Lesen spielbar, kein
  * Verlieren, keine Zeit, keine Punkte; ein falsches Paar dreht sich einfach wieder um. Funktioniert ohne Empfang, keine Links hinaus. Alles gewählt.
  */
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { antwortTon } from '../audio'
 import { konfettiWerfen } from './Bilderpuzzle'
 import { Zurueck } from './Zurueck'
@@ -47,25 +47,57 @@ const FALSCH_MS = 1100
  */
 const GB = import.meta.glob<string>('../assets/gleisbau/gb_{grund,textur,obj}_*.webp', { eager: true, import: 'default' })
 const gb = (n: string) => GB[`../assets/gleisbau/${n}.webp`]
-const BOEDEN: Array<{ grund: string; deko: string[] }> = [
-  { grund: 'gb_grund_wiese_01', deko: ['gb_obj_laubbaum_01', 'gb_obj_laubbaum_02', 'gb_obj_busch_01', 'gb_obj_busch_02', 'gb_obj_haus_01', 'gb_obj_haus_03', 'gb_obj_nadelbaum_01', 'gb_obj_fels_01'] },
-  { grund: 'gb_grund_winter_01', deko: ['gb_obj_nadelbaum_schnee_01', 'gb_obj_nadelbaum_schnee_02', 'gb_obj_schneemann_01', 'gb_obj_haus_winter_01', 'gb_obj_busch_winter_01'] },
-  { grund: 'gb_textur_acker_01', deko: ['gb_obj_scheune_01', 'gb_obj_bauernhof_01', 'gb_obj_laubbaum_03', 'gb_obj_busch_01'] },
-  { grund: 'gb_textur_waldboden_01', deko: ['gb_obj_nadelbaum_02', 'gb_obj_nadelbaum_03', 'gb_obj_nadelbaum_04', 'gb_obj_laubbaum_04', 'gb_obj_fels_02'] },
-  { grund: 'gb_grund_stadt_01', deko: ['gb_obj_stadt_altstadt_01', 'gb_obj_stadt_block_01', 'gb_obj_laubbaum_02'] },
+/** Böden mit Gewicht: Acker seltener (Michael, 2026-12-04: «bitte etwas weniger Acker, dafür auch mal Weichen oder Kurven oder so einbauen») */
+const BOEDEN: Array<{ grund: string; deko: string[]; gewicht: number }> = [
+  { grund: 'gb_grund_wiese_01', gewicht: 4, deko: ['gb_obj_laubbaum_01', 'gb_obj_laubbaum_02', 'gb_obj_busch_01', 'gb_obj_busch_02', 'gb_obj_haus_01', 'gb_obj_haus_03', 'gb_obj_nadelbaum_01', 'gb_obj_fels_01'] },
+  { grund: 'gb_grund_winter_01', gewicht: 2, deko: ['gb_obj_nadelbaum_schnee_01', 'gb_obj_nadelbaum_schnee_02', 'gb_obj_schneemann_01', 'gb_obj_haus_winter_01', 'gb_obj_busch_winter_01'] },
+  { grund: 'gb_textur_acker_01', gewicht: 1, deko: ['gb_obj_scheune_01', 'gb_obj_bauernhof_01', 'gb_obj_laubbaum_03', 'gb_obj_busch_01'] },
+  { grund: 'gb_textur_waldboden_01', gewicht: 2, deko: ['gb_obj_nadelbaum_02', 'gb_obj_nadelbaum_03', 'gb_obj_nadelbaum_04', 'gb_obj_laubbaum_04', 'gb_obj_fels_02'] },
+  { grund: 'gb_grund_stadt_01', gewicht: 2, deko: ['gb_obj_stadt_altstadt_01', 'gb_obj_stadt_block_01', 'gb_obj_laubbaum_02'] },
 ].filter((b) => gb(b.grund))
-interface Feld { grund: string; deko: Array<{ bild: string; x: number; y: number }> }
+/**
+ * Gleisbilder für die Ansicht von oben: das Fahrzeug immer auf dem geraden Gleis in der Mitte, dazu eine Weiche nach oben oder unten, ein zweites Gleis oder
+ * eine Kurve in der Ecke; je Bild die freien Plätze für den Schmuck (x von, x bis, y). Formen und Gewichte gewählt.
+ */
+const GLEISBILDER: Array<{ gewicht: number; extra: string[]; platz: Array<[number, number, number]> }> = [
+  { gewicht: 2, extra: [], platz: [[40, 160, 48], [240, 360, 252]] },
+  { gewicht: 2, extra: ['M 40 150 C 150 150 230 130 330 -40'], platz: [[40, 130, 48], [60, 360, 252]] },
+  { gewicht: 2, extra: ['M 360 150 C 250 150 170 170 70 340'], platz: [[40, 360, 48], [270, 360, 252]] },
+  { gewicht: 1, extra: ['M -10 258 L 410 258'], platz: [[40, 160, 48], [240, 360, 48]] },
+  { gewicht: 2, extra: ['M 245 340 C 245 260 290 228 410 228'], platz: [[40, 360, 48], [40, 160, 252]] },
+  { gewicht: 1, extra: ['M -10 42 C 110 42 150 72 155 -40'], platz: [[250, 360, 48], [40, 360, 252]] },
+]
+const gewichtet = <T extends { gewicht: number },>(l: T[]) => {
+  let r = Math.random() * l.reduce((a, b) => a + b.gewicht, 0)
+  for (const x of l) { r -= x.gewicht; if (r < 0) return x }
+  return l[l.length - 1]
+}
+interface Feld { grund: string; deko: Array<{ bild: string; x: number; y: number }>; extra: string[] }
 const zufall = <T,>(l: T[]) => l[Math.floor(Math.random() * l.length)]
-function feldWaehlen(): Feld {
-  const b = zufall(BOEDEN)
-  const d = b.deko.filter(gb)
-  // je eines oben und unten, links oder rechts, ausserhalb des Gleises
-  const oben = { bild: zufall(d), x: 40 + Math.random() * 120, y: 48 }, unten = { bild: zufall(d), x: 240 + Math.random() * 120, y: 252 }
-  return { grund: b.grund, deko: d.length ? [oben, unten] : [] }
+function feldWaehlen(seite: boolean): Feld {
+  const b = gewichtet(BOEDEN), d = b.deko.filter(gb)
+  // von der Seite immer gerade (Weichen sieht man dort nicht), oben und unten je ein Schmuck
+  const g = seite ? GLEISBILDER[0] : gewichtet(GLEISBILDER)
+  const deko = d.length ? g.platz.map(([x0, x1, y]) => ({ bild: zufall(d), x: x0 + Math.random() * (x1 - x0), y })) : []
+  return { grund: b.grund, deko, extra: g.extra }
 }
 const F = { schotter: '#c2bbb0', schwelle: '#8b8074', schiene: '#4a4a4a' }
+/** ein Gleis entlang eines Pfads wie im Gleisbau: Schotter, Schwellen, zwei Schienen (als Maske, damit sie auch in Kurven parallel bleiben) */
+function GleisPfad({ d, id }: { d: string; id: string }) {
+  return <>
+    <defs>
+      <mask id={id} maskUnits="userSpaceOnUse" x={-50} y={-50} width={500} height={400}>
+        <path d={d} fill="none" stroke="#fff" strokeWidth={32} /><path d={d} fill="none" stroke="#000" strokeWidth={22} />
+      </mask>
+    </defs>
+    <path d={d} fill="none" stroke={F.schotter} strokeWidth={64} />
+    <path d={d} fill="none" stroke={F.schwelle} strokeWidth={52} strokeDasharray="9 11" />
+    <path d={d} fill="none" stroke={F.schiene} strokeWidth={32} mask={`url(#${id})`} />
+  </>
+}
 /** die Vorderseite einer Fahrzeugkarte: Gleisbau-Feld, das Fahrzeug in der Mitte auf dem Gleis */
 function FahrzeugFeld({ m, feld }: { m: Motiv; feld: Feld }) {
+  const id = useId().replace(/:/g, '')
   return (
     <svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" className="size-full" aria-hidden="true">
       <image href={gb(feld.grund)} x={0} y={0} width={400} height={300} preserveAspectRatio="xMidYMid slice" />
@@ -76,10 +108,9 @@ function FahrzeugFeld({ m, feld }: { m: Motiv; feld: Feld }) {
         <rect x={0} y={194} width={400} height={5} fill={F.schiene} />
         <image href={m.url} x={20} y={90} width={360} height={106} preserveAspectRatio="xMidYMax meet" />
       </> : <>
-        {/* von oben: quer ein gerades Gleis wie im Gleisbau, das Fahrzeug darauf */}
-        <rect x={0} y={118} width={400} height={64} fill={F.schotter} />
-        {Array.from({ length: 21 }, (_, i) => <rect key={i} x={i * 20 + 4} y={124} width={9} height={52} fill={F.schwelle} />)}
-        <rect x={0} y={134} width={400} height={5} fill={F.schiene} /><rect x={0} y={161} width={400} height={5} fill={F.schiene} />
+        {/* von oben: das Fahrzeug auf dem geraden Gleis in der Mitte, Weichen und Kurven daneben */}
+        {feld.extra.map((d, i) => <GleisPfad key={i} d={d} id={`${id}e${i}`} />)}
+        <GleisPfad d="M -10 150 L 410 150" id={`${id}h`} />
         <image href={m.url} x={16} y={95} width={368} height={110} preserveAspectRatio="xMidYMid meet" />
       </>}
     </svg>
@@ -95,7 +126,7 @@ function mischen<T>(a: T[]): T[] {
 }
 function legen(paare: number, l: Motiv[]): Karte[] {
   const motive = mischen(l.map((_, i) => i)).slice(0, paare)
-  const felder = new Map(motive.map((m) => [m, l[m].voll ? undefined : feldWaehlen()]))
+  const felder = new Map(motive.map((m) => [m, l[m].voll ? undefined : feldWaehlen(!!l[m].seite)]))
   return mischen(motive.flatMap((m) => [m, m])).map((motiv, id) => ({ id, motiv, offen: false, gefunden: false, feld: felder.get(motiv) }))
 }
 

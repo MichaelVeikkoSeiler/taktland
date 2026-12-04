@@ -11,8 +11,6 @@ import bahnhoefeDunkel from '../assets/auftakt-bahnhoefe-dunkel.webp'
 import gleisbauHell from '../assets/auftakt-gleisbau-hell.webp'
 import gleisbauDunkel from '../assets/auftakt-gleisbau-dunkel.webp'
 import { nichtGezaehlt } from '../zaehlen'
-import logbuchHell from '../assets/auftakt-logbuch-hell.webp'
-import logbuchDunkel from '../assets/auftakt-logbuch-dunkel.webp'
 import probefahrenHell from '../assets/auftakt-probefahren.webp'
 import probefahrenDunkel from '../assets/auftakt-probefahren-dunkel.webp'
 import { SPIELE } from '../spiele'
@@ -40,13 +38,13 @@ const GROSS = [
 const KLEIN = [
   // seit 2026-12-03 an erster Stelle (Michael: «Weichenwerk soll bei Ausserdem an erster Stelle sein»), statt «In deiner Nähe» der Hinweis auf das kommende Spiel (Michael: «Bei Ausserdem statt «In deiner Nähe» Werbung für das
   // bevorstehende bald fertige Spiel «Weichenwerk» machen»); seit 2026-12-04 wieder «Gleisbau» (Michael: «Wir bleiben bei Gleisbau, das Spiel soll nirgendwo Weichenwerk heissen»); öffnet nur auf den eigenen Geräten, für alle anderen ohne Link
-  // seit 2026-12-04 auch am Desktop, dort vier Kacheln in einer Reihe (Michael: «Warum ist jetzt bei Ausserdem die Ankündigung für den Gleisbau weg?»)
+  // seit 2026-12-04 auch am Desktop (Michael: «Warum ist jetzt bei Ausserdem die Ankündigung für den Gleisbau weg?»)
   { titel: 'Gleisbau', adresse: '#/gleisbau', hell: gleisbauHell, dunkel: gleisbauDunkel, bald: true,
     text: () => 'Gleise legen, Weichen stellen, Züge fahren lassen' },
   { titel: 'Bahnhöfe und Strecken', adresse: '#/bahnhoefe', hell: bahnhoefeHell, dunkel: bahnhoefeDunkel,
     text: (i: BahnhofIndex) => `${zahl(i.bahnhoefe_gesamt)} Bahnhöfe nachschlagen` },
   { titel: 'Mitfahren', adresse: '#/fahrt', hell: fahrtHell, dunkel: fahrtDunkel, klasse: NUR_DESKTOP, text: () => 'Im Zug per GPS, was als Nächstes kommt' },
-  { titel: 'Reisetasche', adresse: '#/logbuch', hell: logbuchHell, dunkel: logbuchDunkel, text: () => 'Logbuch, Sammelheft, Favoriten, Fahrtblatt' },
+  // die Reisetasche seit 2026-12-04 nicht mehr hier, sie hat ihren Reiter oben (Michael: «bei Ausserdem kannst du die Reisetasche auf allen Devices entfernen»)
 ]
 
 /** Zahlen über 9999 mit Apostroph, darunter ohne: auf der Startseite bewusst ohne Apostroph ab 1000
@@ -104,7 +102,7 @@ export function Start({ index }: { index: BahnhofIndex }) {
         ))}
       </ul>
       <h3 className="mt-6 text-lg font-bold">Ausserdem</h3>
-      <ul className="mt-2 grid gap-2 md:grid-cols-3 xl:grid-cols-4">
+      <ul className="mt-2 grid gap-2 md:grid-cols-3">
         {KLEIN.map((k) => (
           <li key={k.titel} className={'klasse' in k && k.klasse ? k.klasse : 'flex'}>
             {(() => {
