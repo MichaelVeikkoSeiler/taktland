@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { ausKarteSetzen } from '../mitfahren'
 import { tonBereitlegen } from '../fahrt'
 import { dreiDVormerken, fuehrerstandVormerken } from '../relief'
 import {
@@ -10,6 +11,8 @@ import Wischen from './Wischen'
 
 /** Eine Probefahrt starten: die Seite «Strecke» öffnet gleich den Fahrtmodus; der Ton braucht den Tipp */
 export function probeStarten(w: StreckenWahl) {
+  // KartenWahl setzt es danach wieder, wenn die Fahrt von dort kommt
+  ausKarteSetzen(null)
   tonBereitlegen()
   // gleich im Führerstand (Michael, 2026-12-01: «Wenn man die Probefahrt startet, soll standardmässig der Führerstand eingeschaltet sein»)
   fuehrerstandVormerken()

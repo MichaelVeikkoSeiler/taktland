@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { type PlanHalt, planStelle, planZeitBei, probePlan, von3dland, zurueckNach } from '../mitfahren'
+import { ausKarte, type PlanHalt, planStelle, planZeitBei, probePlan, von3dland, zurueckNach } from '../mitfahren'
 import { probeZuegeSuchen, type ProbeZug } from '../fahrplan'
 import type { MeldeArt, PultAussen } from './Fuehrerpult'
 import { neuLadenSperren } from '../serviceWorker'
@@ -617,6 +617,11 @@ export function Fahrtmodus({ fahrweg, text, probefahrt, piepen, titel, beenden, 
     if (ansage.current) ansage.current.textContent = `Angekommen in ${zielName}.`
   })
   const fahrtBeenden = () => beenden([...hinter.current].sort((a, b) => a.s - b.s))
+  // von der Karte bei «Probefahren» gestartet: am Ziel «Fahrt schliessen» zurück auf die Karte mit der Strecke (Michael, 2026-12-04)
+  const [zurKarte] = useState(() => {
+    const q = new URLSearchParams(window.location.hash.split('?')[1] ?? '')
+    return !!probefahrt && !!ausKarte && String(ausKarte.von) === q.get('von') && String(ausKarte.nach) === q.get('nach')
+  })
   const ankunftKarte = ankunft === 'offen' && (
     <div className="mt-3 rounded-lg bg-fahrt-bahnhof px-4 py-5 text-white" role="status">
       <p className="flex items-center gap-2 text-xs uppercase tracking-wide">
@@ -628,8 +633,14 @@ export function Fahrtmodus({ fahrweg, text, probefahrt, piepen, titel, beenden, 
           vorher Beenden, Weiterfahren oder Nochmals und Retour */}
       {/* in der Probefahrt «Zur Bilanz» über die ganze Breite, darunter Wiederholen und Retour */}
       <div className={`mt-4 grid gap-2 ${probefahrt && retour ? 'grid-cols-2' : ''}`}>
+        {zurKarte && (
+          <button type="button" onClick={() => { window.location.hash = '#/modellbahn' }}
+                  className={`rounded-lg bg-white px-2 py-2.5 font-bold text-sbb-black ${probefahrt && retour ? 'col-span-2' : ''}`}>
+            Fahrt schliessen
+          </button>
+        )}
         <button type="button" onClick={fahrtBeenden}
-                className={`rounded-lg bg-white px-2 py-2.5 font-bold text-sbb-black ${probefahrt && retour ? 'col-span-2' : ''}`}>
+                className={`rounded-lg px-2 py-2.5 ${zurKarte ? 'border border-white/70 font-medium' : 'bg-white font-bold text-sbb-black'} ${probefahrt && retour ? 'col-span-2' : ''}`}>
           Zur Bilanz
         </button>
         {/* Wiederholen und Retour nur in der Probefahrt (Michael, 2026-10-02) */}

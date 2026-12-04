@@ -17,6 +17,7 @@ import { wegSuchen } from '../wegsuche'
 import { abschnittVerlauf } from './Fahrplanspiele'
 import { type Box, KARTEN_KNOPF, KartenPlatz, lage, Netzkarte, pfad, useKarte } from './Netzkarte'
 import { probeStarten } from './Probefahrten'
+import { ausKarte, ausKarteSetzen } from '../mitfahren'
 
 /** so viele Bahnhöfe ganz herausgezoomt, näher mit dem Quadrat des Zooms mehr (gewählt) */
 const BAHNHOEFE_GANZ = 25
@@ -32,9 +33,12 @@ export function KartenWahl({ ziele }: { ziele: IndexEintrag[] }) {
   const [netz, setNetz] = useState<StreckenNetz | null>(null)
   useEffect(() => { streckenLaden().then(setNetz).catch(() => {}) }, [])
   const nachbarn = useMemo(() => (netz ? nachbarnBauen(netz, new Set()) : null), [netz])
-  const [von, setVon] = useState<number | null>(null)
-  const [nach, setNach] = useState<number | null>(null)
-  const [ueber, setUeber] = useState<number | null>(null)
+  // nach «Fahrt schliessen» wieder mit der gefahrenen Strecke
+  const [von, setVon] = useState<number | null>(ausKarte?.von ?? null)
+  const [nach, setNach] = useState<number | null>(ausKarte?.nach ?? null)
+  const [ueber, setUeber] = useState<number | null>(ausKarte?.ueber ?? null)
+  const oben = useRef<HTMLDivElement | null>(null)
+  useEffect(() => { if (ausKarte) window.setTimeout(() => oben.current?.scrollIntoView({ block: 'start' }), 300) }, [])
   const [zug, setZug] = useState<{ x: number; y: number } | null>(null)
   const zugVon = useRef<number | null>(null)
   /** die Maus hat schon beim Loslassen gewählt: der Klick danach zählt nicht nochmals */
@@ -48,7 +52,15 @@ export function KartenWahl({ ziele }: { ziele: IndexEintrag[] }) {
   const nachUic = useMemo(() => new Map(halte.map((h) => [h.uic, h])), [halte])
   const start = useMemo<Box>(() => {
     const [x0, y0] = lage(47.85, 5.9), [x1, y1] = lage(45.8, 10.55)
-    return { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, w: (x1 - x0) * 1.02 }
+    const ganz = { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, w: (x1 - x0) * 1.02 }
+    // zurück von der Fahrt: der Ausschnitt um die gefahrene Strecke, mit Rand, höchstens die ganze Schweiz (gewählt)
+    const p = ausKarte ? [ausKarte.von, ausKarte.nach, ausKarte.ueber].map((u) => ziele.find((b) => b.uic === u))
+      .filter((b): b is IndexEintrag => !!b && b.lat !== null && b.lon !== null).map((b) => lage(b.lat!, b.lon!)) : []
+    if (p.length < 2) return ganz
+    const xs = p.map((q) => q[0]), ys = p.map((q) => q[1])
+    const w = Math.min(ganz.w, Math.max(ganz.w / 12, (Math.max(...xs) - Math.min(...xs)) * 1.8, (Math.max(...ys) - Math.min(...ys)) * 1.8 * 1.5))
+    return { cx: (Math.max(...xs) + Math.min(...xs)) / 2, cy: (Math.max(...ys) + Math.min(...ys)) / 2, w }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   // der Weg: von (über) nach, je Stück der kürzeste im Netz
@@ -90,15 +102,15 @@ export function KartenWahl({ ziele }: { ziele: IndexEintrag[] }) {
   const anleitung = !von ? 'Tippe auf den Start.' : !nach ? `Start: ${name(von)}. Jetzt das Ziel antippen.` : null
 
   return (
-    <div className="mt-4">
+    <div ref={oben} className="mt-4 scroll-mt-4">
       <p className="min-h-6 text-sm font-medium">{anleitung ?? `${name(von)} → ${name(nach)}${ueber ? ` über ${name(ueber)}` : ''}`}</p>
       <p className="text-xs text-sbb-metal dark:text-sbb-storm">
         {!von || !nach ? '' : !weg && netz ? <span className="text-sbb-red">Im Netz liess sich kein Weg finden.</span>
           : 'Ein weiterer Bahnhof wird das Ziel, der bisherige der Halt «über». Ein Tipp daneben beginnt neu.'}
       </p>
-      <Netzkarte daten={daten} linien={linien} start={start} ohneOrte titel="Karte zum Wählen der Strecke" knoepfeInKarte
+      <Netzkarte daten={daten} linien={linien} start={start} ohneOrte titel="Karte zum Wählen der Strecke" knoepfeInKarte radOhneTaste
         obenRechts={von && nach && weg ? (
-          <button type="button" onClick={() => { dreiDVormerken(); probeStarten({ von, nach, ueber }) }}
+          <button type="button" onClick={() => { dreiDVormerken(); probeStarten({ von, nach, ueber }); ausKarteSetzen({ von, nach, ueber }) }}
                   className="flex h-10 items-center gap-2 rounded-lg bg-sbb-red px-4 font-bold text-white shadow-[0_1px_3px_rgba(0,0,0,0.45)] hover:bg-sbb-red125">
             <svg viewBox="0 0 16 16" className="size-3.5" aria-hidden="true" fill="currentColor"><path d="M4 2.5v11l9-5.5z" /></svg>Start
           </button>

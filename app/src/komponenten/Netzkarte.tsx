@@ -283,7 +283,7 @@ interface Beschriftung { x: number; y: number; name: string; uic?: number }
  */
 export function Netzkarte({
   daten, linien, start, presets = [], hervor, punkte = [], zeichnen,
-  linieOeffnen, seiten, bahnhofOeffnen, beschriftung, titel, ohneOrte, ohneNamen, starr, knoepfeInKarte, obenRechts, untenRechts,
+  linieOeffnen, seiten, bahnhofOeffnen, beschriftung, titel, ohneOrte, ohneNamen, starr, knoepfeInKarte, obenRechts, untenRechts, radOhneTaste,
 }: {
   daten: KartenDaten
   linien: Map<number, Stueck[]>
@@ -312,6 +312,8 @@ export function Netzkarte({
   knoepfeInKarte?: boolean
   obenRechts?: ReactNode
   untenRechts?: ReactNode
+  /** das Mausrad zoomt auch ohne Strg (Michael, 2026-12-04, Probefahren auf der Karte: «soll man mit dem Mausrad ein und auszoomen können») */
+  radOhneTaste?: boolean
 }) {
   const [box, setBox] = useState<Box>(start)
   const seen = useSeen()
@@ -429,14 +431,14 @@ export function Netzkarte({
     const el = rahmen.current
     if (!el || starr) return
     const rad = (e: WheelEvent) => {
-      if (!e.ctrlKey && !e.metaKey) return
+      if (!radOhneTaste && !e.ctrlKey && !e.metaKey) return
       e.preventDefault()
       const p = zuKarte(e.clientX, e.clientY)
       zoomen(Math.exp(-e.deltaY * 0.002), p?.x, p?.y)
     }
     el.addEventListener('wheel', rad, { passive: false })
     return () => el.removeEventListener('wheel', rad)
-  }, [zoomen, zuKarte, starr])
+  }, [zoomen, zuKarte, starr, radOhneTaste])
 
   function runter(e: React.PointerEvent<HTMLDivElement>) {
     zeiger.current.set(e.pointerId, { x: e.clientX, y: e.clientY })

@@ -73,6 +73,13 @@ export function planStelle(plan: PlanHalt[], t: number): { s: number; v: number 
   return { s: plan[plan.length - 1].s, v: 0 }
 }
 
+/**
+ * die Strecke, die zuletzt auf der Karte von «Probefahren» gestartet wurde (Michael, 2026-12-04: «Ist die Fahrt beendet erscheint ein Button «Fahrt schliessen»
+ * und man landet wieder auf der Karte mit der eingeblendeten Strecke»): nur im Speicher der Seite, nach Neuladen weg
+ */
+export let ausKarte: { von: number; nach: number; ueber: number | null } | null = null
+export function ausKarteSetzen(w: typeof ausKarte) { ausKarte = w }
+
 /** von 3dland.ch hierher gekommen (von3d=1 in der Adresse): gemerkt, bevor die Seite «Strecke» die Adresse ersetzt */
 export let von3dland = false
 /** in Taktland aus der Virtuellen Schweiz hierher gekommen (zurueck= in der Adresse, Michael, 2026-11-11): wohin «Zurück» führt */
