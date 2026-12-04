@@ -30,7 +30,8 @@ import quartettHell from './assets/auftakt-quartett-hell.webp'
 import quartettDunkel from './assets/auftakt-quartett-dunkel.webp'
 import dominoHell from './assets/auftakt-domino-hell.webp'
 import dominoDunkel from './assets/auftakt-domino-dunkel.webp'
-import zugmemoryBild from './assets/auftakt-zugmemory.webp'
+import memoryHell from './assets/auftakt-memory-hell.webp'
+import memoryDunkel from './assets/auftakt-memory-dunkel.webp'
 
 export type SpielStatus = 'spielbereit' | 'im-bau'
 
@@ -80,12 +81,14 @@ export const SPIELE: Spiel[] = [
       + 'Brille auch auf dem Tisch vor dir. Im Führerstand fährst du selbst, mit dem echten Wetter der nächsten Station. Ein Modell, '
       + 'kein Abbild der Wirklichkeit. Dazu die Probefahrten, die einen Weg wie unterwegs abspielen.',
   },
+  // seit 2026-12-04 vor «Wo fahre ich?» und Bahnhofsuche dahinter, damit nicht zwei Köpfe nacheinander stehen (Michael: «Spiele Bahnhofsuche und Fahrplan-Puzzle tauschen»)
+  // Michael, 2026-11-14: «6 und 7 gerne umsetzen» (Fahrplan-Puzzle, Reisedauer); seit 2026-11-15 Michaels Bilder (Michael: «Hier die Bilder für die Spiele Fahrplan Puzzle und Reisedauer»)
   {
-    id: 'erraten', titel: 'Bahnhofsuche', status: 'spielbereit', adresse: '#/erraten',
-    kurz: 'Sechs verdeckte Hinweise, ein Bahnhof: Wie wenige brauchst du?',
-    bild: { hell: erratenHell, dunkel: erratenDunkel, alt: 'Illustration: Jemand spielt «Bahnhofsuche» auf dem Tablet.' },
-    beschreibung: 'Taktland denkt an einen Bahnhof. Decke Hinweise wie Kanton, Höhe oder Ein- und Aussteigende auf und rate: '
-      + 'je weniger Hinweise, desto mehr Punkte. Allein oder mit mehreren, auf einem oder mehreren Geräten.',
+    id: 'puzzle', titel: 'Fahrplan-Puzzle', status: 'spielbereit', adresse: '#/puzzle',
+    kurz: 'Vier Halte eines Zugs, gemischt: In welcher Reihenfolge fährt er sie an?',
+    bild: { hell: puzzleHell, dunkel: puzzleDunkel, alt: 'Illustration: ein Zug am Perron, daneben ein Fahrplan mit vier Halten voller Fragezeichen.' },
+    beschreibung: 'Ein Zug fährt von A nach B. Vier seiner Halte dazwischen sind gemischt: Bring sie in die richtige Reihenfolge. '
+      + 'Mit dem Fahrplan von opentransportdata.swiss, allein oder mit mehreren.',
   },
   // Michael, 2026-10-18: «Wo bin ich passt gut»; seit 2026-11-20 mit eigenem Bild (Michael: «Hier die neuen Bilder …»)
   {
@@ -95,13 +98,12 @@ export const SPIELE: Spiel[] = [
     beschreibung: 'Taktland setzt dich in den Führerstand, irgendwo auf einer Strecke, ohne Ortstafeln und Namen. Fahr ein '
       + 'Stück mit und tippe auf der Karte, wo du warst: je näher, desto mehr Punkte.',
   },
-  // Michael, 2026-11-14: «6 und 7 gerne umsetzen» (Fahrplan-Puzzle, Reisedauer); seit 2026-11-15 Michaels Bilder (Michael: «Hier die Bilder für die Spiele Fahrplan Puzzle und Reisedauer»)
   {
-    id: 'puzzle', titel: 'Fahrplan-Puzzle', status: 'spielbereit', adresse: '#/puzzle',
-    kurz: 'Vier Halte eines Zugs, gemischt: In welcher Reihenfolge fährt er sie an?',
-    bild: { hell: puzzleHell, dunkel: puzzleDunkel, alt: 'Illustration: ein Zug am Perron, daneben ein Fahrplan mit vier Halten voller Fragezeichen.' },
-    beschreibung: 'Ein Zug fährt von A nach B. Vier seiner Halte dazwischen sind gemischt: Bring sie in die richtige Reihenfolge. '
-      + 'Mit dem Fahrplan von opentransportdata.swiss, allein oder mit mehreren.',
+    id: 'erraten', titel: 'Bahnhofsuche', status: 'spielbereit', adresse: '#/erraten',
+    kurz: 'Sechs verdeckte Hinweise, ein Bahnhof: Wie wenige brauchst du?',
+    bild: { hell: erratenHell, dunkel: erratenDunkel, alt: 'Illustration: Jemand spielt «Bahnhofsuche» auf dem Tablet.' },
+    beschreibung: 'Taktland denkt an einen Bahnhof. Decke Hinweise wie Kanton, Höhe oder Ein- und Aussteigende auf und rate: '
+      + 'je weniger Hinweise, desto mehr Punkte. Allein oder mit mehreren, auf einem oder mehreren Geräten.',
   },
   // am Schluss der Liste (Michael, 2026-11-15: «Spiel, Reisedauer, am Schluss.»)
   {
@@ -128,7 +130,7 @@ export const SPIELE: Spiel[] = [
   // Michael, 2026-11-21: «Kannst du dieses Puzzlespiel auf Taktland-App übernehmen und dort alle Bilder, welche wir auf Taktland integriert
   // haben, als Puzzle bereitstellen?»; das Bild der Kachel seit 2026-11-22 Michaels eigenes («Hier die Bilder fürs Bilderpuzzle, hell und dunkel»)
   {
-    id: 'bilderpuzzle', titel: 'Bilderpuzzle', status: 'spielbereit', adresse: '#/bilderpuzzle',
+    id: 'bilderpuzzle', titel: 'Puzzle', status: 'spielbereit', adresse: '#/bilderpuzzle',
     kurz: 'Die Bilder von Taktland oder ein eigenes Foto, in 4 bis 84 Teilen.',
     bild: { hell: bilderpuzzleHell, dunkel: bilderpuzzleDunkel, alt: 'Illustration: Eine Frau legt im Bahnhof ein Puzzle mit einem Zug auf einem Viadukt, daneben ein Kaffeebecher, draussen ein Zug am Perron.' },
     beschreibung: 'Wähle, wie viele Teile es sein sollen, und ein Bild von Taktland oder ein eigenes Foto. Zieh die Teile an ihren Platz: '
@@ -153,7 +155,7 @@ export const SPIELE: Spiel[] = [
   {
     id: 'memory', titel: 'Memory', status: 'spielbereit', adresse: '#/memory', nurEigene: true,
     kurz: 'Zwei gleiche Bilder finden: Loks und Wagen oder Stimmungsbilder.',
-    bild: { hell: zugmemoryBild, dunkel: zugmemoryBild, alt: 'Illustration: Loks und Wagen von der Seite, nebeneinander.' },
+    bild: { hell: memoryHell, dunkel: memoryDunkel, alt: 'Illustration: Ein Kind und ein Erwachsener spielen im Zug am Fenstertisch Memory mit karminroten Karten, das Kind hält eine Karte mit einer roten Lok hoch, draussen ein See und Berge.' },
     beschreibung: 'Karten umdrehen und zwei gleiche finden, mit Loks und Wagen oder mit Stimmungsbildern, von 6 bis 64 Karten. Ohne Punkte und ohne Zeit.',
   },
   // Michael, 2026-11-22: «Man soll Gleise auf ein Layout legen können. Tunnel und Brücken und Bahnhöfe stehen auch zur Verfügung», «Nimm mal

@@ -12,6 +12,8 @@ import quartettHell from '../assets/auftakt-quartett-hell.webp'
 import quartettDunkel from '../assets/auftakt-quartett-dunkel.webp'
 import dominoHell from '../assets/auftakt-domino-hell.webp'
 import dominoDunkel from '../assets/auftakt-domino-dunkel.webp'
+import memoryHell from '../assets/auftakt-memory-hell.webp'
+import memoryDunkel from '../assets/auftakt-memory-dunkel.webp'
 import reisedauerDunkel from '../assets/auftakt-reisedauer-dunkel.webp'
 import reisedauerHell from '../assets/auftakt-reisedauer-hell.webp'
 import duellDunkel from '../assets/auftakt-duell-dunkel.webp'
@@ -103,7 +105,7 @@ let letzteObjekte = OBJEKTE[0]
 
 /** Auftaktbilder je Bereich, dazu eines für die Anleitung. Ein Bereich ohne
  *  Eintrag erscheint ohne Bild. */
-const BILDER: Partial<Record<Bereich | 'anleitung' | 'start' | 'fahrt' | 'probefahren' | 'tagesfahrt' | 'quartett' | 'domino', AuftaktBild>> = {
+const BILDER: Partial<Record<Bereich | 'anleitung' | 'start' | 'fahrt' | 'probefahren' | 'tagesfahrt' | 'quartett' | 'domino' | 'memory', AuftaktBild>> = {
   start: {
     hell: startHell, dunkel: startDunkel, breite: 1344, hoehe: 664,
     alt: 'Illustration: Ein Mann wartet am Perron, davor ein Bahnübergang und ein Tunnel, dahinter ein Zug auf einem Viadukt über einem See.',
@@ -167,6 +169,11 @@ const BILDER: Partial<Record<Bereich | 'anleitung' | 'start' | 'fahrt' | 'probef
   // seit 2026-11-29 Michaels Bilder der Tagesfahrt (Morgen am Bahndamm mit Rätselheft; Nacht mit Laterne)
   // Michael, 2026-11-29 (Bilder aus ChatGPT, Tag und Nacht)
   // Michael, 2026-12-01: «Das sind die Bilder für das Spiel Domino» (ChatGPT, Tag und Nacht)
+  // Michael, 2026-12-04: «Hier die Bilder fürs Memory» (ChatGPT, Tag und Nacht)
+  memory: {
+    hell: memoryHell, dunkel: memoryDunkel, breite: 1344, hoehe: 756,
+    alt: 'Illustration: Ein Kind und ein Erwachsener spielen im Zug am Fenstertisch Memory mit karminroten Karten, das Kind hält eine Karte mit einer roten Lok hoch, draussen ein See und Berge.',
+  },
   domino: {
     hell: dominoHell, dunkel: dominoDunkel, breite: 1344, hoehe: 757,
     alt: 'Illustration: Auf einem Holztisch am Zugfenster liegen Dominosteine mit Haltepunkten als Kette von einem Schild «A» zu einem Schild «B», eine Hand legt den nächsten Stein an, daneben eine Tasse Kaffee, draussen ein Zug auf einer Brücke über einen Fluss.',
@@ -244,6 +251,7 @@ export function Kopf({ aktiv, startseite, anleitung = false, fahrt = null }: {
     : aktiv === 'spiele' && window.location.hash.startsWith('#/tagesfahrt') ? BILDER.tagesfahrt
     : aktiv === 'spiele' && window.location.hash.startsWith('#/quartett') ? BILDER.quartett
     : aktiv === 'spiele' && window.location.hash.startsWith('#/domino') ? BILDER.domino
+    : aktiv === 'spiele' && window.location.hash.startsWith('#/memory') ? BILDER.memory
     : aktiv === 'spiele' ? BILDER.probefahren
     : aktiv === 'schweiz11' ? BILDER.spiele
     // das Bilderpuzzle vorerst mit dem Bild der Startseite, bis es ein eigenes gibt (2026-11-21)

@@ -127,7 +127,7 @@ export function Bilderpuzzle() {
   return (
     <div className="px-4 pb-6">
       <Zurueck onClick={() => { window.location.hash = '#/spiele' }} text="Alle Spiele" />
-      <h1 className="mt-4 text-2xl font-bold tracking-tight">Bilderpuzzle</h1>
+      <h1 className="mt-4 text-2xl font-bold tracking-tight">Puzzle</h1>
       <p className="mt-2 max-w-3xl leading-relaxed">
         Wähle, wie viele Teile es sein sollen, und tippe auf ein Bild. Die Teile liegen rund um den Rahmen. Zieh jedes an seinen Platz:
         Stimmt er, rastet es ein. Zum Puzzeln gibt es alle Bilder von Taktland, am Tag und in der Nacht, oder ein eigenes Foto.
@@ -308,7 +308,7 @@ function Spiel({ bild, wahl, gemerkt, merken, vorlageAendern, schliessen, abbrec
   const rund = 'rounded-lg border border-sbb-cloud bg-white/90 font-bold shadow-sm dark:border-sbb-iron dark:bg-sbb-midnight/90'
   return (
     <div className="fixed inset-0 z-[60] select-none overflow-hidden overscroll-none bg-sbb-milk text-sbb-black dark:bg-sbb-midnight dark:text-sbb-white"
-         role="dialog" aria-label={`Bilderpuzzle: ${bild.titel}`}>
+         role="dialog" aria-label={`Puzzle: ${bild.titel}`}>
       <div ref={flaeche} className="absolute inset-0 touch-none" />
       <div className="pointer-events-none absolute inset-x-0 top-0 z-[200000] flex items-start justify-between gap-2 p-2.5"
            style={{ paddingTop: 'calc(env(safe-area-inset-top) + 10px)', paddingLeft: 'calc(env(safe-area-inset-left) + 10px)', paddingRight: 'calc(env(safe-area-inset-right) + 10px)' }}>

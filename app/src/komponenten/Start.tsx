@@ -39,8 +39,8 @@ const GROSS = [
 /** darunter, was hinter den anderen Reitern steckt */
 const KLEIN = [
   // seit 2026-12-03 an erster Stelle (Michael: «Weichenwerk soll bei Ausserdem an erster Stelle sein»), statt «In deiner Nähe» der Hinweis auf das kommende Spiel (Michael: «Bei Ausserdem statt «In deiner Nähe» Werbung für das
-  // bevorstehende bald fertige Spiel «Weichenwerk» machen»); öffnet nur auf den eigenen Geräten, für alle anderen ohne Link
-  { titel: 'Weichenwerk', adresse: '#/gleisbau', hell: gleisbauHell, dunkel: gleisbauDunkel, klasse: NUR_KLEIN, bald: true,
+  // bevorstehende bald fertige Spiel «Weichenwerk» machen»); seit 2026-12-04 wieder «Gleisbau» (Michael: «Wir bleiben bei Gleisbau, das Spiel soll nirgendwo Weichenwerk heissen»); öffnet nur auf den eigenen Geräten, für alle anderen ohne Link
+  { titel: 'Gleisbau', adresse: '#/gleisbau', hell: gleisbauHell, dunkel: gleisbauDunkel, klasse: NUR_KLEIN, bald: true,
     text: () => 'Gleise legen, Weichen stellen, Züge fahren lassen' },
   { titel: 'Bahnhöfe und Strecken', adresse: '#/bahnhoefe', hell: bahnhoefeHell, dunkel: bahnhoefeDunkel,
     text: (i: BahnhofIndex) => `${zahl(i.bahnhoefe_gesamt)} Bahnhöfe nachschlagen` },
@@ -151,7 +151,7 @@ export function Start({ index }: { index: BahnhofIndex }) {
         «Bahnhofsuche» errätst du einen Bahnhof aus Hinweiskarten, bei «Wo fahre ich?» erkennst du eine
         Strecke aus dem Führerstand, beim «Fahrplan-Puzzle» ordnest du die Halte eines Zugs, und bei der
         «Reisedauer» schätzt du seine Fahrzeit. Manche allein, zu mehreren auf einem Gerät oder auf
-        mehreren Geräten. Im «Bilderpuzzle» setzt du Bilder von Taktland oder ein eigenes Foto zusammen, im «Quartett» stechen Bahnhöfe mit ihren Zahlen, und im «Linien-Domino» legst du Stein an Stein von A nach B. Bald kommt der «Gleisbau» dazu: Gleise, Bahnhöfe,
+        mehreren Geräten. Im «Puzzle» setzt du Bilder von Taktland oder ein eigenes Foto zusammen, im «Quartett» stechen Bahnhöfe mit ihren Zahlen, und im «Linien-Domino» legst du Stein an Stein von A nach B. Bald kommt der «Gleisbau» dazu: Gleise, Bahnhöfe,
         Tunnel und Brücken auf ein Brett legen und Züge fahren lassen. Und unter Standort siehst du, was in deiner Nähe liegt.
       </p>
       <p className={absatz}>

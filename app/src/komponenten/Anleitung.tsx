@@ -24,7 +24,7 @@ export function Anleitung({ index }: { index: BahnhofIndex | null }) {
       <img src="./logo.svg" alt="" className="mt-6 size-16" />
       <h1 className="mt-4 text-2xl font-bold tracking-tight">So funktioniert Taktland</h1>
       <p className="mt-2 leading-relaxed">
-        Auf der Startseite führen grosse Kacheln zur Virtuellen Schweiz, zu «Mitfahren» und zu den Spielen. Die Reiter oben führen zu Spiele (Probefahren, Bahnhofsuche, Wo fahre ich?, Fahrplan-Puzzle, Reisedauer, Duell, Geo, Bilderpuzzle, Quartett, Linien-Domino), Bahnland (Bahnhöfe,
+        Auf der Startseite führen grosse Kacheln zur Virtuellen Schweiz, zu «Mitfahren» und zu den Spielen. Die Reiter oben führen zu Spiele (Probefahren, Fahrplan-Puzzle, Wo fahre ich?, Bahnhofsuche, Reisedauer, Duell, Geo, Puzzle, Quartett, Linien-Domino), Bahnland (Bahnhöfe,
         Strecken, Brücken, Tunnel, Bahnübergänge), Standort, Reisetasche und Info.
         Ein Tipp auf ein Thema klappt es auf.
       </p>
@@ -85,7 +85,7 @@ export function Anleitung({ index }: { index: BahnhofIndex | null }) {
             Geräten» über einen Raum mit QR-Code wie bei Geo; der Gastgeber geht zur nächsten Runde. Am Schluss die Rangliste.
           </li>
         </Spiel>
-        <Spiel titel="Bilderpuzzle">
+        <Spiel titel="Puzzle">
           <li>
             Wähle 4 bis 84 Teile, Puzzleteile oder Rechtecke, und ein Bild: jede Illustration von Taktland, am Tag und in der Nacht, die Schweizer Karte mit Bahnhöfen (je mehr Teile, desto mehr Bahnhöfe, die mit den meisten Ein- und Aussteigenden zuerst), oder
             ein eigenes Foto. Die Teile liegen rund um den Rahmen; zieh jedes an seinen Platz, stimmt er, rastet es ein. Das Auge oben
@@ -471,7 +471,7 @@ export function Anleitung({ index }: { index: BahnhofIndex | null }) {
             (localStorage): Lernfortschritt und Bestwerte, Einstellungen, Favoriten (Bahnhöfe, Fahrten und Ansichten der
             Virtuellen Schweiz), Probefahrten, Spielstände, Logbuch und Sammelheft, die laufende Fahrt und den Tag, an dem zuletzt gezählt wurde (siehe
             unten). Für eine laufende Partie in Geo, der Bahnhofsuche und dem Fahrplan-Puzzle liegt ein Stand bis zum Schliessen des Fensters
-            im Browser (sessionStorage). Eigene Fotos im Bilderpuzzle liegen, verkleinert, in der Datenbank des Browsers
+            im Browser (sessionStorage). Eigene Fotos im Puzzle liegen, verkleinert, in der Datenbank des Browsers
             (IndexedDB), bis du sie dort löschst. Damit Taktland auch ohne Netz läuft, hält der Browser die App und die geladenen
             Daten in einem eigenen Zwischenspeicher. Nichts davon wird an Taktland gesendet. «Fortschritt auf diesem
             Gerät löschen» in der Fusszeile entfernt Lernfortschritt, Bestwerte im Duell und das Sammelheft; alles

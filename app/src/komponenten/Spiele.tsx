@@ -11,7 +11,7 @@ export function Spiele() {
     <div className="px-4 pb-4">
       <h1 className="mt-6 text-2xl font-bold tracking-tight">Spiele</h1>
       <p className="mt-2 leading-relaxed">
-        Entdecke Taktland spielerisch. Hier findest du «Probefahren», Geo, «Wo fahre ich?», das «Fahrplan-Puzzle», das Bilderpuzzle, «Reisedauer», das Quartett, das Linien-Domino, das Duell und die Bahnhofsuche; weitere Spiele
+        Entdecke Taktland spielerisch. Hier findest du «Probefahren», Geo, «Wo fahre ich?», das «Fahrplan-Puzzle», das Puzzle, «Reisedauer», das Quartett, das Linien-Domino, das Duell und die Bahnhofsuche; weitere Spiele
         rund um die Bahn in der Schweiz folgen.
       </p>
       {/* der eigene Verlauf (Michael, 2026-12-04: «Das mit der Lernverlauf … sollte … auf jeden fall bei den Spielen erwähnt werden … Denn das hebt
