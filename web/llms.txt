@@ -15,7 +15,7 @@ Taktland gibt nur belegte Angaben. Jede Aussage über einen Bahnhof stammt aus o
 - Vorne im Zug sitzen: Führerstand in 3D
 - Virtuelle Schweiz: die ganze Schweiz als Modell, mit Zügen laut Fahrplan
 - Jeder Bahnhof mit eigener Seite und Fragen
-- Spiele mit Bahnhöfen, Strecken und Karten
+- Spiele mit Bahnhöfen, Strecken und Karten, dazu jeden Tag die Tagesfahrt; nach jeder Partie der eigene Verlauf (höchste, tiefste, Schnitt), nur auf dem Gerät
 - Logbuch der eigenen Fahrten und ein Fahrtblatt zum Ausdrucken
 
 ## Kontakt

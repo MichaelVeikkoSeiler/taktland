@@ -147,6 +147,18 @@ export function Anleitung({ index }: { index: BahnhofIndex | null }) {
             die erste aufgedeckte ist gratis, jede weitere kostet 10, der Bezirk 20. Ein falscher Tipp deckt die nächste Karte auf.
           </li>
         </Spiel>
+        <Spiel titel="Tagesfahrt">
+          <li>Jeden Tag eine neue Fahrt über fünf Halte, für alle dieselbe: Wortzug, Höhe, Karte mit Luftbild, Strecke und Kompass, je bis 100 Punkte.
+            Der Knopf «Tagesfahrt» steht oben auf jeder Seite.</li>
+        </Spiel>
+        <Spiel titel="Dein Verlauf">
+          <li>
+            Nach jeder Partie zeigt «Deine Partien» die höchste und tiefste Punktzahl, den Schnitt der letzten sieben gegen die sieben davor und die
+            letzten dreissig als Balken: Bei der Tagesfahrt je Tag, im Duell die beendeten Serien, bei Geo, Bahnhofsuche, Fahrplan-Puzzle, Reisedauer,
+            Linien-Domino und «Wo fahre ich?» je Partie allein. Hängen die möglichen Punkte von der Einstellung ab, zählt der Anteil in Prozent.
+          </li>
+          <li>Nur auf diesem Gerät gespeichert, nicht gesendet und mit niemandem verglichen.</li>
+        </Spiel>
         <Spiel titel="Zu mehreren">
           <li>Auf einem Gerät: Ihr spielt reihum und gebt das Gerät weiter.</li>
           <li>

@@ -14,6 +14,12 @@ export function Spiele() {
         Entdecke Taktland spielerisch. Hier findest du «Probefahren», Geo, «Wo fahre ich?», das «Fahrplan-Puzzle», das Bilderpuzzle, «Reisedauer», das Quartett, das Linien-Domino, das Duell und die Bahnhofsuche; weitere Spiele
         rund um die Bahn in der Schweiz folgen.
       </p>
+      {/* der eigene Verlauf (Michael, 2026-12-04: «Das mit der Lernverlauf … sollte … auf jeden fall bei den Spielen erwähnt werden … Denn das hebt
+          die Motivation sicherlich deutlich») */}
+      <p className="mt-2 leading-relaxed">
+        <b>Dein Verlauf:</b> Nach jeder Partie siehst du deine höchste und tiefste Punktzahl und ob du besser wirst als bei den Partien davor.
+        Nur auf diesem Gerät gespeichert.
+      </p>
       {/* zwei Spalten, zwei Zeilen: jedes Spiel ein Bild mit Titel, das Bild ist der Knopf (Michael, 2026-10-10) */}
       <ul className="mt-5 grid grid-cols-2 gap-3 xl:grid-cols-4">
         {SPIELE.filter((s) => !s.nichtInUebersicht && (s.status === 'spielbereit' || (s.status === 'im-bau' && s.bild))).map((s) => <Karte key={s.id} spiel={s} />)}
