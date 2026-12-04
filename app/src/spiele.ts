@@ -151,10 +151,10 @@ export const SPIELE: Spiel[] = [
   },
   // Kinder von 4 bis 8 (Michael, 2026-12-04: «Für Familien, die im Zug umherreisen …», «Zug Memory»); vorerst nur auf den eigenen Geräten
   {
-    id: 'memory', titel: 'Zug-Memory', status: 'spielbereit', adresse: '#/memory', nurEigene: true,
-    kurz: 'Für Kinder ab 4: zwei gleiche Züge finden.',
+    id: 'memory', titel: 'Memory', status: 'spielbereit', adresse: '#/memory', nurEigene: true,
+    kurz: 'Zwei gleiche Bilder finden: Loks und Wagen oder Stimmungsbilder.',
     bild: { hell: zugmemoryBild, dunkel: zugmemoryBild, alt: 'Illustration: Loks und Wagen von der Seite, nebeneinander.' },
-    beschreibung: 'Für Kinder von 4 bis 8 Jahren: Karten mit Loks und Wagen umdrehen und zwei gleiche finden. Ohne Punkte und ohne Zeit.',
+    beschreibung: 'Karten umdrehen und zwei gleiche finden, mit Loks und Wagen oder mit Stimmungsbildern, von 6 bis 64 Karten. Ohne Punkte und ohne Zeit.',
   },
   // Michael, 2026-11-22: «Man soll Gleise auf ein Layout legen können. Tunnel und Brücken und Bahnhöfe stehen auch zur Verfügung», «Nimm mal
   // Gleisbau»; das Bild der Kachel vorerst das der Modellbahn; seit 2026-11-26 an letzter Stelle, nach Reisedauer (Michael: «Bitte setze das neue Spiel Gleisbau … einfach an letzter Stelle»)
