@@ -2,6 +2,8 @@
  * «Linien-Domino» (Michael, 2026-11-29): von A nach B Stein an Stein legen, Logik in src/domino.ts. Ein Stein passt, wenn eines seiner Enden der
  * Bahnhof am Ende der Kette ist; er dreht sich dann von selbst. Ein falscher Stein führt in eine Sackgasse: zurücknehmen kostet Punkte.
  */
+import { partieMerken } from '../spielverlauf'
+import { SpielVerlauf } from './SpielVerlauf'
 import { useEffect, useMemo, useState } from 'react'
 import { antwortTon, knopfTon } from '../audio'
 import { indexLaden, streckenLaden } from '../daten'
@@ -85,7 +87,7 @@ export function Domino() {
   }
   const weiter = () => {
     if (nr + 1 >= (runden?.length ?? 0)) {
-      const n = bestSetzen(summe); setNeuBest(n); setBest(bestLesen()); setNr(RUNDEN)
+      const n = bestSetzen(summe); setNeuBest(n); setBest(bestLesen()); partieMerken('domino', summe, RUNDEN * 100); setNr(RUNDEN)
       if (n) antwortTon('bestwert')
       return
     }
@@ -157,6 +159,7 @@ export function Domino() {
           <button type="button" onClick={starten} className={`mt-4 ${ROT}`}>Nochmals spielen</button>
         </div>
       )}
+      {runden && runden.length > 0 && nr >= runden.length ? <SpielVerlauf spiel="domino" /> : <SpielVerlauf spiel="domino" zugeklappt />}
 
       <p className={`mt-8 max-w-xl ${LEISE}`}>
         Daten: das Netz der Seite «Strecke» (Abschnitte mit Personenzügen laut Zugzahlen der SBB, Strecken anderer Bahnen aus dem Schienennetz

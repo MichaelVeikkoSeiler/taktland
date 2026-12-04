@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { partieMerken } from '../spielverlauf'
+import { SpielVerlauf } from './SpielVerlauf'
 import type { BahnhofIndex, IndexEintrag } from '../typen'
 import {
   abstandM, anzeigeName, aufgabenZiehen, distanzText, einstellungSchluessel, type Einstellungen, GRUNDWERT, type Hilfe, HILFE_ABZUG,
@@ -218,6 +220,7 @@ export function Schweiz11({ index }: { index: BahnhofIndex | null }) {
             nach Länge. Kantonsflächen: BFS. Ergebnisse bleiben auf diesem Gerät.
           </p>
           </Klappe>
+          {!partie && <SpielVerlauf spiel="geo" zugeklappt />}
         </div>
       )}
       {partie && pool && index && (
@@ -411,7 +414,11 @@ function Spiel({ pool, partie, index, nochmals, schliessen }: {
     if (frage + 1 < aufgaben.length) {
       setFrage(frage + 1); setWer(0); setPhase(gruppe ? 'uebergabe' : 'frage')
     } else {
-      if (!gruppe) setBisher(partieFesthalten(e, summe(0)))
+      if (!gruppe) {
+        setBisher(partieFesthalten(e, summe(0)))
+        partieMerken('geo', summe(0), aufgaben.reduce((a, z) => a + Math.round(GRUNDWERT * STUFE_FAKTOR[z.s]), 0),
+          `${e.fragen} Fragen · ${KATEGORIE_NAME[e.kategorie]}${e.gebiet === 'CH' ? '' : ` · ${e.gebiet}`}`)
+      }
       setPhase('ende')
     }
   }
@@ -611,6 +618,7 @@ export function Ende({ spieler, antworten, bisher, nochmals, schliessen, schlies
           </ol>
         )}
         {warten && <p className="mt-4 text-sm text-sbb-metal dark:text-sbb-storm">{warten}</p>}
+        {zeilen.length === 1 && <SpielVerlauf spiel="geo" />}
         <div className={`mt-6 grid gap-2 ${nochmals ? 'grid-cols-2' : 'grid-cols-1'}`}>
           {nochmals && (
             <button type="button" onClick={nochmals} className="min-h-12 rounded-lg bg-sbb-red px-4 font-bold text-white hover:bg-sbb-red125">

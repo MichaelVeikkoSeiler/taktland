@@ -1,4 +1,6 @@
 import { type PointerEvent as Zeiger, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { partieMerken, type SpielId } from '../spielverlauf'
+import { SpielVerlauf } from './SpielVerlauf'
 import { antwortTon, knopfTon } from '../audio'
 import {
   bestwert, bestwertFesthalten, DAUER_HINWEIS_ABZUG, dauerPunkte, type DauerRunde, dauerZiehen, mitZwischenhalt, PUZZLE_HALTE, PUZZLE_KARTE_ABZUG, PUZZLE_PUNKTE_JE_HALT, puzzlePunkte,
@@ -60,13 +62,14 @@ function Quelle({ v }: { v: SpielVorrat }) {
   )
 }
 
-function Ende({ summe, hoechst, neu, nochmals }: { summe: number; hoechst: number; neu: boolean; nochmals: () => void }) {
+function Ende({ summe, hoechst, neu, nochmals, spiel }: { summe: number; hoechst: number; neu: boolean; nochmals: () => void; spiel: SpielId }) {
   return (
     <div className="mt-6 text-center">
       <p className={LEISE}>{RUNDEN} Runden gespielt</p>
       <p className="mt-2 text-4xl font-bold">{summe} Punkte</p>
       <p className={LEISE}>von höchstens {hoechst}{neu ? ' · neuer Bestwert' : ''}</p>
       <button type="button" onClick={nochmals} className={`mt-6 ${ROT}`}>Nochmals</button>
+      <SpielVerlauf spiel={spiel} />
     </div>
   )
 }
@@ -442,7 +445,7 @@ export function FahrplanPuzzle({ index }: { index: BahnhofIndex | null }) {
               </button>
               {loesungKarte && <PuzzleKarte runde={runde} lageVon={lageVon} name={name} loesung />}
               <button type="button" className={`mt-4 w-full md:w-auto ${ROT}`} onClick={() => {
-                if (nr + 1 >= runden.length) { if (spieler.length === 1) setNeu(bestwertFesthalten('puzzle', summen[0])); setNr(runden.length); return }
+                if (nr + 1 >= runden.length) { if (spieler.length === 1) { setNeu(bestwertFesthalten('puzzle', summen[0])); partieMerken('puzzle', summen[0], runden.length * PUZZLE_HALTE * PUZZLE_PUNKTE_JE_HALT) } setNr(runden.length); return }
                 setNr(nr + 1); setWer(0); setLoesungKarte(false)
               }}>{nr + 1 >= runden.length ? 'Ergebnis' : 'Nächste Runde'}</button>
             </>
@@ -451,10 +454,11 @@ export function FahrplanPuzzle({ index }: { index: BahnhofIndex | null }) {
       )}
       {runden && runden.length > 0 && nr >= runden.length && (
         spieler.length === 1
-          ? <Ende summe={summen[0]} hoechst={runden.length * PUZZLE_HALTE * PUZZLE_PUNKTE_JE_HALT} neu={neu} nochmals={starten} />
+          ? <Ende summe={summen[0]} hoechst={runden.length * PUZZLE_HALTE * PUZZLE_PUNKTE_JE_HALT} neu={neu} nochmals={starten} spiel="puzzle" />
           : <Rangliste spieler={spieler.map((n, k) => ({ name: n, punkte: summen[k] }))} hoechst={runden.length * PUZZLE_HALTE * PUZZLE_PUNKTE_JE_HALT}
                        nochmals={starten} schliessen={() => setRunden(null)} />
       )}
+      {!(runden && runden.length > 0 && nr >= runden.length) && <SpielVerlauf spiel="puzzle" zugeklappt />}
       {vorrat && <Quelle v={vorrat} />}
     </div>
   )
@@ -811,7 +815,7 @@ export function Fahrzeit({ index }: { index: BahnhofIndex | null }) {
               <p className={`mt-2 ${LEISE}`}>Alle Halte dieser Fahrt laut Fahrplan:</p>
               <HalteListe f={runde.f} namen={namen} hervor={new Set([runde.von, runde.bis])} />
               <button type="button" className={`mt-4 w-full md:w-auto ${ROT}`} onClick={() => {
-                if (nr + 1 >= RUNDEN) { setNeu(bestwertFesthalten('dauer', summe)); setNr(RUNDEN); return }
+                if (nr + 1 >= RUNDEN) { setNeu(bestwertFesthalten('dauer', summe)); partieMerken('dauer', summe, RUNDEN * 100); setNr(RUNDEN); return }
                 setNr(nr + 1); ziehen(linien)
               }}>{nr + 1 >= RUNDEN ? 'Ergebnis' : 'Nächste Runde'}</button>
             </>
@@ -819,8 +823,9 @@ export function Fahrzeit({ index }: { index: BahnhofIndex | null }) {
         </div>
       )}
       {vorrat && nr >= RUNDEN && (
-        <Ende summe={summe} hoechst={RUNDEN * 100} neu={neu} nochmals={() => { setNr(0); setPunkte([]); setNeu(false); ziehen(new Set()) }} />
+        <Ende summe={summe} hoechst={RUNDEN * 100} neu={neu} nochmals={() => { setNr(0); setPunkte([]); setNeu(false); ziehen(new Set()) }} spiel="dauer" />
       )}
+      {vorrat && nr < RUNDEN && <SpielVerlauf spiel="dauer" zugeklappt />}
       {vorrat && <Quelle v={vorrat} />}
     </div>
   )

@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
+import { partieMerken as verlaufMerken } from '../spielverlauf'
+import { SpielVerlauf } from './SpielVerlauf'
 import { raumEroeffnen, teilnahmeMerken } from '../spielraum'
 import type { BahnhofIndex, IndexEintrag } from '../typen'
 import {
@@ -231,6 +233,7 @@ export function Erraten({ index }: { index: BahnhofIndex | null }) {
             Die erste aufgedeckte Karte ist gratis, jede weitere kostet {PUNKTE_JE_HINWEIS} Punkte, der Bezirk {KOSTEN.bezirk}; mit höchstens einer Karte gibt es {PUNKTE_HOECHST}. Ergebnisse bleiben
             auf diesem Gerät.
           </p>
+          {!partie && <SpielVerlauf spiel="erraten" zugeklappt />}
         </div>
       )}
       {partie && pool && (
@@ -254,7 +257,11 @@ function Spiel({ pool, partie, setPartie, index, nochmals, schliessen }: {
     const neu = schritt(x, a, pool)
     if (neu === x) return
     if (a.typ === 'raten') antwortTon(neu.runden[x.frage].sieger !== null ? 'richtig' : 'falsch')
-    if (neu.phase === 'ende' && x.e.modus === 'allein') setBisher(bestwertFesthalten(x.e, stand(neu)[0].punkte))
+    if (neu.phase === 'ende' && x.e.modus === 'allein') {
+      setBisher(bestwertFesthalten(x.e, stand(neu)[0].punkte))
+      verlaufMerken('erraten', stand(neu)[0].punkte, PUNKTE_HOECHST * neu.runden.length,
+        `${x.e.fragen} Bahnhöfe · ${x.e.antwort === 'auswahl' ? 'Auswahl' : 'frei'}${x.e.gebiet === 'CH' ? '' : ` · ${x.e.gebiet}`}`)
+    }
     setPartie(neu)
   }
 
@@ -641,6 +648,7 @@ function Ende({ pool, x, bisher, nochmals, schliessen }: {
             ))}
           </ol>
         )}
+        {x.e.modus === 'allein' && <SpielVerlauf spiel="erraten" />}
         <p className="mt-6 text-sm font-bold">Rückblick</p>
         <ol className="mt-1 text-sm">
           {x.runden.map((r, i) => {

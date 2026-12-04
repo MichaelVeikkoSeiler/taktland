@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { partieMerken } from '../spielverlauf'
+import { SpielVerlauf } from './SpielVerlauf'
 import {
   auswahlLesen, auswahlMerken, duellstandLesen, duellstandMerken, type Duellstand,
 } from '../fortschritt'
@@ -306,6 +308,8 @@ export function Duell(_: { index: BahnhofIndex | null }) {
     antwortTon(!richtig ? 'falsch' : neueSerie > (stand.rekorde[auswahl] ?? 0) ? 'bestwert' : 'richtig')
     setSerie(neueSerie)
     setVorher({ serie, rekord: stand.rekorde[auswahl] ?? 0 })
+    // eine beendete Serie in die Historie (seit 2026-12-04), mit dem gewählten Bereich und Gebiet
+    if (!richtig && serie > 0) partieMerken('duell', serie, null, `${BEREICHE[bereich].name}${gebiet === 'CH' ? '' : ` · ${gebiet}`}`)
     setStand(duellstandMerken(auswahl, richtig, richtig ? neueSerie : serie))
   }
   /** die Serie und der Bestwert vor dem letzten Tipp, für den Satz nach der Auflösung */
@@ -509,6 +513,7 @@ export function Duell(_: { index: BahnhofIndex | null }) {
           && ` Kantone mit zu wenigen ${BEREICHE[bereich].mehrzahlDativ} für faire Paare fehlen `
              + 'in der Auswahl.'}
       </p>
+      <SpielVerlauf spiel="duell" serie zugeklappt />
     </div>
   )
 }

@@ -1,4 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { partieMerken } from '../spielverlauf'
+import { SpielVerlauf } from './SpielVerlauf'
 import { geometrieLaden, ladenVerfolgen, streckenLaden, uebersichtLaden } from '../daten'
 import { type Fahrweg, geometrieLesen, lageBei, wegEnde } from '../fahrt'
 import {
@@ -117,7 +119,7 @@ function Partie({ netz, linien, pool, brueckeKm, index, hilfenStart, schliessen 
   }, [runde, phase, stelle])
 
   const naechsteRunde = () => {
-    if (nr + 1 >= RUNDEN) { setPhase('ende'); return }
+    if (nr + 1 >= RUNDEN) { partieMerken('wobinich', summe, moeglich * RUNDEN); setPhase('ende'); return }
     setNr(nr + 1); setRunde(ziehen()); setPin(null); setPhase('fahrt')
   }
   const summe = ergebnisse.reduce((a, e) => a + e.punkte, 0)
@@ -171,7 +173,7 @@ function Partie({ netz, linien, pool, brueckeKm, index, hilfenStart, schliessen 
                     nochmals={() => setWiederholung(runde)} />
       )}
       {!wiederholung && phase === 'ende' && (
-        <div className="flex flex-1 flex-col items-center justify-center px-6 text-center">
+        <div className="flex flex-1 flex-col items-center overflow-y-auto px-6 py-8 text-center">
           <p className="text-sm text-sbb-metal dark:text-sbb-storm">{RUNDEN} Runden gespielt</p>
           <p className="mt-2 text-4xl font-bold">{summe} Punkte</p>
           <p className="mt-1 text-sbb-metal dark:text-sbb-storm">von höchstens {moeglich * RUNDEN}</p>
@@ -188,6 +190,7 @@ function Partie({ netz, linien, pool, brueckeKm, index, hilfenStart, schliessen 
                   className="mt-6 min-h-12 rounded-lg bg-sbb-red px-10 font-bold text-white hover:bg-sbb-red125">
             Nochmals
           </button>
+          <div className="w-full max-w-xl"><SpielVerlauf spiel="wobinich" /></div>
         </div>
       )}
     </div>
