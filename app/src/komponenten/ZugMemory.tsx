@@ -12,7 +12,7 @@ import { BILDER } from '../bilderpuzzle'
 const SEITE = import.meta.glob<string>('../assets/gleisbau/zug/seite_*.webp', { eager: true, import: 'default' })
 const OBEN = import.meta.glob<string>('../assets/gleisbau/zug/{lok,wagen}_*.webp', { eager: true, import: 'default' })
 /** ein Motiv: das Bild, das Wort fürs Vorlesen und ob es die Karte füllt (Stimmungsbild) oder auf einem Gleis steht (Fahrzeug) */
-interface Motiv { url: string; wort: string; voll: boolean }
+interface Motiv { url: string; wort: string; voll: boolean; seite?: boolean }
 const WORT: Record<string, string> = {
   lok_adler: 'Schnellzuglok', lok_libelle: 'rote Lok', lok_steinbock: 'grüne Lok', lok_baer: 'braune Diesellok', lok_murmeli: 'gelbe Rangierlok',
   wagen_person: 'Personenwagen', wagen_steuer: 'Steuerwagen', wagen_rungen: 'Holzwagen', wagen_schuett: 'Kieswagen', wagen_kessel: 'schwarzer Tankwagen',
@@ -27,7 +27,7 @@ const wortVon = (name: string) => {
  * Möglichkeit von 24 und 32 Paare geben»)
  */
 const ROLLMATERIAL: Motiv[] = [
-  ...Object.entries(SEITE).map(([p, url]) => ({ url, wort: `${wortVon(p.replace(/^.*seite_/, '').replace('.webp', ''))} von der Seite`, voll: false })),
+  ...Object.entries(SEITE).map(([p, url]) => ({ url, wort: `${wortVon(p.replace(/^.*seite_/, '').replace('.webp', ''))} von der Seite`, voll: false, seite: true })),
   ...Object.entries(OBEN).map(([p, url]) => ({ url, wort: `${wortVon(p.replace(/^.*\//, '').replace('.webp', ''))} von oben`, voll: false })),
 ]
 /** Stimmungsbilder: Michaels Illustrationen wie im Bilderpuzzle (Auftaktbilder hell und dunkel, Bilder nur fürs Puzzle) */
@@ -40,7 +40,53 @@ const GROESSEN = [3, 6, 8, 24, 32]
 /** so lange bleibt ein falsches Paar offen (gewählt) */
 const FALSCH_MS = 1100
 
-interface Karte { id: number; motiv: number; offen: boolean; gefunden: boolean }
+/**
+ * ein Stück Gleisbau als Grund der Fahrzeugkarten (Michael, 2026-12-04: «die Wagen sind immer unten, kannst du diese in die Mitte setzen und sie auf einen
+ * zufälligen Teil aus Gleisbau setzen?»): ein Boden aus dem Gleisbau, quer ein gerades Gleis wie dort, dazu zwei Bäume, Büsche oder Häuser am Rand; je Paar
+ * gleich, damit die beiden Karten gleich aussehen. Auswahl gewählt.
+ */
+const GB = import.meta.glob<string>('../assets/gleisbau/gb_{grund,textur,obj}_*.webp', { eager: true, import: 'default' })
+const gb = (n: string) => GB[`../assets/gleisbau/${n}.webp`]
+const BOEDEN: Array<{ grund: string; deko: string[] }> = [
+  { grund: 'gb_grund_wiese_01', deko: ['gb_obj_laubbaum_01', 'gb_obj_laubbaum_02', 'gb_obj_busch_01', 'gb_obj_busch_02', 'gb_obj_haus_01', 'gb_obj_haus_03', 'gb_obj_nadelbaum_01', 'gb_obj_fels_01'] },
+  { grund: 'gb_grund_winter_01', deko: ['gb_obj_nadelbaum_schnee_01', 'gb_obj_nadelbaum_schnee_02', 'gb_obj_schneemann_01', 'gb_obj_haus_winter_01', 'gb_obj_busch_winter_01'] },
+  { grund: 'gb_textur_acker_01', deko: ['gb_obj_scheune_01', 'gb_obj_bauernhof_01', 'gb_obj_laubbaum_03', 'gb_obj_busch_01'] },
+  { grund: 'gb_textur_waldboden_01', deko: ['gb_obj_nadelbaum_02', 'gb_obj_nadelbaum_03', 'gb_obj_nadelbaum_04', 'gb_obj_laubbaum_04', 'gb_obj_fels_02'] },
+  { grund: 'gb_grund_stadt_01', deko: ['gb_obj_stadt_altstadt_01', 'gb_obj_stadt_block_01', 'gb_obj_laubbaum_02'] },
+].filter((b) => gb(b.grund))
+interface Feld { grund: string; deko: Array<{ bild: string; x: number; y: number }> }
+const zufall = <T,>(l: T[]) => l[Math.floor(Math.random() * l.length)]
+function feldWaehlen(): Feld {
+  const b = zufall(BOEDEN)
+  const d = b.deko.filter(gb)
+  // je eines oben und unten, links oder rechts, ausserhalb des Gleises
+  const oben = { bild: zufall(d), x: 40 + Math.random() * 120, y: 48 }, unten = { bild: zufall(d), x: 240 + Math.random() * 120, y: 252 }
+  return { grund: b.grund, deko: d.length ? [oben, unten] : [] }
+}
+const F = { schotter: '#c2bbb0', schwelle: '#8b8074', schiene: '#4a4a4a' }
+/** die Vorderseite einer Fahrzeugkarte: Gleisbau-Feld, das Fahrzeug in der Mitte auf dem Gleis */
+function FahrzeugFeld({ m, feld }: { m: Motiv; feld: Feld }) {
+  return (
+    <svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" className="size-full" aria-hidden="true">
+      <image href={gb(feld.grund)} x={0} y={0} width={400} height={300} preserveAspectRatio="xMidYMid slice" />
+      {feld.deko.map((d, i) => <image key={i} href={gb(d.bild)} x={d.x - 40} y={d.y - 40} width={80} height={80} preserveAspectRatio="xMidYMid meet" />)}
+      {m.seite ? <>
+        {/* von der Seite: das Fahrzeug steht in der Mitte auf einer Schiene */}
+        <rect x={0} y={196} width={400} height={14} fill={F.schotter} />
+        <rect x={0} y={194} width={400} height={5} fill={F.schiene} />
+        <image href={m.url} x={20} y={90} width={360} height={106} preserveAspectRatio="xMidYMax meet" />
+      </> : <>
+        {/* von oben: quer ein gerades Gleis wie im Gleisbau, das Fahrzeug darauf */}
+        <rect x={0} y={118} width={400} height={64} fill={F.schotter} />
+        {Array.from({ length: 21 }, (_, i) => <rect key={i} x={i * 20 + 4} y={124} width={9} height={52} fill={F.schwelle} />)}
+        <rect x={0} y={134} width={400} height={5} fill={F.schiene} /><rect x={0} y={161} width={400} height={5} fill={F.schiene} />
+        <image href={m.url} x={16} y={95} width={368} height={110} preserveAspectRatio="xMidYMid meet" />
+      </>}
+    </svg>
+  )
+}
+
+interface Karte { id: number; motiv: number; offen: boolean; gefunden: boolean; feld?: Feld }
 
 function mischen<T>(a: T[]): T[] {
   const b = [...a]
@@ -49,7 +95,8 @@ function mischen<T>(a: T[]): T[] {
 }
 function legen(paare: number, l: Motiv[]): Karte[] {
   const motive = mischen(l.map((_, i) => i)).slice(0, paare)
-  return mischen(motive.flatMap((m) => [m, m])).map((motiv, id) => ({ id, motiv, offen: false, gefunden: false }))
+  const felder = new Map(motive.map((m) => [m, l[m].voll ? undefined : feldWaehlen()]))
+  return mischen(motive.flatMap((m) => [m, m])).map((motiv, id) => ({ id, motiv, offen: false, gefunden: false, feld: felder.get(motiv) }))
 }
 
 export default function ZugMemory() {
@@ -144,11 +191,8 @@ export default function ZugMemory() {
                     </span>
                     {/* Vorderseite: das Fahrzeug auf einem Gleis, ein Stimmungsbild über die ganze Karte */}
                     <span className={`absolute inset-0 flex flex-col justify-end overflow-hidden bg-white shadow [backface-visibility:hidden] [transform:rotateY(180deg)]
-                                      ${klein ? 'rounded-md' : 'rounded-xl'} ${voll ? '' : klein ? 'p-1' : 'p-2'} ${k.gefunden ? `${klein ? 'ring-2' : 'ring-4'} ring-[#3f9f58]` : ''}`}>
-                      {voll ? <img src={url} alt="" className="size-full object-cover" /> : <>
-                        <img src={url} alt="" className="mx-auto max-h-[70%] w-full object-contain object-bottom" />
-                        <span className="mt-0.5 block h-1 rounded bg-sbb-metal" aria-hidden="true" />
-                      </>}
+                                      ${klein ? 'rounded-md' : 'rounded-xl'} ${k.gefunden ? `${klein ? 'ring-2' : 'ring-4'} ring-[#3f9f58]` : ''}`}>
+                      {voll || !k.feld ? <img src={url} alt="" className="size-full object-cover" /> : <FahrzeugFeld m={motive[k.motiv]} feld={k.feld} />}
                     </span>
                   </span>
                 </button>

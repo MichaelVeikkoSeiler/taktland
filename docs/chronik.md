@@ -2042,3 +2042,4 @@ lassen»): Auftaktbilder, Bildmarke von 3D-Land und Führerstand mit ChatGPT; so
 - 2026-12-04: Memory für alle, in Info, Spiele, Startseite und auf taktland.ch genannt (Michael: «Memory für alle freigeben»).
 - 2026-12-04: Startseite: Ankündigung «Gleisbau» unter «Ausserdem» auch am Desktop, dort vier Kacheln in einer Reihe (Michael: «Warum ist jetzt bei Ausserdem die Ankündigung für den Gleisbau weg?»).
 - 2026-12-04: Memory: bei der Wahl der Anzahl Karten nur noch die Zahlen, ohne rote Rechtecke (Michael: «Beim Memory keine roten Rechtecke bei der Wahl der Anzahl Karten. Die Zahlen reichen aus»).
+- 2026-12-04: Memory: Loks und Wagen in der Mitte der Karte auf einem zufälligen Stück Gleisbau, Boden und Bäume, Büsche oder Häuser aus dem Gleisbau, je Paar gleich (Michael: «die Wagen sind immer unten, kannst du diese in die Mitte setzen und sie auf einen zufälligen Teil aus Gleisbau setzen?»).
