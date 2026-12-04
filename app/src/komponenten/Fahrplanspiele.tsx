@@ -341,6 +341,12 @@ export function FahrplanPuzzle({ index }: { index: BahnhofIndex | null }) {
   const rundeFertig = (antworten[nr]?.length ?? 0) >= spieler.length
   const summen = spieler.map((_, k) => antworten.reduce((s, a, r) => s + (a[k] && runden?.[r] ? puzzleWert(runden[r], a[k], hilfen[r]?.[k]) : 0), 0))
 
+  // jede neue Runde beginnt oben bei «Runde … von 5» (Michael, 2026-12-04: «Bei diesem spiel bei jederneuen runde auf diese höhe springen»)
+  const puzzleRundeRef = useRef<HTMLParagraphElement | null>(null)
+  useEffect(() => {
+    if (nr > 0 && runden && nr < runden.length) puzzleRundeRef.current?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nr])
   return (
     <div className="px-4 pb-6">
       <Kopf titel="Fahrplan-Puzzle" best={bestwert('puzzle')}
@@ -411,7 +417,7 @@ export function FahrplanPuzzle({ index }: { index: BahnhofIndex | null }) {
       {runden && !runden.length && <p className="mt-4">Es liess sich keine passende Fahrt finden.</p>}
       {runden && runde && nr < runden.length && (
         <div className="mt-5">
-          <p className={LEISE}>Runde {nr + 1} von {runden.length}{spieler.length > 1 ? '' : ` · ${summen[0]} Punkte`}</p>
+          <p ref={puzzleRundeRef} className={`scroll-mt-3 ${LEISE}`}>Runde {nr + 1} von {runden.length}{spieler.length > 1 ? '' : ` · ${summen[0]} Punkte`}</p>
           {spieler.length > 1 && !rundeFertig && <p className="mt-1 text-lg font-bold">{spieler[wer]} ist dran</p>}
           {!rundeFertig && (
             <>
