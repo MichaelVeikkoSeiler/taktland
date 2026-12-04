@@ -24,7 +24,7 @@ export function Anleitung({ index }: { index: BahnhofIndex | null }) {
       <img src="./logo.svg" alt="" className="mt-6 size-16" />
       <h1 className="mt-4 text-2xl font-bold tracking-tight">So funktioniert Taktland</h1>
       <p className="mt-2 leading-relaxed">
-        Auf der Startseite führen grosse Kacheln zur Virtuellen Schweiz, zu «Mitfahren» und zu den Spielen. Die Reiter oben führen zu Spiele (Probefahren, Fahrplan-Puzzle, Wo fahre ich?, Bahnhofsuche, Reisedauer, Duell, Geo, Puzzle, Quartett, Linien-Domino), Bahnland (Bahnhöfe,
+        Auf der Startseite führen grosse Kacheln zur Virtuellen Schweiz, zu «Mitfahren» und zu den Spielen. Die Reiter oben führen zu Spiele (Probefahren, Fahrplan-Puzzle, Wo fahre ich?, Bahnhofsuche, Reisedauer, Duell, Geo, Puzzle, Quartett, Linien-Domino, Memory), Bahnland (Bahnhöfe,
         Strecken, Brücken, Tunnel, Bahnübergänge), Standort, Reisetasche und Info.
         Ein Tipp auf ein Thema klappt es auf.
       </p>
@@ -94,6 +94,12 @@ export function Anleitung({ index }: { index: BahnhofIndex | null }) {
           <li>
             Eigene Fotos bleiben im Browser dieses Geräts und werden nicht gesendet; × und «Löschen» entfernt sie wieder. Ein angefangenes Puzzle
             bricht ab, wer seine Kachel 1,5 Sekunden drückt oder im Puzzle auf × tippt und bestätigt.
+          </li>
+        </Spiel>
+        <Spiel titel="Memory">
+          <li>
+            Karten umdrehen und zwei gleiche finden, für Kinder ab 4 Jahren und alle anderen. Wähle 6 bis 64 Karten und dann Rollmaterial (Loks und
+            Wagen von der Seite und von oben) oder Stimmungsbilder (die Illustrationen von Taktland). Ohne Punkte, ohne Zeit. Die Loks und Wagen sind erfunden.
           </li>
         </Spiel>
         <Spiel titel="Linien-Domino">

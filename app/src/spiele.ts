@@ -151,9 +151,9 @@ export const SPIELE: Spiel[] = [
     kurz: 'Von A nach B, Stein an Stein durchs Netz.',
     beschreibung: 'Lege Steine mit je zwei Bahnhöfen so aneinander, dass du von A nach B kommst. Manche führen in eine Sackgasse.',
   },
-  // Kinder von 4 bis 8 (Michael, 2026-12-04: «Für Familien, die im Zug umherreisen …», «Zug Memory»); vorerst nur auf den eigenen Geräten
+  // Kinder von 4 bis 8 (Michael, 2026-12-04: «Für Familien, die im Zug umherreisen …», «Zug Memory»); seit 2026-12-04 für alle (Michael: «Memory für alle freigeben»)
   {
-    id: 'memory', titel: 'Memory', status: 'spielbereit', adresse: '#/memory', nurEigene: true,
+    id: 'memory', titel: 'Memory', status: 'spielbereit', adresse: '#/memory',
     kurz: 'Zwei gleiche Bilder finden: Loks und Wagen oder Stimmungsbilder.',
     bild: { hell: memoryHell, dunkel: memoryDunkel, alt: 'Illustration: Ein Kind und ein Erwachsener spielen im Zug am Fenstertisch Memory mit karminroten Karten, das Kind hält eine Karte mit einer roten Lok hoch, draussen ein See und Berge.' },
     beschreibung: 'Karten umdrehen und zwei gleiche finden, mit Loks und Wagen oder mit Stimmungsbildern, von 6 bis 64 Karten. Ohne Punkte und ohne Zeit.',

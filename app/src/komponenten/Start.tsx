@@ -40,7 +40,8 @@ const GROSS = [
 const KLEIN = [
   // seit 2026-12-03 an erster Stelle (Michael: «Weichenwerk soll bei Ausserdem an erster Stelle sein»), statt «In deiner Nähe» der Hinweis auf das kommende Spiel (Michael: «Bei Ausserdem statt «In deiner Nähe» Werbung für das
   // bevorstehende bald fertige Spiel «Weichenwerk» machen»); seit 2026-12-04 wieder «Gleisbau» (Michael: «Wir bleiben bei Gleisbau, das Spiel soll nirgendwo Weichenwerk heissen»); öffnet nur auf den eigenen Geräten, für alle anderen ohne Link
-  { titel: 'Gleisbau', adresse: '#/gleisbau', hell: gleisbauHell, dunkel: gleisbauDunkel, klasse: NUR_KLEIN, bald: true,
+  // seit 2026-12-04 auch am Desktop, dort vier Kacheln in einer Reihe (Michael: «Warum ist jetzt bei Ausserdem die Ankündigung für den Gleisbau weg?»)
+  { titel: 'Gleisbau', adresse: '#/gleisbau', hell: gleisbauHell, dunkel: gleisbauDunkel, bald: true,
     text: () => 'Gleise legen, Weichen stellen, Züge fahren lassen' },
   { titel: 'Bahnhöfe und Strecken', adresse: '#/bahnhoefe', hell: bahnhoefeHell, dunkel: bahnhoefeDunkel,
     text: (i: BahnhofIndex) => `${zahl(i.bahnhoefe_gesamt)} Bahnhöfe nachschlagen` },
@@ -103,7 +104,7 @@ export function Start({ index }: { index: BahnhofIndex }) {
         ))}
       </ul>
       <h3 className="mt-6 text-lg font-bold">Ausserdem</h3>
-      <ul className="mt-2 grid gap-2 md:grid-cols-3">
+      <ul className="mt-2 grid gap-2 md:grid-cols-3 xl:grid-cols-4">
         {KLEIN.map((k) => (
           <li key={k.titel} className={'klasse' in k && k.klasse ? k.klasse : 'flex'}>
             {(() => {
@@ -151,7 +152,7 @@ export function Start({ index }: { index: BahnhofIndex }) {
         «Bahnhofsuche» errätst du einen Bahnhof aus Hinweiskarten, bei «Wo fahre ich?» erkennst du eine
         Strecke aus dem Führerstand, beim «Fahrplan-Puzzle» ordnest du die Halte eines Zugs, und bei der
         «Reisedauer» schätzt du seine Fahrzeit. Manche allein, zu mehreren auf einem Gerät oder auf
-        mehreren Geräten. Im «Puzzle» setzt du Bilder von Taktland oder ein eigenes Foto zusammen, im «Quartett» stechen Bahnhöfe mit ihren Zahlen, und im «Linien-Domino» legst du Stein an Stein von A nach B. Bald kommt der «Gleisbau» dazu: Gleise, Bahnhöfe,
+        mehreren Geräten. Im «Puzzle» setzt du Bilder von Taktland oder ein eigenes Foto zusammen, im «Quartett» stechen Bahnhöfe mit ihren Zahlen, im «Linien-Domino» legst du Stein an Stein von A nach B, und im «Memory» suchen auch die Jüngsten zwei gleiche Bilder. Bald kommt der «Gleisbau» dazu: Gleise, Bahnhöfe,
         Tunnel und Brücken auf ein Brett legen und Züge fahren lassen. Und unter Standort siehst du, was in deiner Nähe liegt.
       </p>
       <p className={absatz}>
