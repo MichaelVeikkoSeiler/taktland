@@ -47,7 +47,8 @@ const FALSCH_MS = 1100
  */
 function spaltenWaehlen(n: number, breite: number, hoehe: number, abstand: number) {
   let beste = 0, besteW = 0
-  for (let c = 2; c <= Math.min(n, 10); c++) {
+  // bis 16 Spalten, damit auch quer auf dem Handy alle Karten ins Bild passen (Michael, 2026-12-04: «Je nachdem, ob das Mobile quer- oder hochformatig gehalten wird»)
+  for (let c = 2; c <= Math.min(n, 16); c++) {
     const r = Math.ceil(n / c), w = (breite - abstand * (c - 1)) / c
     if (r * w * 0.75 + abstand * (r - 1) <= hoehe && w > besteW) { beste = c; besteW = w }
   }
@@ -162,7 +163,10 @@ export default function ZugMemory() {
     neu()
     const ro = new ResizeObserver(neu); ro.observe(el)
     window.addEventListener('resize', neu)
-    return () => { ro.disconnect(); window.removeEventListener('resize', neu) }
+    // nach dem Drehen das Brett wieder ganz ins Bild
+    const gedreht = () => window.setTimeout(() => { neu(); el.scrollIntoView({ block: 'start' }) }, 300)
+    screen.orientation?.addEventListener?.('change', gedreht)
+    return () => { ro.disconnect(); window.removeEventListener('resize', neu); screen.orientation?.removeEventListener?.('change', gedreht) }
   }, [karten.length])
   const konfetti = useRef<HTMLCanvasElement | null>(null)
   const lob = useRef<HTMLDivElement | null>(null)
@@ -256,7 +260,8 @@ export default function ZugMemory() {
                   <span className={`relative block size-full transition-transform duration-300 [transform-style:preserve-3d] motion-reduce:transition-none ${zu ? '' : '[transform:rotateY(180deg)]'}`}>
                     {/* Rückseite: Karmin mit der Bildmarke */}
                     <span className={`absolute inset-0 flex items-center justify-center bg-sbb-red shadow [backface-visibility:hidden] ${klein ? 'rounded-md' : 'rounded-xl'}`}>
-                      <img src="./logo.svg" alt="" className="size-1/2 object-contain opacity-90" />
+                      {/* das Zeichen so gross wie im Original: das ganze Bild über die Höhe der Karte, der Grund ist dasselbe Karmin (Michael, 2026-12-04) */}
+                      <img src="./logo.svg" alt="" className="aspect-square h-full" />
                     </span>
                     {/* Vorderseite: das Fahrzeug auf einem Gleis, ein Stimmungsbild über die ganze Karte */}
                     <span className={`absolute inset-0 flex flex-col justify-end overflow-hidden bg-white shadow [backface-visibility:hidden] [transform:rotateY(180deg)]
