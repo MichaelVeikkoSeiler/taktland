@@ -1,0 +1,170 @@
+{
+ "lok_adler": {
+  "w": 491,
+  "h": 153,
+  "koerper": [
+   28,
+   150
+  ]
+ },
+ "lok_libelle": {
+  "w": 412,
+  "h": 152,
+  "koerper": [
+   24,
+   149
+  ]
+ },
+ "lok_steinbock": {
+  "w": 474,
+  "h": 161,
+  "koerper": [
+   22,
+   158
+  ]
+ },
+ "lok_baer": {
+  "w": 492,
+  "h": 141,
+  "koerper": [
+   2,
+   138
+  ]
+ },
+ "lok_murmeli": {
+  "w": 339,
+  "h": 150,
+  "koerper": [
+   30,
+   147
+  ]
+ },
+ "wagen_person": {
+  "w": 496,
+  "h": 124,
+  "koerper": [
+   2,
+   121
+  ]
+ },
+ "wagen_steuer": {
+  "w": 495,
+  "h": 150,
+  "koerper": [
+   19,
+   142
+  ]
+ },
+ "wagen_rungen_leer": {
+  "w": 431,
+  "h": 133,
+  "koerper": [
+   2,
+   130
+  ]
+ },
+ "wagen_rungen_beladen": {
+  "w": 463,
+  "h": 134,
+  "koerper": [
+   2,
+   131
+  ]
+ },
+ "wagen_schuett_leer": {
+  "w": 455,
+  "h": 124,
+  "koerper": [
+   2,
+   121
+  ]
+ },
+ "wagen_schuett_beladen": {
+  "w": 446,
+  "h": 124,
+  "koerper": [
+   2,
+   121
+  ]
+ },
+ "wagen_kessel": {
+  "w": 459,
+  "h": 128,
+  "koerper": [
+   2,
+   125
+  ]
+ },
+ "wagen_milch": {
+  "w": 457,
+  "h": 127,
+  "koerper": [
+   2,
+   124
+  ]
+ },
+ "wagen_container_leer": {
+  "w": 447,
+  "h": 118,
+  "koerper": [
+   2,
+   114
+  ]
+ },
+ "wagen_container_beladen": {
+  "w": 465,
+  "h": 124,
+  "koerper": [
+   2,
+   121
+  ]
+ },
+ "wagen_auto_leer": {
+  "w": 460,
+  "h": 133,
+  "koerper": [
+   2,
+   130
+  ]
+ },
+ "wagen_auto_beladen": {
+  "w": 465,
+  "h": 136,
+  "koerper": [
+   2,
+   133
+  ]
+ },
+ "wagen_gedeckt": {
+  "w": 455,
+  "h": 134,
+  "koerper": [
+   2,
+   131
+  ]
+ },
+ "wagen_auto_beladen_1": {
+  "w": 465,
+  "h": 136,
+  "koerper": [
+   2,
+   133
+  ]
+ },
+ "wagen_auto_beladen_2": {
+  "w": 465,
+  "h": 136,
+  "koerper": [
+   2,
+   133
+  ]
+ },
+ "wagen_auto_beladen_3": {
+  "w": 465,
+  "h": 136,
+  "koerper": [
+   2,
+   133
+  ]
+ }
+}

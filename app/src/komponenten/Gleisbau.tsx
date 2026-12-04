@@ -1,4 +1,5 @@
 import { createContext, type ReactElement, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import zugMasse from '../assets/gleisbau/zug/masse.json'
 import { useEchtesVollbild } from './Netzkarte'
 import { abfahrtsPfiff, antwortTon, kirchenSchlag, knopfTon, zuggeraeuschAus, zuggeraeuschTempo } from '../audio'
 import {
@@ -1264,24 +1265,59 @@ function GueterwagenBild({ typ, beladen, nr }: { typ: string; beladen: boolean; 
   )
 }
 
+/**
+ * Loks und Wagen als Bilder von Michael (ChatGPT, 2026-12-04, Sammelbild in Rollmaterial/, ausgeschnitten nach assets/gleisbau/zug/ mit masse.json):
+ * alle im selben Massstab, ein Bild von ZUG_BILD_PX Bildpunkten Länge ist WAGEN_LAENGE lang; die Mitte des Körpers (ohne Stromabnehmer) auf der Achse
+ */
+const ZUG_BILDER = import.meta.glob<string>('../assets/gleisbau/zug/*.webp', { eager: true, import: 'default' })
+const ZUG_BILD_PX = 470
+function zugBildName(w: WagenLage): string | null {
+  const kopf = w.art === 0 || w.art === 3
+  if (w.art === 0) return `lok_${w.typ && w.typ in LOKS ? w.typ : w.diesel ? 'baer' : 'libelle'}`
+  if (w.art === 3) return 'wagen_steuer'
+  if (!w.gueter || kopf) return 'wagen_person'
+  const t = w.typ ?? 'gedeckt'
+  if (t === 'rungen' || t === 'schuett' || t === 'container' || t === 'auto') return `wagen_${t}_${w.beladen ? 'beladen' : 'leer'}`
+  if (t === 'kessel' || t === 'milch' || t === 'gedeckt') return `wagen_${t}`
+  return 'wagen_gedeckt'
+}
+function ZugBild({ name: grund, nr }: { name: string; nr: number }) {
+  // die Autos in vier Farbpaaren je Wagen (Michael, 2026-12-04: «Bei den Autos und den Containern wäre es optimal, wenn dort die Farben … etwas abwechseln»)
+  const name = grund === 'wagen_auto_beladen' && nr % 4 ? `${grund}_${nr % 4}` : grund
+  const url = ZUG_BILDER[`../assets/gleisbau/zug/${name}.webp`]
+  const m = (zugMasse as Record<string, { w: number; h: number; koerper: number[] }>)[name]
+  if (!url || !m) return null
+  const k = WAGEN_LAENGE / ZUG_BILD_PX, mitte = (m.koerper[0] + m.koerper[1]) / 2
+  // die Container in vier Farben wie bisher, aus dem blauen gedreht (gewählt)
+  const dreh = name === 'wagen_container_beladen' ? [0, 160, 250, 205][nr % 4] : 0
+  return <image href={url} x={(-m.w / 2) * k} y={-mitte * k} width={m.w * k} height={m.h * k}
+                style={dreh ? { filter: `hue-rotate(${dreh}deg)` } : undefined} />
+}
+
 function WagenBild({ w, tunnel, farbe = F.karmin, nr = 0 }: { w: WagenLage; tunnel: boolean; farbe?: string; nr?: number }) {
   const kopf = w.art === 0 || w.art === 3
   const halb = WAGEN_LAENGE / 2
   // eine Lok des Bahnbetriebs in ihrer Farbe
   if (w.art === 0 && w.typ && w.typ in LOKS) farbe = LOKS[w.typ as LokTyp].farbe
+  const bildName = zugBildName(w)
   return (
     <>
     {/* der Schatten seit 2026-12-03 immer nach unten rechts, auch in Kurven (vorher drehte er mit dem Wagen; Versatz gewählt) */}
     {!tunnel && <g transform={`translate(${w.x + 0.035} ${w.y + 0.05}) rotate(${(w.w * 180) / Math.PI})`}>
-      <rect x={-halb} y={-0.09} width={WAGEN_LAENGE} height={0.18} rx={0.05} fill="rgba(0,0,0,.22)" />
+      {bildName ? <rect x={-halb + 0.01} y={-0.058} width={WAGEN_LAENGE - 0.02} height={0.116} rx={0.035} fill="rgba(0,0,0,.22)" />
+        : <rect x={-halb} y={-0.09} width={WAGEN_LAENGE} height={0.18} rx={0.05} fill="rgba(0,0,0,.22)" />}
     </g>}
     <g transform={`translate(${w.x} ${w.y}) rotate(${(w.w * 180) / Math.PI})`} opacity={tunnel ? 0.28 : 1}>
       <g transform={kopf && !w.vorne ? 'scale(-1 1)' : undefined}>
-        {w.gueter && !kopf ? <GueterwagenBild typ={w.typ ?? 'gedeckt'} beladen={!!w.beladen} nr={nr} /> : <>
+        {bildName ? <ZugBild name={bildName} nr={nr} /> : w.gueter && !kopf ? <GueterwagenBild typ={w.typ ?? 'gedeckt'} beladen={!!w.beladen} nr={nr} /> : <>
           <rect x={-halb} y={-0.09} width={WAGEN_LAENGE} height={0.18} rx={kopf ? 0.06 : 0.03} fill={w.gueter ? '#dfe5ea' : '#f4f4f4'} stroke="#2f2f2f" strokeWidth={0.012} />
           <rect x={-halb + 0.04} y={-0.045} width={WAGEN_LAENGE - 0.08} height={0.09} rx={0.02} fill="#d9d9d9" />
         </>}
-        {kopf && (
+        {/* mit Bild nur die Lampen: vorne warm, hinten rot */}
+        {kopf && bildName && [-0.038, 0.038].map((yy) => (
+          <circle key={yy} cx={halb - 0.008} cy={yy} r={0.014} fill={w.vorne ? '#fff3c4' : '#d61f2c'} />
+        ))}
+        {kopf && !bildName && (
           <>
             <path d={`M${halb - 0.1},-0.09 L${halb - 0.05},-0.09 Q${halb},-0.09 ${halb},-0.04 L${halb},0.04 Q${halb},0.09 ${halb - 0.05},0.09 L${halb - 0.1},0.09 Z`}
                   fill={w.art === 0 ? farbe : '#ffffff'} stroke="#2f2f2f" strokeWidth={0.012} />
