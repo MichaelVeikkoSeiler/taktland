@@ -4,8 +4,8 @@
  * Richtung die man fahren will. Beim Loslassen kommt eine Frage, ob man die Strecke von A nach B fahren will und kann gleich starten», «Bau das bitte
  * direkt ein, aber als Alternative zum bisherigen Modell ok?», «Auch gleich mit dem «Über»»):
  * die Karte von Taktland mit dem Netz; ganz herausgezoomt die Bahnhöfe mit den meisten Ein- und Aussteigenden, näher mehr (BAHNHOEFE_GANZ, gewählt);
- * auf dem Handy zwei Tipps (Start, dann Ziel), am Computer auch Ziehen von A nach B; danach unten die Frage mit «Probefahren», «Andere Richtung»,
- * «Über wählen» (der nächste Tipp) und «Neu wählen». Der Weg ist der kürzeste im Netz der Seite «Strecke», wie bei «Eigene Strecke».
+ * auf dem Handy zwei Tipps (Start, dann Ziel), am Computer auch Ziehen von A nach B; seit 2026-12-04 in der Karte «Start» oben rechts, die
+ * andere Richtung als Doppelpfeil unten rechts über −, + und Vollbild (Michael: «Beim Probefahren auf der Karte sollen die Buttons weg»). Der Weg ist der kürzeste im Netz der Seite «Strecke», wie bei «Eigene Strecke».
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { knopfTon } from '../audio'
@@ -15,7 +15,7 @@ import { dreiDVormerken } from '../relief'
 import type { IndexEintrag, StreckenNetz } from '../typen'
 import { wegSuchen } from '../wegsuche'
 import { abschnittVerlauf } from './Fahrplanspiele'
-import { type Box, KartenPlatz, lage, Netzkarte, pfad, useKarte } from './Netzkarte'
+import { type Box, KARTEN_KNOPF, KartenPlatz, lage, Netzkarte, pfad, useKarte } from './Netzkarte'
 import { probeStarten } from './Probefahrten'
 
 /** so viele Bahnhöfe ganz herausgezoomt, näher mit dem Quadrat des Zooms mehr (gewählt) */
@@ -35,7 +35,6 @@ export function KartenWahl({ ziele }: { ziele: IndexEintrag[] }) {
   const [von, setVon] = useState<number | null>(null)
   const [nach, setNach] = useState<number | null>(null)
   const [ueber, setUeber] = useState<number | null>(null)
-  const [ueberWaehlen, setUeberWaehlen] = useState(false)
   const [zug, setZug] = useState<{ x: number; y: number } | null>(null)
   const zugVon = useRef<number | null>(null)
   /** die Maus hat schon beim Loslassen gewählt: der Klick danach zählt nicht nochmals */
@@ -66,27 +65,51 @@ export function KartenWahl({ ziele }: { ziele: IndexEintrag[] }) {
     return pkt.length >= 2 ? pkt : null
   }, [netz, nachbarn, linien, von, nach, ueber])
 
+  /*
+   * seit 2026-12-04 ohne Knöpfe unter der Karte (Michael: «Über wählen neu: Man klickt einfach weitere Bahnhöfe an, so ist der zweite dann der
+   * Über-Bahnhof», «Neu Wählen neu: einfach neben die bereits ausgewählte Strecke klicken und man kann neu beginnen»): der dritte Bahnhof wird das
+   * neue Ziel, das bisherige Ziel der Bahnhof «über»; ist «über» schon gewählt, wechselt nur noch das Ziel
+   */
   const tippen = (uic: number) => {
     knopfTon(true)
-    if (uic === von) { setVon(null); setNach(null); setUeber(null); setUeberWaehlen(false); return }
-    if (uic === nach) { setNach(null); setUeber(null); setUeberWaehlen(false); return }
+    if (uic === von) { neu(); return }
+    if (uic === nach) { if (ueber) { setNach(ueber); setUeber(null) } else setNach(null); return }
     if (uic === ueber) { setUeber(null); return }
     if (!von) { setVon(uic); return }
     if (!nach) { setNach(uic); return }
-    if (ueberWaehlen) { setUeber(uic); setUeberWaehlen(false); return }
-    setVon(uic); setNach(null); setUeber(null)
+    if (!ueber) setUeber(nach)
+    setNach(uic)
   }
+  const neu = () => { setVon(null); setNach(null); setUeber(null) }
+  /** ein Tipp neben die Bahnhöfe: neu beginnen, nur wenn die Maus oder der Finger dabei kaum gewandert ist */
+  const leerDruck = useRef<{ x: number; y: number } | null>(null)
 
   if (fehler) return <p className="mt-3 text-sm text-sbb-metal">Die Karte konnte nicht geladen werden.</p>
   if (!daten || !linien) return <KartenPlatz />
   const name = (u: number | null) => (u ? nachUic.get(u)?.name ?? String(u) : '')
-  const anleitung = !von ? 'Tippe auf den Start.' : !nach ? `Start: ${name(von)}. Jetzt das Ziel antippen.`
-    : ueberWaehlen ? 'Tippe auf den Bahnhof, über den der Zug fahren soll.' : null
+  const anleitung = !von ? 'Tippe auf den Start.' : !nach ? `Start: ${name(von)}. Jetzt das Ziel antippen.` : null
 
   return (
     <div className="mt-4">
       <p className="min-h-6 text-sm font-medium">{anleitung ?? `${name(von)} → ${name(nach)}${ueber ? ` über ${name(ueber)}` : ''}`}</p>
-      <Netzkarte daten={daten} linien={linien} start={start} ohneOrte titel="Karte zum Wählen der Strecke"
+      <p className="text-xs text-sbb-metal dark:text-sbb-storm">
+        {!von || !nach ? '' : !weg && netz ? <span className="text-sbb-red">Im Netz liess sich kein Weg finden.</span>
+          : 'Ein weiterer Bahnhof wird das Ziel, der bisherige der Halt «über». Ein Tipp daneben beginnt neu.'}
+      </p>
+      <Netzkarte daten={daten} linien={linien} start={start} ohneOrte titel="Karte zum Wählen der Strecke" knoepfeInKarte
+        obenRechts={von && nach && weg ? (
+          <button type="button" onClick={() => { dreiDVormerken(); probeStarten({ von, nach, ueber }) }}
+                  className="flex h-10 items-center gap-2 rounded-lg bg-sbb-red px-4 font-bold text-white shadow-[0_1px_3px_rgba(0,0,0,0.45)] hover:bg-sbb-red125">
+            <svg viewBox="0 0 16 16" className="size-3.5" aria-hidden="true" fill="currentColor"><path d="M4 2.5v11l9-5.5z" /></svg>Start
+          </button>
+        ) : undefined}
+        untenRechts={von && nach ? (
+          <button type="button" onClick={() => { knopfTon(true); setVon(nach); setNach(von) }} aria-label="Andere Richtung" title="Andere Richtung" className={KARTEN_KNOPF}>
+            <svg viewBox="0 0 16 16" className="size-4" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M2 5.5h11M10 2.5l3 3-3 3M14 10.5H3M6 7.5l-3 3 3 3" />
+            </svg>
+          </button>
+        ) : undefined}
         beschriftung={<>Bahnhöfe laut Index der App, ganz herausgezoomt die mit den meisten Ein- und Aussteigenden laut SBB, näher weitere. Der Weg ist
           der kürzeste im Netz der Seite «Strecke», wie bei «Eigene Strecke»; ob ein Zug ihn so fährt, sagen die Daten nicht.</>}
         zeichnen={(px, box, h) => {
@@ -136,6 +159,15 @@ export function KartenWahl({ ziele }: { ziele: IndexEintrag[] }) {
           }
           return (
             <>
+              {von && (
+                <rect x={box.cx - box.w * 2} y={box.cy - h * 2} width={box.w * 4} height={h * 4} fill="transparent"
+                      onPointerDown={(e) => { leerDruck.current = { x: e.clientX, y: e.clientY } }}
+                      onClick={(e) => {
+                        const d = leerDruck.current; leerDruck.current = null
+                        if (!d || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6) return
+                        knopfTon(false); neu()
+                      }} />
+              )}
               {weg && <path d={pfad(weg)} fill="none" strokeWidth={4} vectorEffect="non-scaling-stroke" strokeLinejoin="round" strokeLinecap="round"
                             className="stroke-sbb-red" />}
               {zug && zugVon.current && nachUic.get(zugVon.current) && (
@@ -175,7 +207,7 @@ export function KartenWahl({ ziele }: { ziele: IndexEintrag[] }) {
                     const q = punktBei(e)
                     const b = q && zug ? naechster(q.x, q.y) : null
                     setZug(null)
-                    if (b && b.uic !== a) { knopfTon(true); setVon(a); setNach(b.uic); setUeber(null); setUeberWaehlen(false); return }
+                    if (b && b.uic !== a) { knopfTon(true); setVon(a); setNach(b.uic); setUeber(null); return }
                     if (!zug) tippen(a)
                   }}
                   onClick={() => { if (mausFertig.current) { mausFertig.current = false; return } tippen(p.uic) }}>
@@ -185,25 +217,6 @@ export function KartenWahl({ ziele }: { ziele: IndexEintrag[] }) {
             </>
           )
         }} />
-      {von && nach && (
-        <div className="mt-3 rounded-lg bg-sbb-milk p-4 dark:bg-sbb-charcoal" aria-live="polite">
-          <p className="text-lg font-bold">Von {name(von)} nach {name(nach)}{ueber ? ` über ${name(ueber)}` : ''} fahren?</p>
-          {!weg && netz && <p className="mt-1 text-sm text-sbb-red">Im Netz liess sich kein Weg finden.</p>}
-          <div className="mt-3 flex flex-wrap gap-2">
-            <button type="button" disabled={!weg} onClick={() => { dreiDVormerken(); probeStarten({ von, nach, ueber }) }}
-                    className="min-h-11 rounded-lg bg-sbb-red px-5 font-bold text-white hover:bg-sbb-red125 disabled:opacity-40">Probefahren</button>
-            <button type="button" onClick={() => { knopfTon(true); setVon(nach); setNach(von) }}
-                    className="min-h-11 rounded-lg border border-sbb-cloud bg-white px-4 font-medium dark:border-sbb-iron dark:bg-sbb-midnight">Andere Richtung</button>
-            <button type="button" aria-pressed={ueberWaehlen} onClick={() => { knopfTon(true); if (ueber) setUeber(null); else setUeberWaehlen(!ueberWaehlen) }}
-                    className={`min-h-11 rounded-lg border px-4 font-medium ${ueberWaehlen ? 'border-transparent bg-sbb-anthracite text-white'
-                      : 'border-sbb-cloud bg-white dark:border-sbb-iron dark:bg-sbb-midnight'}`}>
-              {ueber ? 'Ohne «über»' : ueberWaehlen ? 'Über: Bahnhof antippen …' : 'Über wählen'}
-            </button>
-            <button type="button" onClick={() => { knopfTon(false); setVon(null); setNach(null); setUeber(null); setUeberWaehlen(false) }}
-                    className="min-h-11 rounded-lg border border-sbb-cloud bg-white px-4 font-medium dark:border-sbb-iron dark:bg-sbb-midnight">Neu wählen</button>
-          </div>
-        </div>
-      )}
     </div>
   )
 }

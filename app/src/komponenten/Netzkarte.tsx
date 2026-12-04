@@ -219,6 +219,10 @@ export const vollbildKlassen = (voll: boolean, normal: string) => voll
       svg: 'mt-2 min-h-0 w-full flex-1' }
   : { figur: normal, svg: 'mt-1 aspect-[1.6] w-full' }
 
+/** ein Knopf in der Karte wie die Knöpfe von 3D-Land (KNOPF_AUS in Schweiz3D.tsx) */
+export const KARTEN_KNOPF = `flex size-8 flex-none items-center justify-center rounded-lg border border-sbb-cloud bg-white/90 text-sbb-black
+  shadow-[0_1px_3px_rgba(0,0,0,0.45)] transition-shadow dark:border-sbb-iron dark:bg-sbb-midnight/90 dark:text-sbb-white`
+
 export function VollbildKnopf({ voll, umschalten }: { voll: boolean; umschalten: () => void }) {
   // im Vollbild deutlich beschriftet (Michael, 2026-10-11: «muss ganz einfach schliessbar sein»)
   if (voll) return (
@@ -279,7 +283,7 @@ interface Beschriftung { x: number; y: number; name: string; uic?: number }
  */
 export function Netzkarte({
   daten, linien, start, presets = [], hervor, punkte = [], zeichnen,
-  linieOeffnen, seiten, bahnhofOeffnen, beschriftung, titel, ohneOrte, ohneNamen, starr,
+  linieOeffnen, seiten, bahnhofOeffnen, beschriftung, titel, ohneOrte, ohneNamen, starr, knoepfeInKarte, obenRechts, untenRechts,
 }: {
   daten: KartenDaten
   linien: Map<number, Stueck[]>
@@ -301,6 +305,13 @@ export function Netzkarte({
   ohneNamen?: boolean
   /** ohne Zoomen und Verschieben: der Ausschnitt folgt nur «start» (Tagesfahrt, Halt «Zoom») */
   starr?: boolean
+  /**
+   * −, + und Vollbild in der Karte unten rechts übereinander, im Stil der Knöpfe von 3D-Land, statt darüber (Michael, 2026-12-04, Probefahren auf
+   * der Karte: «Diese Buttons alle übereinander innerhalb der Karte unten rechts einfügen»); dazu eigene Knöpfe oben rechts und über den anderen unten
+   */
+  knoepfeInKarte?: boolean
+  obenRechts?: ReactNode
+  untenRechts?: ReactNode
 }) {
   const [box, setBox] = useState<Box>(start)
   const seen = useSeen()
@@ -522,7 +533,7 @@ export function Netzkarte({
 
   return (
     <figure className={klassen.figur}>
-      {!starr && <div className="flex flex-wrap items-center justify-end gap-3 text-xs">
+      {!starr && !knoepfeInKarte && <div className="flex flex-wrap items-center justify-end gap-3 text-xs">
         {eigen && (
           <button type="button" onClick={() => { setBox(start); setEigen(false) }}
                   className="text-sbb-metal underline underline-offset-2 hover:text-sbb-black
@@ -619,6 +630,21 @@ export function Netzkarte({
         ))}
       </svg>
       </div>
+      {knoepfeInKarte && !starr && <>
+        {obenRechts && <div className="absolute right-2 top-2 flex gap-2" onPointerDown={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>{obenRechts}</div>}
+        <div className="absolute bottom-2 right-2 flex flex-col gap-2" onPointerDown={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
+          {untenRechts}
+          {([['+', 1.6], ['−', 1 / 1.6]] as const).map(([zeichen, f]) => (
+            <button key={zeichen} type="button" onClick={() => zoomen(f, undefined, undefined, true)} aria-label={zeichen === '+' ? 'Näher heran' : 'Weiter weg'}
+                    className={`${KARTEN_KNOPF} text-xl leading-none`}>{zeichen}</button>
+          ))}
+          <button type="button" onClick={() => setVoll(!voll)} aria-label={voll ? 'Vollbild schliessen' : 'Karte als Vollbild'} className={KARTEN_KNOPF}>
+            <svg viewBox="0 0 16 16" className="size-4" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
+              {voll ? <path d="M3 3l10 10M13 3L3 13" /> : <path d="M2 6V2h4M14 6V2h-4M2 10v4h4M14 10v4h-4" />}
+            </svg>
+          </button>
+        </div>
+      </>}
       </div>
       {!ohneNamen && <>
       <AuswahlZeile auswahl={auswahl} schliessen={() => setAuswahl(null)} />
