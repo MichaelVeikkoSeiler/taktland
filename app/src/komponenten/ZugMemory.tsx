@@ -165,7 +165,8 @@ export default function ZugMemory() {
   }
 
   // Spalten: auf dem Handy 3 bei 6 Karten, sonst 4; breiter mehr
-  const spalten = paare === 3 ? 'grid-cols-3' : paare === 32 ? 'grid-cols-8' : paare === 24 ? 'grid-cols-6 sm:grid-cols-8' : 'grid-cols-3 sm:grid-cols-4'
+  // auf dem Handy hoch bei 48 und 64 Karten nur 4 Spalten, dafür mehr Zeilen (Michael, 2026-12-04: «Weniger Spalten dafür mehr Zeilen im Hochformat auf dem Mobile»)
+  const spalten = paare === 3 ? 'grid-cols-3' : (paare ?? 0) > 8 ? 'grid-cols-4 sm:grid-cols-8' : 'grid-cols-3 sm:grid-cols-4'
   const klein = (paare ?? 0) > 8
   const motive = sammlung ? SAMMLUNGEN[sammlung] : ROLLMATERIAL
   return (
@@ -214,7 +215,7 @@ export default function ZugMemory() {
                   <span className={`relative block size-full transition-transform duration-300 [transform-style:preserve-3d] motion-reduce:transition-none ${zu ? '' : '[transform:rotateY(180deg)]'}`}>
                     {/* Rückseite: Karmin mit der Bildmarke */}
                     <span className={`absolute inset-0 flex items-center justify-center bg-sbb-red shadow [backface-visibility:hidden] ${klein ? 'rounded-md' : 'rounded-xl'}`}>
-                      <img src="./logo.svg" alt="" className="size-1/3 opacity-90" />
+                      <img src="./logo.svg" alt="" className="size-1/2 object-contain opacity-90" />
                     </span>
                     {/* Vorderseite: das Fahrzeug auf einem Gleis, ein Stimmungsbild über die ganze Karte */}
                     <span className={`absolute inset-0 flex flex-col justify-end overflow-hidden bg-white shadow [backface-visibility:hidden] [transform:rotateY(180deg)]
