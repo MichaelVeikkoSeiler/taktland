@@ -35,6 +35,8 @@ const BAND_FAHRT_MS = 1600
  * Das Band der Fahrt oben: eine Linie mit den vier Halten und dem Ziel, der rote Zug steht am jetzigen Halt und fährt
  * nach jedem gelösten Halt zum nächsten. Über jedem gelösten Halt seine Punkte.
  */
+/** das Rot der Marke (logo-wort-hell.webp, gemessen) */
+const LOGO_ROT = '#fb0102'
 function Fahrtband({ halt, punkte }: { halt: number; punkte: Array<number | null> }) {
   // fünf Halte seit 2026-12-03 (vorher vier mit 84 Schritt)
   const B = 350, x0 = 26, schritt = 62
@@ -46,14 +48,15 @@ function Fahrtband({ halt, punkte }: { halt: number; punkte: Array<number | null
   return (
     <svg viewBox={`0 -4 ${B} 78`} className="mt-4 w-full max-w-xl" role="img"
          aria-label={`Fahrt mit vier Halten: ${halt < HALTE ? `der Zug steht am Halt ${halt + 1}, ${HALT_NAMEN[halt]}` : 'der Zug ist am Ziel'}`}>
-      <line x1={x0} x2={xZiel} y1="40" y2="40" strokeWidth="3" className="stroke-sbb-cloud dark:stroke-sbb-iron" />
-      {/* das gefahrene Stück dunkel, als Strich, der mit dem Zug wächst */}
-      <line x1={x0} x2={xZiel} y1="40" y2="40" strokeWidth="3" className="stroke-sbb-charcoal dark:stroke-sbb-white"
+      {/* seit 2026-12-05 im Rot der neuen Marke, die Halte als Ringe wie dort (Michael: «Bitte bei diese Halten auch einen Kreis wie die im Logo machen. Auch
+          gleiche Farbe. Die horizontale Linie auch»); was noch kommt, blasser */}
+      <line x1={x0} x2={xZiel} y1="40" y2="40" strokeWidth="3" stroke={LOGO_ROT} strokeOpacity={0.3} />
+      {/* das gefahrene Stück voll, als Strich, der mit dem Zug wächst */}
+      <line x1={x0} x2={xZiel} y1="40" y2="40" strokeWidth="3" stroke={LOGO_ROT}
             strokeDasharray={xZiel - x0} strokeDashoffset={xZiel - zugX} style={{ transition: weich?.replace('transform', 'stroke-dashoffset') }} />
       {HALT_NAMEN.map((n, i) => (
         <g key={n}>
-          <circle cx={xHalt(i)} cy="40" r="6" strokeWidth="2.5"
-                  className={punkte[i] !== null ? 'fill-sbb-charcoal stroke-sbb-charcoal dark:fill-sbb-white dark:stroke-sbb-white' : 'fill-white stroke-sbb-charcoal dark:fill-sbb-midnight dark:stroke-sbb-white'} />
+          <circle cx={xHalt(i)} cy="40" r="6.5" strokeWidth="2.6" stroke={LOGO_ROT} className="fill-white dark:fill-sbb-midnight" />
           <text x={xHalt(i)} y="66" fontSize="11" textAnchor="middle" className={`${i === halt ? 'font-bold' : ''} fill-sbb-black dark:fill-sbb-white`}>{n}</text>
           {punkte[i] !== null && (
             // nur die Zahl, ohne Punkt davor (Michael, 2026-11-30: «Ohne das Zeichen links neben der Punktzahl»)

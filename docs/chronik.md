@@ -2075,3 +2075,4 @@ lassen»): Auftaktbilder, Bildmarke von 3D-Land und Führerstand mit ChatGPT; so
 - 2026-12-05: Tagesfahrt: das Murmeli als Bild statt des gezeichneten Adlers auf der Leiste, bei Strecke und als Lok am Wortzug (Michael: «Bitte auch in solchen Fällen die neuen Züge nehmen. Hier bitte Murmeli»).
 - 2026-12-05: Gleisbau: Kurvenkreuz, alle vier Kurven in einem Feld, ein Tipp stellt die vier Weichen um 90° um (Michael: «Neue Kreuzung auf Basis dieser jedoch von allen seiten her kommend. Klickt man verschieben sich diese vier Weichen dann um 90 Grad»).
 - 2026-12-05: Marke durch Michaels überarbeitete Fassung ersetzt, hell und dunkel (Michael: «Musste das Logo noch etwas optimieren»).
+- 2026-12-05: Tagesfahrt: Halte auf der Leiste als rote Ringe wie im Logo, die Linie im selben Rot (Michael: «Bitte bei diese Halten auch einen Kreis wie die im Logo machen. Auch gleiche Farbe. Die horizontale Linie auch»).
