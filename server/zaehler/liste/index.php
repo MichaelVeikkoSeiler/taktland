@@ -93,9 +93,13 @@ $datum = fn($tag) => strtr(date('D', strtotime($tag)), $wochentag) . ' ' . date(
 <meta name="robots" content="noindex">
 <title>Zähler Taktland</title>
 <style>
-  :root { --karmin: #a8102e; --grau: #767676; --linie: #e5e5e5; --kachel: #ebebeb; --text: #212121; --web: #5a5a5a; }
+  :root { color-scheme: light dark; --karmin: #a8102e; --grau: #767676; --linie: #e5e5e5; --kachel: #ebebeb; --text: #212121; --web: #5a5a5a; --grund: #fff; }
+  /* Dunkelmodus nach der Einstellung des Geräts wie in der App (seit 2026-12-05, Michael: «Kann man auch einen Dunkelmodus konfigurieren?»); Farben gewählt, Karmin wie in der App */
+  @media (prefers-color-scheme: dark) {
+    :root { --karmin: #d63a55; --grau: #a3a3a3; --linie: #3a3a3a; --kachel: #2a2a2a; --text: #f2f2f2; --web: #b4b4b4; --grund: #141414; }
+  }
   * { box-sizing: border-box; }
-  body { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; margin: 0; padding: 24px 16px 40px; color: var(--text); background: #fff; }
+  body { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; margin: 0; padding: 24px 16px 40px; color: var(--text); background: var(--grund); }
   .rahmen { max-width: 1240px; margin: 0 auto; }
   header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
   header h1 { font-size: 26px; margin: 0; }
