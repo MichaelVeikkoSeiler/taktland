@@ -96,7 +96,7 @@ const GLEISE: Array<{ w: Werkzeug; text: string }> = [
   { w: { art: 'gleis', gleis: 'bahnhof' }, text: 'Bahnhof' },
   { w: { art: 'gleis', gleis: 'doppelbahnhof' }, text: 'Bahnhof Doppelspur' },
   { w: { art: 'gleis', gleis: 'doppelbahnhof_m' }, text: 'Mittelperron' },
-  { w: { art: 'name' }, text: 'Name' },
+  // «Name» als Werkzeug seit 2026-12-05 weg: ein Tipp aufs Schild benennt den Bahnhof (Michael: «Dann braucht es das Beschriftungselement nicht mehr»)
   { w: { art: 'knoten' }, text: 'Knoten' },
   { w: { art: 'passerelle' }, text: 'Passerelle' },
   { w: { art: 'bau', bau: 'unterfuehrung' }, text: 'Personen\u00adunterführung' },
@@ -3982,7 +3982,7 @@ function SoGehts() {
       <li>Ein Fluss fliesst zu Nachbarn mit Fluss oder Wasser, ein Gleis darüber wird zur Brücke. Ein abgestellter Wagen wird angekuppelt, wenn ein Zug hineinfährt; abstellen geht mit einem Tipp auf den Zug. Nach der Fahrt stehen die Wagen wieder am alten Platz.</li>
       <li>Alle Gleise haben Fahrleitung, «Ohne Strom» nimmt sie weg (auch durch Ziehen). Ein Stromzug rollt dort aus und bleibt stehen. Tippe auf einen Zug und wähle «Diesel»: Fährt er auf den stehenden Zug, kuppelt er ihn an und zieht ihn heraus. «Abkuppeln» trennt die beiden wieder.</li>
       <li>Taktfahrplan im Menü (15, 30 oder 60 Minuten): Oben links im Brett steht eine Uhr auf vier Feldern, eine Minute im Spiel dauert eine Sekunde. Liegt dort schon etwas, fragt das Spiel, ob es gelöscht werden soll. Unter Bauwerke macht «Knoten» einen Bahnhof zum Knoten; dort fährt jeder Zug zur nächsten Taktzeit ab. Kommen zwei Züge zur selben Abfahrt, haben sie Anschluss. Baue die Strecke so, dass die Züge kurz vor der Taktzeit ankommen, wie bei Bahn 2000.</li>
-      <li>Ein Bahnhof auf einer Kurve wird zum Bahnhof in der Kurve, Bahnhöfe nebeneinander sind ein Bahnhof. Mit «Name» gibst du ihm den Namen
+      <li>Ein Bahnhof auf einer Kurve wird zum Bahnhof in der Kurve, Bahnhöfe nebeneinander sind ein Bahnhof. Ein Tipp auf sein Schild gibt ihm den Namen
         eines echten Bahnhofs.</li>
       <li>Bahnbetrieb: ein Spiel mit Aufträgen, Geld und Depot. Beim ersten Öffnen wählst du die Schwierigkeit und was du fahren möchtest. Jeder Auftrag bringt Lohn, die Gleise kosten (Tunnel und Brücken mehr). Ein Tipp auf «Züge» öffnet das Zusammenstellen: Lok und Wagen in die leeren Felder ziehen oder antippen, Kosten und Platz stehen darunter; danach aufs Gleis tippen, wo der Zug stehen soll. Ein Tipp auf einen gesetzten Zug ändert ihn. Ein Personenwagen hat 4 Plätze, ein Güterwagen ist für 1 Ladung seines Guts. Mit dem Gewinn kaufst du im Depot weitere Loks und Wagen.</li>
       <li>Mit der Maus zwei rote Punkte verbinden: auf einem roten Punkt drücken und zu einem anderen ziehen, dazwischen entsteht das Gleis mit möglichst wenig Kurven, über Wasser als Brücke, durch Berge als Tunnel.</li>

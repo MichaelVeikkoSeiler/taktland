@@ -328,6 +328,8 @@ export default function App() {
                 zusammen und das dann aufklappbar?», dann «Ja gern»); wer was liefert, darunter in der Klappe */}
             Daten: SBB, opentransportdata.swiss, BAV, swisstopo, BFS, BABS, BAFU, MeteoSchweiz, ASTRA, ARE, Wikidata, ESA (Hipparcos), Aufnahmen von freesound.org.
             Taktland ist ein privates Projekt und kein Angebot einer Bahnunternehmung.
+            {/* seit 2026-12-05 (Michael: «Evtl Taktland als geschützte Marke in der Schweiz an passender Stelle (evtl nur wo ganz klein) erwähnen?») */}
+            {' '}Taktland® ist eine in der Schweiz eingetragene Marke.
           </p>
           <details className="klapp mt-2">
             <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-sbb-black underline
