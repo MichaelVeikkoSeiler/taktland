@@ -306,7 +306,7 @@ export default function App() {
             {/* siebenmal rasch tippen markiert das Gerät als eigenes (eigenesGeraetTipp in src/zaehlen.ts); cursor-pointer, sonst meldet Safari auf iPhone
                 und iPad Tipps auf ein gewöhnliches Element nicht als Klick, touch-manipulation gegen das Zoomen beim raschen Tippen */}
             <p onClick={eigenesGeraetTipp} className="flex cursor-pointer touch-manipulation select-none items-center gap-2 text-sm font-bold text-sbb-black dark:text-sbb-white">
-              <img src="./logo.svg" alt="" className="size-6" />Taktland
+              <img src="./logo.svg" alt="" className="size-6" />{/* eingetragene Marke seit 2026-12-03 (Michael, 2026-12-05: «Taktland mit dem neuen Registerzeichen kannst du gerne eintragen») */}Taktland<sup className="text-[0.6em] font-normal">®</sup>
             </p>
             <div className="flex items-center gap-2">
               <Teilen />
