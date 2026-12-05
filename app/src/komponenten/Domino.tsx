@@ -24,15 +24,15 @@ const LEISE = 'text-sm text-sbb-metal dark:text-sbb-storm'
 /*
  * Gestaltung seit 2026-12-05 (Michael, 2026-12-04: «Wie können wir das Liniendomino noch viel attraktiver gestalten? … ästhetisch überhaupt noch nicht da,
  * wo ich sein möchte», dann «Bitte alle Schritte fürs Domino umbauen für alle»), nach dem Auftaktbild: Steine crème mit roter Linie und Haltepunkten als
- * Ringe wie im Logo, Start und Ziel als Schilder A und B, die Kette als Strecke in Schlangenlinie auf einem Holztisch, eine kleine Karte mit der gelegten
+ * Ringe wie im Logo, Start und Ziel als Schilder A und B, die Kette als Strecke in Schlangenlinie (ein Holztisch darunter gab es kurz), eine kleine Karte mit der gelegten
  * Strecke, Steine gleiten an die Kette und rasten mit einem Klick ein, ein falscher wackelt, am Ziel fährt ein Zug die Kette ab. Farben und Masse gewählt.
  */
 const CREME = '#f7f1e4', RILLE = '#ddd0b6', KARMIN = '#a8102e'
 const STEIN_SCHATTEN = '0 2px 0 #d6c8ab, 0 5px 10px rgba(60,35,10,.22)'
 /** die Haltepunkte auf dem Stein, Anteil der Breite von links (gewählt) */
 const PUNKT_L = 18, PUNKT_R = 82
-/** Holztisch: ein heller Ton mit feiner Maserung, im Dunkelmodus dunkler (gewählt) */
-const TISCH = 'bg-[#e6cfaa] dark:bg-[#3b2c1f] [background-image:repeating-linear-gradient(176deg,rgba(120,80,40,.07)_0_2px,transparent_2px_11px),repeating-linear-gradient(181deg,rgba(255,255,255,.08)_0_1px,transparent_1px_23px)]'
+/** die Spielfläche: Milk wie die übrigen Flächen der App; ein Holztisch gab es kurz (Michael, 2026-12-05: «Das Holzbrett gerne wieder weg») */
+const TISCH = 'bg-sbb-milk dark:bg-sbb-charcoal'
 /** leichte Schräge der Steine in der Hand, je Stein fest */
 const schraeg = (id: number) => ((id * 37) % 7) - 3
 
@@ -248,7 +248,7 @@ export function Domino() {
   const SchildZeile = ({ text, name, x, unten }: { text: string; name: string; x: number; unten?: boolean }) => (
     <div className={`relative h-8 ${unten ? '' : ''}`}>
       <div className={`absolute top-0 flex items-center gap-2 ${x > 50 ? 'flex-row-reverse' : ''}`} style={{ left: `${x}%`, transform: 'translateX(-16px)', ...(x > 50 ? { transform: 'translateX(calc(-100% + 16px))' } : {}) }}>
-        <Schild text={text} /><span className="whitespace-nowrap text-sm font-bold text-[#2b2118] dark:text-[#f3e6d0]">{name}</span>
+        <Schild text={text} /><span className="whitespace-nowrap text-sm font-bold">{name}</span>
       </div>
     </div>
   )
@@ -268,12 +268,12 @@ export function Domino() {
 
       {runde && nr < runden!.length && (
         <div className="mt-4 grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] xl:items-start">
-          <div className={`rounded-2xl p-4 shadow-[inset_0_0_0_1px_rgba(90,60,30,.15)] sm:p-6 ${TISCH}`}>
+          <div className={`rounded-2xl p-4 sm:p-6 ${TISCH}`}>
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="text-sm font-medium text-[#6b5640] dark:text-[#cdb89a]">Runde {nr + 1} von {runden!.length} · {summe} Punkte</p>
-                <p className="mt-1 flex flex-wrap items-center gap-2 text-lg font-bold text-[#2b2118] dark:text-[#f3e6d0]">
-                  <Schild text="A" klein />{runde.start.name}<span aria-hidden="true" className="text-[#a08868]">→</span><Schild text="B" klein />{runde.ziel.name}
+                <p className="text-sm font-medium text-sbb-metal dark:text-sbb-storm">Runde {nr + 1} von {runden!.length} · {summe} Punkte</p>
+                <p className="mt-1 flex flex-wrap items-center gap-2 text-lg font-bold">
+                  <Schild text="A" klein />{runde.start.name}<span aria-hidden="true" className="text-sbb-metal">→</span><Schild text="B" klein />{runde.ziel.name}
                 </p>
               </div>
               {reihe > 0 && !fertig && (
@@ -296,7 +296,7 @@ export function Domino() {
               ))}
               {!fertig && (
                 <>
-                  <div className="flex h-[66px] items-center justify-center rounded-xl border-2 border-dashed border-[#a8102e]/45 bg-white/25 px-3 text-center text-sm font-medium text-[#6b5640] dark:text-[#cdb89a]">
+                  <div className="flex h-[66px] items-center justify-center rounded-xl border-2 border-dashed border-[#a8102e]/45 bg-white/60 px-3 dark:bg-sbb-midnight/60 text-center text-sm font-medium text-sbb-metal dark:text-sbb-storm">
                     {reihe === 0 ? `Erster Stein ab ${runde.start.name}` : sackgasse ? 'Sackgasse: kein Stein passt mehr' : `Nächster Stein ab ${ende!.name}`}
                   </div>
                   <Verbindung x={ausgang(reihe)} gestrichelt />
@@ -318,14 +318,14 @@ export function Domino() {
             )}
             {!fertig && (
               <>
-                <p className="mt-6 font-bold text-[#2b2118] dark:text-[#f3e6d0]">Deine Steine</p>
+                <p className="mt-6 font-bold">Deine Steine</p>
                 <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-4 sm:gap-x-4 sm:gap-y-5">
                   {hand.map((st) => (
                     <DStein key={st.id} ref={(el) => { if (el) handRefs.current.set(st.id, el); else handRefs.current.delete(st.id) }}
                             links={st.a} rechts={st.b} drehung={schraeg(st.id)} klein onClick={() => legen(st)} label={`Stein ${st.a.name} und ${st.b.name}`} />
                   ))}
                 </div>
-                <p className="mt-4 text-sm text-[#6b5640] dark:text-[#cdb89a]">Tippe einen Stein, der an «{ende!.name}» passt; er dreht sich von selbst. Passt er nicht: −{ABZUG_PASST_NICHT}. Einen Stein aus der Sackgasse zurücknehmen: −{ABZUG_SACKGASSE}.</p>
+                <p className="mt-4 text-sm text-sbb-metal dark:text-sbb-storm">Tippe einen Stein, der an «{ende!.name}» passt; er dreht sich von selbst. Passt er nicht: −{ABZUG_PASST_NICHT}. Einen Stein aus der Sackgasse zurücknehmen: −{ABZUG_SACKGASSE}.</p>
               </>
             )}
             {fertig && (
