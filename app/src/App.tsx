@@ -305,8 +305,10 @@ export default function App() {
           <div className="mb-3 flex items-center justify-between gap-2">
             {/* siebenmal rasch tippen markiert das Gerät als eigenes (eigenesGeraetTipp in src/zaehlen.ts); cursor-pointer, sonst meldet Safari auf iPhone
                 und iPad Tipps auf ein gewöhnliches Element nicht als Klick, touch-manipulation gegen das Zoomen beim raschen Tippen */}
-            <p onClick={eigenesGeraetTipp} className="flex cursor-pointer touch-manipulation select-none items-center gap-2 text-sm font-bold text-sbb-black dark:text-sbb-white">
-              <img src="./logo.svg" alt="" className="size-6" />{/* eingetragene Marke seit 2026-12-03 (Michael, 2026-12-05: «Taktland mit dem neuen Registerzeichen kannst du gerne eintragen») */}Taktland<sup className="text-[0.6em] font-normal">®</sup>
+            <p onClick={eigenesGeraetTipp} className="flex cursor-pointer touch-manipulation select-none items-center gap-3 text-[21px] font-bold text-sbb-black dark:text-sbb-white">
+              {/* eingetragene Marke seit 2026-12-03 (Michael, 2026-12-05: «Taktland mit dem neuen Registerzeichen kannst du gerne eintragen»); Logo, Wort und ® 1,5-mal
+                  so gross wie vorher, das ® direkt am Wort (Michael: «die Registermark ist noch etwas zu weit weg von Taktland … 150% größer») */}
+              <img src="./logo.svg" alt="" className="size-9" /><span>Taktland<sup className="ml-px text-[0.55em] font-normal">®</sup></span>
             </p>
             <div className="flex items-center gap-2">
               <Teilen />

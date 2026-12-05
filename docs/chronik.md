@@ -2057,3 +2057,4 @@ lassen»): Auftaktbilder, Bildmarke von 3D-Land und Führerstand mit ChatGPT; so
 - 2026-12-05: Linien-Domino: Karte ohne Legende (Michael: «Orte Gipfel etc in der Legende weg»).
 - 2026-12-05: Marke «Taktland» am 2026-12-03 ins Markenregister eingetragen (Wortmarke, Klassen 9, 41, 42, Schutz bis 2036-11-30; Michael: «Ich habe Post bekommen»).
 - 2026-12-05: «Taktland®» in der Fusszeile der App und von taktland.ch, Hinweis auf die eingetragene Marke im LICENSE (Michael: «Taktland mit dem neuen Registerzeichen kannst du gerne eintragen»).
+- 2026-12-05: Fusszeile der App: Logo, «Taktland» und ® 1,5-mal so gross, das ® direkt am Wort (Michael: «die Registermark ist noch etwas zu weit weg von Taktland … 150% größer»).
