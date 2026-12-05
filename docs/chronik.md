@@ -2054,3 +2054,4 @@ lassen»): Auftaktbilder, Bildmarke von 3D-Land und Führerstand mit ChatGPT; so
 - 2026-12-04: Zähler neu gestaltet: Kennzahlen oben (heute, 7 Tage, 30 Tage, Total), links «So wird gezählt» in Abschnitten, daneben je Tag mit Balken und die Bereiche, Wochentage, Zeichen von Taktland (Michael: «Kann man diese Tabellen schöner und übersichtlicher gestalten? ZB. oben links im Text mit Abschnitten?»).
 - 2026-12-05: Linien-Domino neu gestaltet: Steine wie im Auftaktbild, Schilder A und B, Kette als Strecke in Schlangenlinie auf einem Holztisch, Karte mit der gelegten Strecke, Steine gleiten und klicken, falsche wackeln, am Ziel fährt ein Zug (Michael: «Bitte alle Schritte fürs Domino umbauen für alle»).
 - 2026-12-05: Linien-Domino: Holztisch wieder weg, Spielfläche hellgrau wie sonst in der App (Michael: «Das Holzbrett gerne wieder weg»).
+- 2026-12-05: Linien-Domino: Karte ohne Legende (Michael: «Orte Gipfel etc in der Legende weg»).

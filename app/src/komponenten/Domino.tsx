@@ -100,7 +100,7 @@ function DominoKarte({ runde, kette, netz, nachbarn }: { runde: DRunde; kette: S
   if (!daten || !linien) return <KartenPlatz />
   const halte = [runde.start, ...kette.map((s) => s.b)]
   return (
-    <Netzkarte key={`${runde.start.k}-${runde.ziel.k}`} daten={daten} linien={linien} start={start} ohneOrte knoepfeInKarte titel="Karte der gelegten Strecke"
+    <Netzkarte key={`${runde.start.k}-${runde.ziel.k}`} daten={daten} linien={linien} start={start} ohneOrte knoepfeInKarte ohneLegende titel="Karte der gelegten Strecke"
       beschriftung={<>Die gelegten Steine als Strecke: je Stein der kürzeste Weg im Netz der Seite «Strecke»; ob ein Zug ihn so fährt, sagen die Daten nicht.
         Lage der Bahnhöfe laut Index der App.</>}
       zeichnen={(px) => (

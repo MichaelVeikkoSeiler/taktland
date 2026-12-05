@@ -283,7 +283,7 @@ interface Beschriftung { x: number; y: number; name: string; uic?: number }
  */
 export function Netzkarte({
   daten, linien, start, presets = [], hervor, punkte = [], zeichnen,
-  linieOeffnen, seiten, bahnhofOeffnen, beschriftung, titel, ohneOrte, ohneNamen, starr, knoepfeInKarte, obenRechts, untenRechts, radOhneTaste,
+  linieOeffnen, seiten, bahnhofOeffnen, beschriftung, titel, ohneOrte, ohneNamen, starr, knoepfeInKarte, obenRechts, untenRechts, radOhneTaste, ohneLegende,
 }: {
   daten: KartenDaten
   linien: Map<number, Stueck[]>
@@ -314,6 +314,8 @@ export function Netzkarte({
   untenRechts?: ReactNode
   /** das Mausrad zoomt auch ohne Strg (Michael, 2026-12-04, Probefahren auf der Karte: «soll man mit dem Mausrad ein und auszoomen können») */
   radOhneTaste?: boolean
+  /** ohne die Legende unter der Karte (Linien-Domino; Michael, 2026-12-05: «Orte Gipfel etc in der Legende weg») */
+  ohneLegende?: boolean
 }) {
   const [box, setBox] = useState<Box>(start)
   const seen = useSeen()
@@ -650,7 +652,7 @@ export function Netzkarte({
       </div>
       {!ohneNamen && <>
       <AuswahlZeile auswahl={auswahl} schliessen={() => setAuswahl(null)} />
-      <SehenswertLegende orte />
+      {!ohneLegende && <SehenswertLegende orte />}
       </>}
       {/* im Vollbild nur die Karte; die Hinweise bleiben auf der Seite */}
       {!voll && (
