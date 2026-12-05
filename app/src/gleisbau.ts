@@ -26,7 +26,7 @@ export const zeilen = (b: Brett) => b.length
 
 export type Grund = 'wiese' | 'wald' | 'wasser' | 'berg' | 'dorf' | 'rebberg' | 'schnee' | 'acker' | 'industrie' | 'winter' | 'stadt'
 export type GleisArt = 'gerade' | 'kurve' | 'weiche' | 'kreuzung' | 'prellbock' | 'bahnhof' | 'kurvenbahnhof' | 'dreiweg' | 'bogen2' | 'bogen3' | 'weiche_l' | 'doppelkurve' | 'ueberfuehrung' | 'tweiche'
-  | 'doppel' | 'doppelbogen' | 'gleiswechsel' | 'xweiche' | 'yweiche' | 'ykurve' | 'drehscheibe' | 'ykurve_l' | 'gleiswechsel_l' | 'bogenweiche' | 'doppelprellbock' | 'bogenweiche_l' | 'doppelbahnhof' | 'doppelbahnhof_m' | 'doppelweiche' | 'trog'
+  | 'doppel' | 'doppelbogen' | 'gleiswechsel' | 'xweiche' | 'yweiche' | 'ykurve' | 'drehscheibe' | 'ykurve_l' | 'gleiswechsel_l' | 'bogenweiche' | 'doppelprellbock' | 'bogenweiche_l' | 'doppelbahnhof' | 'doppelbahnhof_m' | 'doppelweiche' | 'trog' | 'kurvenkreuz'
 
 /** Bahnhof auf einer Geraden oder in einer Kurve (seit 2026-11-22; Michael: «Bahnhof darf auch in einer Kurve sein») */
 /** wo eine Ampel stehen kann: an einer Geraden, Kurve oder einem Bahnhof */
@@ -55,7 +55,7 @@ export const bauGleis = (b: Bauart): GleisArt => (b === 'depot' ? 'prellbock' : 
 // seit 2026-11-23 auch gespiegelt, der Abzweig nach links (Michael: «Weichen muss man spiegeln können»)
 // seit 2026-11-27 die T-Weiche: von unten nach links oder rechts, ohne Gerade (Michael: «Wir benötigen noch eine T Weiche»)
 export const istWeiche = (g?: Gleis) => g?.art === 'weiche' || g?.art === 'weiche_l' || g?.art === 'dreiweg' || g?.art === 'tweiche'
-  || g?.art === 'yweiche' || g?.art === 'ykurve' || g?.art === 'gleiswechsel' || g?.art === 'xweiche' || g?.art === 'drehscheibe' || g?.art === 'ykurve_l' || g?.art === 'gleiswechsel_l' || g?.art === 'bogenweiche' || g?.art === 'bogenweiche_l' || g?.art === 'doppelweiche'
+  || g?.art === 'yweiche' || g?.art === 'ykurve' || g?.art === 'gleiswechsel' || g?.art === 'xweiche' || g?.art === 'drehscheibe' || g?.art === 'ykurve_l' || g?.art === 'gleiswechsel_l' || g?.art === 'bogenweiche' || g?.art === 'bogenweiche_l' || g?.art === 'doppelweiche' || g?.art === 'kurvenkreuz'
 /** wie viele Stellungen eine Weiche hat */
 export const stellungen = (g?: Gleis) => (g?.art === 'dreiweg' || g?.art === 'drehscheibe' || g?.art === 'doppelweiche' ? 3 : 2)
 /** Doppelspur: Stücke mit zwei Spuren in einem Feld (seit 2026-11-27) */
@@ -145,6 +145,10 @@ const WEGE: Record<GleisArt, Array<[number, number]>> = {
   // Doppelweiche (Michael, 2026-12-03: «Eine Gerade von oben nach unten, dann eine Weiche von links, die nach unten führen kann, aber auch nach oben … von oben nach
   // links und nach unten, von links nach oben und nach unten und von unten nach oben und nach links»): Nord–Süd gerade, dazu West–Süd und West–Nord
   doppelweiche: [[0, 2], [3, 2], [3, 0]],
+  // Kurvenkreuz (Michael, 2026-12-05: «Neue Kreuzung auf Basis dieser jedoch von allen seiten her kommend. Klickt man verschieben sich diese vier Weichen dann um
+  // 90 Grad»): alle vier Kurven in einem Feld, von jeder Seite eine nach links und eine nach rechts; Stellung 0 Süd–Ost und Nord–West, Stellung 1 Ost–Nord
+  // und West–Süd, wie die Doppelkurve um 90° gedreht
+  kurvenkreuz: [[2, 1], [0, 3], [1, 0], [3, 2]],
   // Unterführung (Michael, 2026-12-03: «Bei der Unterführung muss die unten liegende Strecke auch eine Eisenbahn sein und keine Straße»): wie die Überführung zwei
   // Gleise übereinander, das erste (Nord–Süd ohne Drehung) liegt aber unten in einem Trog, das zweite bleibt auf dem Boden
   trog: [[0, 2], [1, 3]],
@@ -221,6 +225,11 @@ export function ausgang(g: Gleis | undefined, ein: number): number | null {
       if (ein === n) return st === 2 ? w : sd
       if (ein === sd) return st === 1 ? w : n
       if (ein === w) return st === 2 ? n : sd
+      return null
+    }
+    if (g.art === 'kurvenkreuz') {
+      // je Stellung zwei Kurven; jede Kante liegt in genau einer davon
+      for (const [a, b] of g.stellung === 1 ? w.slice(2) : w.slice(0, 2)) { if (a === ein) return b; if (b === ein) return a }
       return null
     }
     if (g.art === 'gleiswechsel_l') {
@@ -512,7 +521,7 @@ export function zufallsBeispiel(sp = SPALTEN, ze = ZEILEN): Brett {
 
 const SPEICHER = 'taktland.gleisbau.v1'
 const GRUENDE: Grund[] = ['wiese', 'wald', 'wasser', 'berg', 'dorf', 'rebberg', 'schnee', 'acker', 'industrie', 'winter', 'stadt']
-const ARTEN: GleisArt[] = ['gerade', 'kurve', 'weiche', 'kreuzung', 'prellbock', 'bahnhof', 'kurvenbahnhof', 'dreiweg', 'bogen2', 'bogen3', 'weiche_l', 'doppelkurve', 'ueberfuehrung', 'tweiche', 'doppel', 'doppelbogen', 'gleiswechsel', 'xweiche', 'yweiche', 'ykurve', 'drehscheibe', 'ykurve_l', 'gleiswechsel_l', 'bogenweiche', 'doppelprellbock', 'bogenweiche_l', 'doppelbahnhof', 'doppelbahnhof_m', 'doppelweiche', 'trog']
+const ARTEN: GleisArt[] = ['gerade', 'kurve', 'weiche', 'kreuzung', 'prellbock', 'bahnhof', 'kurvenbahnhof', 'dreiweg', 'bogen2', 'bogen3', 'weiche_l', 'doppelkurve', 'ueberfuehrung', 'tweiche', 'doppel', 'doppelbogen', 'gleiswechsel', 'xweiche', 'yweiche', 'ykurve', 'drehscheibe', 'ykurve_l', 'gleiswechsel_l', 'bogenweiche', 'doppelprellbock', 'bogenweiche_l', 'doppelbahnhof', 'doppelbahnhof_m', 'doppelweiche', 'trog', 'kurvenkreuz']
 
 /** das gemerkte Brett, nur wenn es heil ist */
 export function brettLesen(): Brett | null {
@@ -532,7 +541,7 @@ export function brettLesen(): Brett | null {
  * Zeile, getrennt mit «-», je Feld der Grund (w f s b d) und das Gleis als Zeichen (Art × 4 + Drehung) oder «.». Weitere Teile kommen nach einem
  * weiteren «~» dazu
  */
-const GRUND_Z = 'wfsbdrnaixu', STRASSE_Z = 'WFSBDRNAIXU', GLEIS_Z = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!*()àáâãäåæçèéêëìíîïðñòóôõöøùúûüýþÿĀāĂăĄąĆćĈĉĊċČčĎďĐđĒēĔĕĖ'
+const GRUND_Z = 'wfsbdrnaixu', STRASSE_Z = 'WFSBDRNAIXU', GLEIS_Z = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!*()àáâãäåæçèéêëìíîïðñòóôõöøùúûüýþÿĀāĂăĄąĆćĈĉĊċČčĎďĐđĒēĔĕĖėĘęĚ'
 const namenEsc = (n: string) => encodeURIComponent(n).replace(/[.\-_~!*'()]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`)
 export function brettCode(b: Brett): string {
   // Namen der Bahnhöfe als weiterer Teil: «n», dann je Feld Spalte.Zeile.Name, getrennt mit «_»

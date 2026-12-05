@@ -73,6 +73,7 @@ const GLEISE: Array<{ w: Werkzeug; text: string }> = [
   { w: { art: 'gleis', gleis: 'tweiche' }, text: 'T-Weiche' },
   { w: { art: 'gleis', gleis: 'dreiweg' }, text: 'Dreiweg' },
   { w: { art: 'gleis', gleis: 'doppelweiche' }, text: 'Doppelweiche' },
+  { w: { art: 'gleis', gleis: 'kurvenkreuz' }, text: 'Kurvenkreuz' },
   { w: { art: 'gleis', gleis: 'kreuzung' }, text: 'Kreuzung' },
   { w: { art: 'gleis', gleis: 'doppelkurve' }, text: 'Doppelkurve' },
   { w: { art: 'gleis', gleis: 'ueberfuehrung' }, text: 'Überführung' },
@@ -173,9 +174,9 @@ const UNTER: Record<string, Array<[string, (w: Werkzeug) => boolean]>> = {
   Gleise: [
     ['Gerade', oder(ar('linie'), gl('gerade', 'prellbock'))],
     ['Kurven', gl('kurve', 'bogen2', 'bogen3', 'doppelkurve', 'doppelbogen', 'bogenweiche', 'bogenweiche_l', 'ykurve', 'ykurve_l')],
-    ['Weichen', gl('weiche', 'weiche_l', 'tweiche', 'dreiweg', 'doppelweiche', 'yweiche', 'ykurve', 'ykurve_l', 'bogenweiche', 'bogenweiche_l', 'gleiswechsel', 'xweiche')],
+    ['Weichen', gl('weiche', 'weiche_l', 'tweiche', 'dreiweg', 'doppelweiche', 'kurvenkreuz', 'yweiche', 'ykurve', 'ykurve_l', 'bogenweiche', 'bogenweiche_l', 'gleiswechsel', 'xweiche')],
     ['Doppelspur', gl('doppel', 'doppelbogen', 'yweiche', 'ykurve', 'ykurve_l', 'bogenweiche', 'bogenweiche_l', 'gleiswechsel', 'xweiche', 'doppelprellbock')],
-    ['Kreuzungen', gl('kreuzung', 'doppelkurve', 'doppelweiche', 'xweiche', 'ueberfuehrung')],
+    ['Kreuzungen', gl('kreuzung', 'doppelkurve', 'kurvenkreuz', 'doppelweiche', 'xweiche', 'ueberfuehrung')],
     ['Speziell', oder(ar('strom', 'gleisUnter'), gl('ueberfuehrung', 'drehscheibe', 'doppelprellbock', 'dreiweg'))],
   ],
   Bauwerke: [
@@ -285,7 +286,7 @@ function wegAktiv(g: Gleis, k: number) {
   const x = g.stellung === 1
   if (g.art === 'gleiswechsel') return k === 1 || (k === 0 ? !x : x)
   if (g.art === 'gleiswechsel_l') return k === 0 || (k === 1 ? !x : x)
-  if (g.art === 'xweiche') return k < 2 ? !x : x
+  if (g.art === 'xweiche' || g.art === 'kurvenkreuz') return k < 2 ? !x : x
   return k === (g.stellung ?? 0)
 }
 
