@@ -38,9 +38,12 @@ const SAMMLUNGEN = { roll: ROLLMATERIAL, stimmung: STIMMUNG }
 type Sammlung = keyof typeof SAMMLUNGEN
 
 /** fünf Grössen, als Zahl der Paare (gewählt): klein für die Jüngsten, 24 und 32 seit 2026-12-04 */
-const GROESSEN = [3, 6, 8, 24, 32]
+// seit 2026-12-05 auch 16 Paare (Michael: «Ein 32er auch anbieten»)
+const GROESSEN = [3, 6, 8, 16, 24, 32]
 /** so lange bleibt ein falsches Paar offen (gewählt) */
 const FALSCH_MS = 1100
+/** leichter Schatten, damit die Karten wie echte Karten auf dem Tisch liegen; ohne grünen Rand für gefundene Paare (Michael, 2026-12-05: «Die grünen Ränder bitte weg. Die Karten leicht schattieren damit sie leicht real wirken»; gewählt) */
+const KARTE_SCHATTEN = '0 1px 2px rgba(0,0,0,.22), 0 3px 8px rgba(0,0,0,.16)'
 /**
  * die Karten so gross wie möglich (Michael, 2026-12-04: «Allgemein bei Memory die Karten so groß wie möglich abbilden»): die Zahl der Spalten, bei der die
  * Karten am grössten sind und alle zugleich auf den Bildschirm passen; passt keine, auf dem Handy 4 Spalten (mehr Zeilen, man rollt), breiter 8
@@ -259,13 +262,13 @@ export default function ZugMemory() {
                         className="aspect-[4/3] [perspective:600px]">
                   <span className={`relative block size-full transition-transform duration-300 [transform-style:preserve-3d] motion-reduce:transition-none ${zu ? '' : '[transform:rotateY(180deg)]'}`}>
                     {/* Rückseite: Karmin mit der Bildmarke */}
-                    <span className={`absolute inset-0 flex items-center justify-center bg-sbb-red shadow [backface-visibility:hidden] ${klein ? 'rounded-md' : 'rounded-xl'}`}>
+                    <span className={`absolute inset-0 flex items-center justify-center bg-sbb-red [backface-visibility:hidden] ${klein ? 'rounded-md' : 'rounded-xl'}`} style={{ boxShadow: KARTE_SCHATTEN }}>
                       {/* das Zeichen so gross wie im Original: das ganze Bild über die Höhe der Karte, der Grund ist dasselbe Karmin (Michael, 2026-12-04) */}
                       <img src="./logo.svg" alt="" className="aspect-square h-full" />
                     </span>
                     {/* Vorderseite: das Fahrzeug auf einem Gleis, ein Stimmungsbild über die ganze Karte */}
-                    <span className={`absolute inset-0 flex flex-col justify-end overflow-hidden bg-white shadow [backface-visibility:hidden] [transform:rotateY(180deg)]
-                                      ${klein ? 'rounded-md' : 'rounded-xl'} ${k.gefunden ? `${klein ? 'ring-2' : 'ring-4'} ring-[#3f9f58]` : ''}`}>
+                    <span className={`absolute inset-0 flex flex-col justify-end overflow-hidden bg-white [backface-visibility:hidden] [transform:rotateY(180deg)]
+                                      ${klein ? 'rounded-md' : 'rounded-xl'}`} style={{ boxShadow: KARTE_SCHATTEN }}>
                       {voll || !k.feld ? <img src={url} alt="" className="size-full object-cover" /> : <FahrzeugFeld m={motive[k.motiv]} feld={k.feld} />}
                     </span>
                   </span>
