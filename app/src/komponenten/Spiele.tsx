@@ -1,5 +1,6 @@
 import { SPIELE, type Spiel } from '../spiele'
 import { nichtGezaehlt } from '../zaehlen'
+import { useDunkel } from '../einstellungen'
 
 /**
  * Übersicht unter «Spiele» (Michael, 2026-10-02): jedes Spiel als Bild-Knopf mit Titel, zwei Spalten
@@ -40,6 +41,7 @@ export function Spiele() {
 }
 
 function Karte({ spiel, klasse = '' }: { spiel: Spiel; klasse?: string }) {
+  const dunkelNun = useDunkel()
   if (spiel.nurEigene && !nichtGezaehlt()) return null
   // im Bau mit eigenem Bild (das Bild sagt «Im Bau»): eine Kachel wie die anderen, aber ohne Link und gedämpft; auf den eigenen Geräten
   // (taktland.ch/?nichtzaehlen) führt sie zum Spiel (Michael, 2026-11-26: «wäre super, wenn diese inaktiv bleibt für andere und für mich so aktiviert
@@ -49,8 +51,7 @@ function Karte({ spiel, klasse = '' }: { spiel: Spiel; klasse?: string }) {
       <li className={`flex ${klasse}`} aria-label={`${spiel.titel}, im Bau`}>
         <div className="kachel flex w-full cursor-default flex-col overflow-hidden">
           <picture>
-            <source srcSet={spiel.bild.dunkel} media="(prefers-color-scheme: dark)" />
-            <img src={spiel.bild.hell} alt="" loading="lazy" className="aspect-[4/3] w-full object-cover opacity-80" />
+            <img src={dunkelNun && spiel.bild.dunkel ? spiel.bild.dunkel : spiel.bild.hell} alt="" loading="lazy" className="aspect-[4/3] w-full object-cover opacity-80" />
           </picture>
           <h2 className="px-3 py-2.5 text-lg font-bold leading-tight tracking-tight text-sbb-metal dark:text-sbb-storm">{spiel.titel}</h2>
         </div>
@@ -64,9 +65,8 @@ function Karte({ spiel, klasse = '' }: { spiel: Spiel; klasse?: string }) {
         <a href={spiel.adresse} className="kachel kachel-link flex w-full flex-col overflow-hidden">
           {spiel.bild && (
             <picture>
-              <source srcSet={spiel.bild.dunkel} media="(prefers-color-scheme: dark)" />
               {/* der Titel steht darunter, das Bild ist nur Schmuck */}
-              <img src={spiel.bild.hell} alt="" loading="lazy" className="aspect-[4/3] w-full object-cover" />
+              <img src={dunkelNun && spiel.bild.dunkel ? spiel.bild.dunkel : spiel.bild.hell} alt="" loading="lazy" className="aspect-[4/3] w-full object-cover" />
             </picture>
           )}
           <h2 className="px-3 py-2.5 text-lg font-bold leading-tight tracking-tight">{spiel.titel}</h2>

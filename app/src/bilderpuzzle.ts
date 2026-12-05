@@ -1,3 +1,4 @@
+import { istDunkel } from './einstellungen'
 /**
  * Bilderpuzzle (Michael, 2026-11-21: «Kannst du dieses Puzzlespiel auf Taktland-App übernehmen und dort alle Bilder, welche wir auf
  * Taktland integriert haben, als Puzzle bereitstellen?»): ein Bild in 4 bis 48 Teile geschnitten, die Teile liegen rund um den Rahmen
@@ -387,7 +388,7 @@ export class Bilderpuzzle {
     const ctx = c.getContext('2d')!
     ctx.scale(dpr, dpr)
     if (this.vorlage) { ctx.globalAlpha = 0.28; ctx.drawImage(this.zuschnitt, 0, 0, b, h); ctx.globalAlpha = 1 }
-    const dunkel = matchMedia('(prefers-color-scheme: dark)').matches
+    const dunkel = istDunkel()
     ctx.strokeStyle = dunkel ? 'rgba(255,255,255,.25)' : 'rgba(0,0,0,.2)'
     ctx.lineWidth = 1.5; ctx.setLineDash([5, 5])
     for (const t of this.teile) {

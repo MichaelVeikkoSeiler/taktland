@@ -1,5 +1,7 @@
 @import "tailwindcss";
 /* Handy quer: wenig Höhe, darum Karte und Knöpfe nebeneinander (Michael, 2026-10-10: im Geo-Spiel war «Tipp bestätigen» nicht mehr erreichbar) */
+/* dunkel nach der Klasse .dark auf html, gesetzt von src/einstellungen.ts (wie Gerät, hell oder dunkel; seit 2026-12-05) */
+@custom-variant dark (&:where(.dark, .dark *));
 @custom-variant quer (@media (orientation: landscape) and (max-height: 600px));
 
 /*
@@ -190,15 +192,12 @@ details.klapp[open] > summary::after { rotate: 180deg; }
   outline-offset: 2px;
 }
 
-@media (prefers-color-scheme: dark) {
-  :focus-visible { outline-color: var(--color-sbb-white); }
-  /* im Dunkeln ein helleres Karmin: gut sichtbar auf Schwarz, weisse Schrift darauf bleibt lesbar */
-  :root { --color-sbb-red: #d63a55; --color-sbb-red125: #c42446; --color-sbb-red150: #a8102e; }
-}
+.dark :focus-visible { outline-color: var(--color-sbb-white); }
+/* im Dunkeln ein helleres Karmin: gut sichtbar auf Schwarz, weisse Schrift darauf bleibt lesbar */
+:root.dark { --color-sbb-red: #d63a55; --color-sbb-red125: #c42446; --color-sbb-red150: #a8102e; }
 
 /* Seen im Dunkeln */
-@media (prefers-color-scheme: dark) {
-  :root { --color-ausland: #1b1b1b; --color-kantonsgrenze: #2e2e2e; --color-landesgrenze: #4a4a4a;
+  :root.dark { --color-ausland: #1b1b1b; --color-kantonsgrenze: #2e2e2e; --color-landesgrenze: #4a4a4a;
           --color-fluss: #2f4a63; --color-wald: rgb(96 150 80 / 0.22); --color-siedlung: rgb(200 200 200 / 0.1);
           --color-hoehe-1: #1a1a1a; --color-hoehe-2: #202020; --color-hoehe-3: #272727;
           --color-see: #1d2c3a; --color-see-rand: #34506b; --color-see-name: #8fb3d4; --color-see-halo: #151515;
@@ -206,7 +205,6 @@ details.klapp[open] > summary::after { rotate: 180deg; }
           --color-flaeche-bln: #1f2a1b; --color-flaeche-bln-rand: #3a5230;
           --color-flaeche-park: #1c2d18; --color-flaeche-park-rand: #4f7a3d;
           --color-flaeche-moor: #29271c; --color-flaeche-moor-rand: #5a5437; }
-}
 
 /*
  * Kachel für Listen: helles Grau, leicht abgerundet (Michael, 2026-09-25:
@@ -224,7 +222,7 @@ details.klapp[open] > summary::after { rotate: 180deg; }
   padding: 0.25rem;
   border-radius: 0.5rem;
   background-color: var(--color-sbb-milk);
-  @media (prefers-color-scheme: dark) {
+  &:where(.dark *) {
     background-color: var(--color-sbb-charcoal);
   }
 }
@@ -238,7 +236,7 @@ details.klapp[open] > summary::after { rotate: 180deg; }
   transition: color 150ms, background-color 150ms;
   &:hover { color: var(--color-sbb-black); }
   &[aria-pressed="true"] { background-color: var(--color-sbb-anthracite); color: #fff; }
-  @media (prefers-color-scheme: dark) {
+  &:where(.dark *) {
     color: var(--color-sbb-storm);
     &:hover { color: var(--color-sbb-white); }
     &[aria-pressed="true"] { background-color: var(--color-sbb-white); color: var(--color-sbb-black); }
@@ -248,7 +246,7 @@ details.klapp[open] > summary::after { rotate: 180deg; }
 @utility kachel {
   background-color: var(--color-sbb-kachel);
   border-radius: 0.5rem;
-  @media (prefers-color-scheme: dark) {
+  &:where(.dark *) {
     background-color: var(--color-sbb-charcoal);
   }
 }
@@ -257,7 +255,7 @@ details.klapp[open] > summary::after { rotate: 180deg; }
 @utility kachel-link {
   transition: background-color 150ms;
   &:hover { background-color: var(--color-sbb-silver); }
-  @media (prefers-color-scheme: dark) {
+  &:where(.dark *) {
     &:hover { background-color: var(--color-sbb-iron); }
   }
 }
@@ -277,7 +275,7 @@ details.klapp[open] > summary::after { rotate: 180deg; }
     &:is(ul) > * + * { margin-top: 0; }
   }
   & :is(a, button):hover { background-color: var(--color-sbb-silver); }
-  @media (prefers-color-scheme: dark) {
+  &:where(.dark *) {
     & > * { background-color: var(--color-sbb-charcoal); }
     & :is(a, button):hover { background-color: var(--color-sbb-iron); }
   }
@@ -307,7 +305,7 @@ html { overflow-x: clip; }
 
 /* grauer Text auf hellgrauem Grund dunkler, #666666 statt Metal #767676: auf Kachel #ebebeb hatte er nur 3,8 statt 4,5 Kontrast, auf Milk 4,2
    (Prüfung mit axe, WCAG AA; Michael, 2026-11-28: «Ja du darfst»); nur im hellen Modus, auf Weiss bleibt Metal (4,5) */
-@media not (prefers-color-scheme: dark) {
+:root:not(.dark) {
   :is(.kachel, .kachel-link, .kachelliste > *, .bg-sbb-kachel, .bg-sbb-milk, .segmente, [role="note"]) .text-sbb-metal { color: #666666; }
   .segmente .segment:not([aria-pressed="true"]):not(:hover) { color: #666666; }
 }

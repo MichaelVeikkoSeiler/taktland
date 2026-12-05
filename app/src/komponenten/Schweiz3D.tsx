@@ -1,3 +1,4 @@
+import { istDunkel, useDunkel } from '../einstellungen'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
@@ -2345,13 +2346,8 @@ const HIMMEL_NACHT = new THREE.Color('#070d1a'), HIMMEL_NACHT_OBEN = new THREE.C
 const HIMMEL_HELL = ['#f2f8fd', '#74a9dd'], HIMMEL_DUNKEL = ['#0d1b2a', '#050c16']
 /** ob das Gerät gerade im Dunkelmodus ist; folgt dem Wechsel (er geschah vorher nur beim Öffnen, danach blieb der Himmel wie er war) */
 function useGeraetDunkel() {
-  const [dunkel, setDunkel] = useState(() => matchMedia('(prefers-color-scheme: dark)').matches)
-  useEffect(() => {
-    const m = matchMedia('(prefers-color-scheme: dark)'), f = () => setDunkel(m.matches)
-    m.addEventListener('change', f)
-    return () => m.removeEventListener('change', f)
-  }, [])
-  return dunkel
+  // seit 2026-12-05 nach der Einstellung der App (wie Gerät, hell oder dunkel)
+  return useDunkel()
 }
 const KNOPF_DRAUSSEN = 0.011, KNOPF_DRIN = 0.003, KNOPF_FLACH = 0.0015
 // Sonne orange (Michael, 2026-10-25: «Der Knopf Sonne soll orangefarben sein»; vorher rot)
@@ -2794,7 +2790,7 @@ function Ansicht({ b, stufe, wahl, waehlen, abwaehlen, eintauchen, zurueck, info
   // einmal: Renderer, Kamera, Steuerung, Brille
   useEffect(() => {
     const el = huelle.current!
-    const dunkel = matchMedia('(prefers-color-scheme: dark)').matches
+    const dunkel = istDunkel()
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true })
     renderer.setPixelRatio(Math.min(2, devicePixelRatio))
     renderer.setSize(el.clientWidth, el.clientHeight)

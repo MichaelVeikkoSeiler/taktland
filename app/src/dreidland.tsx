@@ -8,6 +8,7 @@ import { spracheWaehlen } from './dreidland-sprache'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
+import { anwenden as einstellungenAnwenden } from './einstellungen'
 import auftaktDunkel from './assets/auftakt-3dland-dunkel.webp'
 import auftaktHell from './assets/auftakt-3dland-hell.webp'
 import { Auftakt } from './komponenten/Auftakt'
@@ -169,6 +170,8 @@ function DreiDLand() {
 // Klick beim Auf- und Zuklappen wie in Taktland (Michael, 2026-10-25: «Klickgeräusche beim Öffnen und schliessen der Klappen»)
 aufklappenHoeren()
 
+// hell oder dunkel wie das Gerät (Klasse .dark, seit 2026-12-05)
+einstellungenAnwenden()
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <DreiDLand />

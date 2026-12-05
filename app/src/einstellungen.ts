@@ -6,7 +6,10 @@ import { useSyncExternalStore } from 'react'
  */
 export type Groesse = 'normal' | 'gross' | 'sehrgross'
 export type Schrift = 'helvetica' | 'system'
-export interface Einstellungen { wach: boolean; groesse: Groesse; schrift: Schrift }
+/** Hell oder dunkel: wie das Gerät, oder fest (seit 2026-12-05, Michael: Dunkelmodus des Handys «dazu der Schalter in den Einstellungen» ist «in Ordnung») */
+export type Darstellung = 'geraet' | 'hell' | 'dunkel'
+export interface Einstellungen { wach: boolean; groesse: Groesse; schrift: Schrift; darstellung: Darstellung }
+export const DARSTELLUNGEN: Record<Darstellung, { text: string }> = { geraet: { text: 'Wie Gerät' }, hell: { text: 'Hell' }, dunkel: { text: 'Dunkel' } }
 
 const SCHLUESSEL = 'taktland.einstellungen.v1'
 
@@ -38,12 +41,29 @@ function lesen(): Einstellungen {
     wach: x.wach !== false,
     groesse: (Object.keys(GROESSEN) as Groesse[]).includes(x.groesse as Groesse) ? x.groesse as Groesse : 'normal',
     schrift: (Object.keys(SCHRIFTEN) as Schrift[]).includes(x.schrift as Schrift) ? x.schrift as Schrift : 'helvetica',
+    darstellung: (Object.keys(DARSTELLUNGEN) as Darstellung[]).includes(x.darstellung as Darstellung) ? x.darstellung as Darstellung : 'geraet',
   }
 }
 
-/** Schriftgrösse und Schriftart auf die ganze Seite legen */
+const geraetDunkel = () => typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches
+/** ob die App gerade dunkel ist (Einstellung oder, mit «Wie Gerät», das Gerät) */
+export function istDunkel(): boolean { return stand.darstellung === 'dunkel' || (stand.darstellung === 'geraet' && geraetDunkel()) }
+let dunkelStand = false
+const dunkelHoerer = new Set<() => void>()
+/** ob die App dunkel ist, folgt dem Schalter und dem Wechsel am Gerät */
+export function useDunkel(): boolean {
+  return useSyncExternalStore((h) => { dunkelHoerer.add(h); return () => dunkelHoerer.delete(h) }, () => dunkelStand)
+}
+let mediaGehoert = false
+
+/** Schriftgrösse, Schriftart und hell oder dunkel auf die ganze Seite legen; dunkel als Klasse .dark auf html (Tailwind, @custom-variant in index.css) */
 export function anwenden() {
   const h = document.documentElement
+  const d = istDunkel()
+  h.classList.toggle('dark', d)
+  h.style.colorScheme = d ? 'dark' : 'light'
+  if (d !== dunkelStand) { dunkelStand = d; dunkelHoerer.forEach((f) => f()) }
+  if (!mediaGehoert && typeof matchMedia === 'function') { mediaGehoert = true; matchMedia('(prefers-color-scheme: dark)').addEventListener('change', anwenden) }
   h.style.fontSize = stand.groesse === 'normal' ? '' : `${GROESSEN[stand.groesse].prozent}%`
   h.style.setProperty('--font-sans', SCHRIFTEN[stand.schrift].familie)
 }

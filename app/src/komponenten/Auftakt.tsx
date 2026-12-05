@@ -1,23 +1,9 @@
-import { type ReactNode, useEffect, useState, useSyncExternalStore } from 'react'
+import { type ReactNode, useEffect, useState } from 'react'
 import { t as tr } from '../sprache'
+import { useDunkel, useEinstellungen } from '../einstellungen'
 
 /** So lange bleibt das andere Bild stehen, bevor es zurückblendet */
 const ANZEIGEDAUER_MS = 5000
-
-const DUNKEL = '(prefers-color-scheme: dark)'
-
-/** Folgt der Geräteeinstellung, auch wenn sie sich ändert, während die Seite offen ist */
-function useDunkel() {
-  return useSyncExternalStore(
-    (melden) => {
-      const m = window.matchMedia(DUNKEL)
-      m.addEventListener('change', melden)
-      return () => m.removeEventListener('change', melden)
-    },
-    () => window.matchMedia(DUNKEL).matches,
-    () => false,
-  )
-}
 
 /** Von 7 bis 21 Uhr Schweizer Zeit (MEZ, im Sommer MESZ) steht immer das
  *  Tagbild (Michael, 2026-09-22). Handys schalten die dunkle Darstellung oft
@@ -74,8 +60,9 @@ export const RANDLOS = 'xl:mx-[calc(50%-50vw)]'
 export function Auftakt({ bild, oben, randlos }: { bild: AuftaktBild; oben?: ReactNode; randlos?: boolean }) {
   // beide Hooks immer aufrufen, auch am Tag (Reihenfolge der Hooks)
   const tag = useTag()
-  const geraetDunkel = useDunkel()
-  const dunkel = !tag && geraetDunkel && bild.dunkel !== undefined
+  const geraetDunkel = useDunkel(), fest = useEinstellungen().darstellung === 'dunkel'
+  // fest «Dunkel» gewählt: immer das Nachtbild; sonst am Tag das Tagbild wie bisher
+  const dunkel = (fest || (!tag && geraetDunkel)) && bild.dunkel !== undefined
   const [angefragt, setAngefragt] = useState(vorschau)
   const [geladen, setGeladen] = useState(false)
   const [zeigen, setZeigenRoh] = useState(vorschau)

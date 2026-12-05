@@ -561,7 +561,7 @@ const WINTER: Record<string, string> = {
 export const winterBild = (name: string) => WINTER[name] ?? name
 const DORFPLATZ_WINTER = ['gb_obj_brunnen_winter_01', 'gb_obj_brunnen_winter_02', 'gb_obj_baum_platz_winter_01', 'gb_obj_laterne_winter_01']
 const waehle = (l: string[], z: number) => l[Math.min(l.length - 1, Math.floor(z * l.length))]
-const hoehe = (name: string, b: number) => { const m = masse(name); return m ? (b * m.h) / m.w : b }
+export const hoehe = (name: string, b: number) => { const m = masse(name); return m ? (b * m.h) / m.w : b }
 
 /** die Punkte aller Gleise ausserhalb von Tunneln, dazu die Perrons der Bahnhöfe: dort steht kein Objekt */
 function gleisPunkte(b: Brett, imTunnel: (b: Brett, x: number, y: number) => boolean) {

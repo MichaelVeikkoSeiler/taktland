@@ -1,3 +1,4 @@
+import { istDunkel } from '../einstellungen'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
@@ -1078,7 +1079,7 @@ function FaktorWahl({ faktor, setFaktor, klein = false }: { faktor: 1 | 2; setFa
 }
 
 function Legende({ wegText, wegFarbe, zug = false }: { wegText: string; wegFarbe: string; zug?: boolean }) {
-  const dunkel = window.matchMedia('(prefers-color-scheme: dark)').matches
+  const dunkel = istDunkel()
   // im Dunkeln heller, sonst verschwindet der Strich auf dem schwarzen Grund
   const hell = (f: string) => (dunkel && f === '#212121' ? '#b5b5b5' : f)
   const strich = (farbe: string, gestrichelt = false) => (
@@ -1540,7 +1541,7 @@ function Szene({ r, h, faktor, weg: wegRoh, wegFarbe, zug: zugVonAussen, blick, 
   useEffect(() => {
     const el = rahmen.current
     if (!el) return
-    const dunkel = window.matchMedia('(prefers-color-scheme: dark)').matches
+    const dunkel = istDunkel()
     const { ost, nord, m, breite, hoehe } = r.raster
     // Mitte des Ausschnitts; eine Einheit ist ein Kilometer
     const me = ost + (breite * m) / 2, mn = nord - (hoehe * m) / 2

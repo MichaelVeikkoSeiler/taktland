@@ -17,6 +17,8 @@ import { EigenerAuftragBlatt } from './GleisbauEigen'
 import { indexLaden } from '../daten'
 import { type Fahrgaeste, fahrgaesteStart, fahrgaesteWagen, fahrgaesteZeit } from '../gleisbauFahrgaeste'
 import GleisbauBretter, { brettLink, GroesseWahl } from './GleisbauBretter'
+import { NachtFahrzeuge, NachtStill } from './GleisbauNacht'
+import { useDunkel } from '../einstellungen'
 import { DrehscheibeBild, LaermBild, NeuesObjektBild, UnterfuehrungBild, ViaduktBild } from './GleisbauBauwerke'
 import { BOESCHUNG_FARBEN, winterBild, bild, GelaendeBild, IndustrieBild, IndustrieFeld, GELAENDE_NAMEN, GelaendeVerlaeufe, Landschaft, WiesenMuster, masse, MusterDefs, type Objekt, ObjektBild, objekteBauen, PortalBild, SchrankenBild, StrassenBild, StrassenUeberBild, BusBild } from './GleisbauBilder'
 import { Bus, type BusLage, strassenNetz } from '../gleisbauBus'
@@ -1830,6 +1832,12 @@ export function Gleisbau() {
     return <WagenBild key={`${z}-${k}`} nr={k + z * 7} w={w} blitz={l.some((x) => x.art === 0 && x.typ === 'blitz')} tunnel={bauGilt(f) && f!.bau !== 'gueter'} farbe={zuege.current[z]?.art === 'gueter' ? GUETER_LOK : z ? ZUG_FARBEN[(z - 1) % ZUG_FARBEN.length] : F.karmin} />
   }))
   const oberleitung = useMemo(() => <OberleitungBild brett={brett} />, [brett])
+  // bei Nacht (Dunkelmodus der App, seit 2026-12-05) ein dunkler Schleier mit Licht; das feste Licht nur neu, wenn gebaut wird
+  const nacht = useDunkel()
+  const nachtTunnel = (x: number, y: number) => { const f = brett[Math.floor(y)]?.[Math.floor(x)]; return imTunnel(brett, x, y) || (bauGilt(f) && (f!.bau === 'galerie' || f!.bau === 'depot')) }
+  const nachtStill = useMemo(() => (nacht ? <NachtStill brett={brett} objekte={objekte} sp={SP} ze={ZE} rand={RAHMEN_B} tunnel={(x, y) => imTunnel(brett, x, y)} /> : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [nacht, brett, objekte])
   // Bäume, Häuser und Büsche nur, wo man sie erkennt: ab 10 Bildpunkten je Feld und nur im sichtbaren Ausschnitt (grosse Bretter bis 192 × 108)
   const [buehneGr, setBuehneGr] = useState({ w: 0, h: 0 })
   // nach jedem Bild prüfen, ob die Bühne ein anderes Element ist (im Tutorial kam sie später, die Schilder blieben klein; Michael, 2026-11-27: «die Ortsnamen
@@ -3305,6 +3313,8 @@ export function Gleisbau() {
           {brett.flatMap((z, j) => z.map((f, i) => f.wagen && wagenGilt(f)
             ? <WagenBild key={`a${i},${j}`} w={{ x: i + 0.5, y: j + 0.5, w: f.gleis!.dreh % 2 ? 0 : Math.PI / 2, art: 1, vorne: false }} tunnel={false} /> : null))}
           <AmpelBild brett={brett} />
+          {nachtStill}
+          {nacht && <NachtFahrzeuge wagen={wagen} busse={faehrt ? busLagen : []} tunnel={nachtTunnel} />}
           {/* ohne Strom seit 2026-11-27 ohne Schild auf dem Brett, man sieht es am fehlenden Fahrdraht (Michael: «ohne Strom soll kein Symbol mehr haben, das sieht nicht schön aus, wenn mehrere davon liegen»); fährt ein Stromzug hinein, kommt die Meldung */}
           {/* beim Verbinden zweier roter Punkte: eine gestrichelte Linie zur Maus, der Zielpunkt hervorgehoben */}
           {verbinde && (() => {

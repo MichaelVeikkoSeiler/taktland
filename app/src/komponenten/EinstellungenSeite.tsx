@@ -1,4 +1,4 @@
-import { einstellungenSetzen, GROESSEN, type Groesse, type Schrift, SCHRIFTEN, useEinstellungen } from '../einstellungen'
+import { DARSTELLUNGEN, type Darstellung, einstellungenSetzen, GROESSEN, type Groesse, type Schrift, SCHRIFTEN, useEinstellungen } from '../einstellungen'
 import { AudioEinstellungen, Schalter } from './AudioSeite'
 import { MeldeEinstellungen, useMeldeEinstellung } from './Fahrtmodus'
 
@@ -18,6 +18,13 @@ export function EinstellungenSeite() {
 
       {/* Audio ganz oben (Michael, 2026-10-06) */}
       <AudioEinstellungen />
+
+      {/* seit 2026-12-05 (Michael: Dunkelmodus des Handys «dazu der Schalter in den Einstellungen»): im Dunkeln auch der Gleisbau bei Nacht */}
+      <h2 className="mt-8 text-lg font-semibold">Hell oder dunkel</h2>
+      <Wahl name="Hell oder dunkel" wert={e.darstellung} waehlen={(d: Darstellung) => einstellungenSetzen({ darstellung: d })}
+            optionen={(Object.keys(DARSTELLUNGEN) as Darstellung[]).map((d) => ({
+              wert: d, titel: DARSTELLUNGEN[d].text,
+              text: d === 'geraet' ? 'Dunkel, wenn das Handy dunkel ist.' : d === 'hell' ? 'Immer hell, auch wenn das Handy dunkel ist.' : 'Immer dunkel. Im Gleisbau ist dann Nacht, mit Licht.' }))} />
 
       <h2 className="mt-8 text-lg font-semibold">Schriftgrösse</h2>
       <Wahl name="Schriftgrösse" wert={e.groesse} waehlen={(g: Groesse) => einstellungenSetzen({ groesse: g })}

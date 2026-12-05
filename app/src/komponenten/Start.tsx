@@ -14,6 +14,7 @@ import { nichtGezaehlt } from '../zaehlen'
 import probefahrenHell from '../assets/auftakt-probefahren.webp'
 import probefahrenDunkel from '../assets/auftakt-probefahren-dunkel.webp'
 import { SPIELE } from '../spiele'
+import { useDunkel } from '../einstellungen'
 
 /* seit 2026-11-27 am Desktop (ab xl) «Probefahren» statt «Mitfahren» oben und «Mitfahren» statt «In deiner Nähe» unten (Michael: «Bitte auf der Desktop
    Versoin von Taktland das Mitfahren dort platzieren wo jetzt «In deiner Nähe». «In deiner Nähe» braucht es auf der Desktop-Versoin eigentlich gar nicht
@@ -61,6 +62,7 @@ function zahl(n: number) {
  * dazukommen.
  */
 export function Start({ index }: { index: BahnhofIndex }) {
+  const dunkelNun = useDunkel()
   const z = index.zahlen
   const absatz = 'mt-4 text-[15px] leading-relaxed'
   const fett = 'font-bold'
@@ -90,8 +92,7 @@ export function Start({ index }: { index: BahnhofIndex }) {
           <li key={k.titel} className={'klasse' in k && k.klasse ? k.klasse : 'flex'}>
             <a href={k.adresse} className="kachel kachel-link flex w-full flex-col overflow-hidden">
               <picture>
-                <source srcSet={k.dunkel} media="(prefers-color-scheme: dark)" />
-                <img src={k.hell} alt="" className="aspect-[16/9] w-full object-cover" />
+                <img src={dunkelNun && k.dunkel ? k.dunkel : k.hell} alt="" className="aspect-[16/9] w-full object-cover" />
               </picture>
               <span className="block px-3.5 pb-3.5 pt-2.5">
                 <span className="block text-xl font-bold leading-tight tracking-tight">{k.titel} <span className="text-sbb-red" aria-hidden="true">›</span></span>
@@ -108,8 +109,7 @@ export function Start({ index }: { index: BahnhofIndex }) {
             {(() => {
               const inhalt = <>
                 <picture className="flex-none">
-                  <source srcSet={k.dunkel} media="(prefers-color-scheme: dark)" />
-                  <img src={k.hell} alt="" loading="lazy" className="h-12 w-16 rounded-md object-cover" />
+                  <img src={dunkelNun && k.dunkel ? k.dunkel : k.hell} alt="" loading="lazy" className="h-12 w-16 rounded-md object-cover" />
                 </picture>
                 <span className="min-w-0 leading-tight"><span className="flex items-center gap-2 font-bold">{k.titel}
                   {'bald' in k && <span className="rounded bg-sbb-red px-1.5 py-px text-[11px] font-bold uppercase tracking-wide text-white">Bald</span>}</span>

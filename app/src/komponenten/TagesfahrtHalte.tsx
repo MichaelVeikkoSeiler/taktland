@@ -10,6 +10,7 @@ import {
 } from '../tagesfahrt'
 import { type Box, KartenPlatz, lage, Netzkarte, type Stueck, useKarte } from './Netzkarte'
 import { LuftbildZoom } from './TagesfahrtLuftbild'
+import { useDunkel } from '../einstellungen'
 import { Adler, HaltErgebnis, LEISE, ROT, WEISS, wenigBewegung } from './Tagesfahrt'
 
 // Höhen auf den Meter (die Daten haben Zentimeter), mit Apostroph
@@ -77,6 +78,7 @@ export function HoehenHalt({ auf, vorrat, tipp, punkte, loesen, weiter, letzter 
   auf: Aufgaben; vorrat: TfVorrat; tipp: number | null; punkte: number | null
   loesen: (p: number, tipp: number) => void; weiter: () => void; letzter: boolean
 }) {
+  const dunkelNun = useDunkel()
   const von = auf.hoeheVon, bis = auf.hoeheBis
   // am Anfang die Mitte des Ausschnitts; er ist zufällig verschoben, die Mitte verrät nichts
   const [wert, setWert] = useState(tipp ?? Math.round((von + bis) / 2 / 100) * 100)
@@ -173,8 +175,7 @@ export function HoehenHalt({ auf, vorrat, tipp, punkte, loesen, weiter, letzter 
                       dark:bg-[linear-gradient(to_bottom,#0b1726_0%,#1d2c40_45%,#2b3428_70%,#1c2219_100%)]`}>
         {BILD_HELL && (
           <picture>
-            {BILD_DUNKEL && <source srcSet={BILD_DUNKEL} media="(prefers-color-scheme: dark)" />}
-            <img src={BILD_HELL} alt="" draggable={false} className="pointer-events-none absolute inset-0 size-full select-none object-cover [-webkit-touch-callout:none] [-webkit-user-drag:none]" />
+            <img src={dunkelNun && BILD_DUNKEL ? BILD_DUNKEL : BILD_HELL} alt="" draggable={false} className="pointer-events-none absolute inset-0 size-full select-none object-cover [-webkit-touch-callout:none] [-webkit-user-drag:none]" />
           </picture>
         )}
         <div className="pointer-events-none absolute left-[3%] top-1/2 w-[46%] -translate-y-1/2"><Hoehenmesser wert={geprueft ? tipp : wert} echt={geprueft ? echt : null} von={von} bis={bis} /></div>
