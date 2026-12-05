@@ -3,6 +3,14 @@
 "h": 512,
 "w": 512
 },
+"gb_bau_drehscheibe_01": {
+"h": 512,
+"w": 512
+},
+"gb_bau_drehscheibe_buehne_01": {
+"h": 76,
+"w": 320
+},
 "gb_bau_galerie_01": {
 "h": 512,
 "w": 512
@@ -10,6 +18,14 @@
 "gb_bau_gueterschuppen_01": {
 "h": 512,
 "w": 512
+},
+"gb_bau_laerm_01": {
+"h": 512,
+"w": 512
+},
+"gb_bau_passerelle_01": {
+"h": 320,
+"w": 63
 },
 "gb_bau_perron_gerade_01": {
 "h": 512,
@@ -64,6 +80,10 @@
 ],
 "w": 512
 },
+"gb_bau_unterfuehrung_01": {
+"h": 512,
+"w": 512
+},
 "gb_grund_stadt_01": {
 "h": 512,
 "w": 512
@@ -75,6 +95,14 @@
 "gb_grund_winter_01": {
 "h": 512,
 "w": 512
+},
+"gb_obj_ampel_gruen_01": {
+"h": 320,
+"w": 81
+},
+"gb_obj_ampel_rot_01": {
+"h": 320,
+"w": 82
 },
 "gb_obj_bauernhof_01": {
 "h": 193,
@@ -144,6 +172,14 @@
 "h": 228,
 "w": 512
 },
+"gb_obj_hafenkran_01": {
+"h": 320,
+"w": 287
+},
+"gb_obj_haltestelle_01": {
+"h": 269,
+"w": 320
+},
 "gb_obj_haus_01": {
 "h": 308,
 "w": 320
@@ -179,6 +215,22 @@
 "gb_obj_haus_winter_03": {
 "h": 320,
 "w": 277
+},
+"gb_obj_industrie_halle_01": {
+"h": 269,
+"w": 320
+},
+"gb_obj_industrie_halle_02": {
+"h": 157,
+"w": 320
+},
+"gb_obj_industrie_kamin_01": {
+"h": 320,
+"w": 241
+},
+"gb_obj_industrie_silo_01": {
+"h": 320,
+"w": 255
 },
 "gb_obj_kirche_01": {
 "h": 320,
@@ -278,6 +330,26 @@
 },
 "gb_obj_stadt_parkhaus_01": {
 "h": 293,
+"w": 320
+},
+"gb_obj_stellwerk_01": {
+"h": 320,
+"w": 252
+},
+"gb_obj_tankstelle_01": {
+"h": 272,
+"w": 320
+},
+"gb_obj_unterwerk_01": {
+"h": 320,
+"w": 306
+},
+"gb_obj_wasserturm_01": {
+"h": 320,
+"w": 219
+},
+"gb_teil_schranke_01": {
+"h": 60,
 "w": 320
 },
 "gb_textur_acker_01": {

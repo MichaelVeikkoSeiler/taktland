@@ -45,8 +45,8 @@ export const LOKS: Record<LokTyp, LokArt> = {
   // seit 2026-12-05 (Michael: «Kannst du noch weitere Züge kreieren? Personenzug Topmodern und eine alte Dampflok»; Bilder aus ChatGPT): der Triebzug zieht seine eigenen
   // Wagen (Personenwagen und Steuerwagen sehen hinter ihm wie er aus), die Dampflok fährt ohne Fahrleitung, der Tender hängt mit «+» hinter ihr und zieht nichts
   blitz: { name: 'Blitz', art: 'Triebzug', diesel: false, tempo: 2.0, zugkraft: 5, preis: 3200, farbe: '#a8102e', text: 'Topmodern und schnell, mit passenden Wagen' },
-  dampf: { name: 'Dampfross', art: 'Dampflok', diesel: true, dampf: true, tempo: 0.9, zugkraft: 5, preis: 1500, farbe: '#2b2b2b', text: 'Alt und gemütlich, fährt ohne Fahrleitung; den Tender mit + anhängen' },
-  tender: { name: 'Tender', art: 'Kohlentender', diesel: true, dampf: true, tempo: 2.2, zugkraft: 0, preis: 200, farbe: '#2b2b2b', text: 'Kohle für die Dampflok, mit + hinter ihr anhängen' },
+  dampf: { name: 'Dampfross', art: 'Dampflok', diesel: true, dampf: true, tempo: 0.9, zugkraft: 5, preis: 1500, farbe: '#2b2b2b', text: 'Alt und gemütlich, fährt ohne Fahrleitung, der Kohlentender fährt immer mit' },
+  tender: { name: 'Tender', art: 'Kohlentender', diesel: true, dampf: true, tempo: 2.2, zugkraft: 0, preis: 200, farbe: '#2b2b2b', text: 'Kohle für die Dampflok, fährt immer mit ihr' },
 }
 
 /** ein Zug: Lok und Wagen von vorne nach hinten */

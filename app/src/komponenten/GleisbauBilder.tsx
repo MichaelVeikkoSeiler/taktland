@@ -864,6 +864,7 @@ const STRASSE_DECK = '#d6d6d6', STRASSE_GELAENDER = '#7a7a7a', TUNNEL_DUNKEL = '
  * auf einer Brücke mit Geländer, im Berg ein Tunnel (nur angedeutet, mit Portalen), ein Wendeplatz als runder Platz, eine Haltestelle mit Wartehäuschen
  * und gelber Markierung; über ein Gleis führt die Strassenbrücke darüber (StrassenUeberBild). Alles gewählt
  */
+const HALT_BILD_B = 0.3
 export function StrassenBild({ brett }: { brett: Brett }) {
   const teile: string[] = [], deck: string[] = [], tunnel: string[] = [], striche: Array<{ d: string; l: number }> = []
   const extra: ReactElement[] = []
@@ -898,9 +899,8 @@ export function StrassenBild({ brett }: { brett: Brett }) {
         <g key={`h${i},${j}`}>
           <rect x={waag ? i + 0.32 : i + 0.5 + 0.005} y={waag ? j + 0.5 + 0.005 : j + 0.32} width={waag ? 0.36 : STRASSE_B / 2 - 0.02} height={waag ? STRASSE_B / 2 - 0.02 : 0.36}
                 fill="none" stroke={HALT_GELB} strokeWidth={0.025} />
-          <rect x={hx - (waag ? 0.14 : 0.05)} y={hy - (waag ? 0.05 : 0.14)} width={waag ? 0.28 : 0.1} height={waag ? 0.1 : 0.28} rx={0.02} fill="#6a6a6a" />
-          <rect x={hx - (waag ? 0.12 : 0.03)} y={hy - (waag ? 0.03 : 0.12)} width={waag ? 0.24 : 0.06} height={waag ? 0.06 : 0.24} rx={0.015} fill="#9aa3a8" />
-          <circle cx={waag ? i + 0.2 : hx} cy={waag ? hy : j + 0.2} r={0.045} fill={HALT_GELB} stroke="#5a5a5a" strokeWidth={0.015} />
+          {/* seit 2026-12-05 Michaels Bild des Wartehäuschens, stehend neben der Strasse (Breite gewählt) */}
+          <image href={bild('gb_obj_haltestelle_01')} x={hx - HALT_BILD_B / 2} y={hy + 0.07 - hoehe('gb_obj_haltestelle_01', HALT_BILD_B)} width={HALT_BILD_B} height={hoehe('gb_obj_haltestelle_01', HALT_BILD_B)} preserveAspectRatio="none" />
         </g>,
       )
     }
@@ -966,6 +966,8 @@ export function BusBild({ x, y, w, farbe }: { x: number; y: number; w: number; f
  * kurz (er steht senkrecht). Alles gewählt
  */
 const SCHRANKE_ZU = 1.3, SCHRANKE_AUF = 1.9
+/** Bildbreite so, dass der Baum vom Drehpunkt bis zur Spitze über die Strasse reicht (Drehpunkt bei 7 %, Spitze bei 100 % des Bilds) */
+const SCHRANKE_W = (STRASSE_B + GEHSTEIG) / 0.93, SCHRANKE_H = SCHRANKE_W * 217 / 1157
 export function SchrankenBild({ brett, wagen }: { brett: Brett; wagen: Array<{ x: number; y: number }> }) {
   const raus: ReactElement[] = []
   for (let j = 0; j < zeilen(brett); j++) for (let i = 0; i < spalten(brett); i++) {
@@ -982,13 +984,13 @@ export function SchrankenBild({ brett, wagen }: { brett: Brett; wagen: Array<{ x
       const mast = gleisSenkrecht ? { x: cx + along, y: cy - seite * (STRASSE_B / 2 + GEHSTEIG + 0.02) } : { x: cx - seite * (STRASSE_B / 2 + GEHSTEIG + 0.02), y: cy + along }
       const lang = 0.03 + zu * (STRASSE_B + GEHSTEIG + 0.0)
       const richtung = gleisSenkrecht ? { x: 0, y: seite } : { x: seite, y: 0 }
-      const ende = { x: mast.x + richtung.x * lang, y: mast.y + richtung.y * lang }
       raus.push(
         <g key={`${i},${j},${seite}`}>
-          <line x1={mast.x} y1={mast.y} x2={ende.x} y2={ende.y} stroke="#ffffff" strokeWidth={0.045} strokeLinecap="round" />
-          <line x1={mast.x} y1={mast.y} x2={ende.x} y2={ende.y} stroke="#c8102e" strokeWidth={0.045} strokeDasharray="0.04 0.04" />
-          <circle cx={mast.x} cy={mast.y} r={0.035} fill="#3a3a3c" />
-          {zu > 0.05 && <circle cx={mast.x} cy={mast.y} r={0.02} fill="#ff3b30" />}
+          {/* seit 2026-12-05 Michaels Bild: Antrieb mit Lampe und Baum, der Baum nur so lang, wie er schon zu ist */}
+          <clipPath id={`gb-schranke-${i}-${j}-${seite}`}><rect x={-SCHRANKE_W * 0.08} y={-1} width={SCHRANKE_W * 0.08 + lang} height={2} /></clipPath>
+          <g transform={`translate(${mast.x} ${mast.y}) rotate(${(Math.atan2(richtung.y, richtung.x) * 180) / Math.PI})`}>
+            <image href={bild('gb_teil_schranke_01')} x={-SCHRANKE_W * 0.07} y={-SCHRANKE_H * 0.66} width={SCHRANKE_W} height={SCHRANKE_H} preserveAspectRatio="none" clipPath={`url(#gb-schranke-${i}-${j}-${seite})`} />
+          </g>
         </g>,
       )
     }
@@ -1000,46 +1002,40 @@ export function SchrankenBild({ brett, wagen }: { brett: Brett; wagen: Array<{ x
  * Industrie (seit 2026-11-27; Michael: «Industriegebäude anzeigen statt Wohnhäuser»): je Feld ohne Gleis eine Halle mit Sägezahndach oder ein Lager mit zwei
  * Silos auf grauem Platz, von Hand gezeichnet, keine Bilder; Lage, Formen und Farben gewählt
  */
+/**
+ * seit 2026-12-05 Michaels Bilder (Michael, mit ChatGPT: «Nimm nur was du brauchen kannst»): Fabrikhalle mit Sägezahndach, Lagerhalle mit Rampen,
+ * Werk mit Kamin und Silos, je Feld eine von vier Zusammenstellungen auf einer Betonfläche; Lage und Breiten gewählt
+ */
+const INDUSTRIE: Array<Array<[string, number, number, number]>> = [
+  // Name, Mitte x, Fuss y, Breite (in Feldern)
+  [['gb_obj_industrie_halle_01', 0.4, 0.66, 0.56], ['gb_obj_industrie_kamin_01', 0.74, 0.94, 0.4]],
+  [['gb_obj_industrie_halle_02', 0.5, 0.82, 0.86]],
+  [['gb_obj_industrie_silo_01', 0.27, 0.72, 0.36], ['gb_obj_industrie_halle_01', 0.66, 0.92, 0.5]],
+  [['gb_obj_industrie_kamin_01', 0.5, 0.92, 0.56]],
+]
 export function IndustrieFeld({ i, j, art }: { i: number; j: number; art: number }) {
-  const x = (u: number) => i + u, y = (v: number) => j + v
+  const teile = [...INDUSTRIE[art % INDUSTRIE.length]].sort((a, b) => a[2] - b[2])
   return (
     <g pointerEvents="none">
-      <rect x={x(0.08)} y={y(0.1)} width={0.84} height={0.72} rx={0.06} fill="#c9c7bf" />
-      {art === 0 ? (
-        <g>
-          {/* Halle mit Sägezahndach: Wand vorne, darüber Zähne mit Glas */}
-          <rect x={x(0.14)} y={y(0.5)} width={0.62} height={0.18} fill="#9c968a" />
-          <rect x={x(0.14)} y={y(0.2)} width={0.62} height={0.3} fill="#e2e0d8" />
-          {[0, 1, 2, 3].map((k) => <path key={k} d={`M${x(0.14 + k * 0.155)},${y(0.5)} L${x(0.14 + k * 0.155)},${y(0.24)} L${x(0.295 + k * 0.155)},${y(0.5)} Z`} fill="#b9b5aa" />)}
-          {[0, 1, 2, 3].map((k) => <line key={`g${k}`} x1={x(0.142 + k * 0.155)} y1={y(0.25)} x2={x(0.142 + k * 0.155)} y2={y(0.5)} stroke="#7fa3c2" strokeWidth={0.025} />)}
-          <rect x={x(0.2)} y={y(0.56)} width={0.12} height={0.12} fill="#6d685e" />
-          {/* Kamin */}
-          <rect x={x(0.8)} y={y(0.14)} width={0.06} height={0.5} fill="#8d4a36" />
-          <rect x={x(0.795)} y={y(0.14)} width={0.07} height={0.03} fill="#5c3024" />
-        </g>
-      ) : (
-        <g>
-          {/* Lager mit flachem Dach und zwei Silos */}
-          <rect x={x(0.14)} y={y(0.36)} width={0.46} height={0.32} fill="#a39d90" />
-          <rect x={x(0.14)} y={y(0.28)} width={0.46} height={0.1} fill="#d6d3ca" />
-          <rect x={x(0.2)} y={y(0.5)} width={0.14} height={0.18} fill="#5f5a51" />
-          {[0.68, 0.82].map((u) => (
-            <g key={u}>
-              <rect x={x(u - 0.06)} y={y(0.26)} width={0.12} height={0.42} fill="#d8d8d8" />
-              <ellipse cx={x(u)} cy={y(0.26)} rx={0.06} ry={0.025} fill="#efefef" />
-              <rect x={x(u - 0.06)} y={y(0.4)} width={0.12} height={0.02} fill="#b5b5b5" />
-            </g>
-          ))}
-        </g>
-      )}
+      <rect x={i + 0.06} y={j + 0.1} width={0.88} height={0.82} rx={0.06} fill="#c9c7bf" />
+      {teile.map(([name, x, y, b]) => {
+        const h = hoehe(name, b)
+        return (
+          <g key={name + x}>
+            <ellipse cx={i + x + b * 0.1} cy={j + y - 0.02} rx={b * 0.5} ry={b * 0.12} fill="rgba(0,0,0,.14)" />
+            <image href={bild(name)} x={i + x - b / 2} y={j + y - h} width={b} height={h} preserveAspectRatio="none" />
+          </g>
+        )
+      })}
     </g>
   )
 }
+
 export function IndustrieBild({ brett }: { brett: Brett }) {
   const raus: ReactElement[] = []
   brett.forEach((z, j) => z.forEach((f, i) => {
     if (f.grund !== 'industrie' || f.gleis || f.strasse) return
-    raus.push(<IndustrieFeld key={`${i},${j}`} i={i} j={j} art={(i * 7 + j * 13) % 3 === 0 ? 1 : 0} />)
+    raus.push(<IndustrieFeld key={`${i},${j}`} i={i} j={j} art={Math.floor(zufall(i, j, 31) * INDUSTRIE.length)} />)
   }))
   return <>{raus}</>
 }

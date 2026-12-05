@@ -1500,11 +1500,14 @@ export class Zug {
   static zusammengestellt(b: Brett, i: number, j: number, lok: { typ: string; diesel: boolean; tempo: number; mehr?: Array<{ typ: string; diesel: boolean }> }, wagen: string[]): Zug | null {
     const mitP = wagen.includes('person'), mitG = wagen.some((w) => w !== 'person')
     const art = mitP && mitG ? 'mix' : mitG ? 'gueter' : 'person'
-    const z = Zug.ab(b, i, j, wagen.length + 1 + (lok.mehr?.length ?? 0), art === 'mix' ? 'person' : art)
+    // die Dampflok hat ihren Tender immer gleich dahinter (seit 2026-12-05, Michael: «Evtl den Tender und die Lok verbinden?»); ein Tender allein aus älteren Zügen fällt weg
+    const loks: Fahrzeug[] = [{ typ: lok.typ, diesel: lok.diesel }, ...(lok.mehr ?? []).filter((m) => m.typ !== 'tender')]
+      .flatMap((m): Fahrzeug[] => [{ t: 'lok', diesel: m.diesel, blick: 1, typ: m.typ }, ...(m.typ === 'dampf' ? [{ t: 'lok' as const, diesel: true, blick: 1 as const, typ: 'tender' }] : [])])
+    const z = Zug.ab(b, i, j, wagen.length + loks.length, art === 'mix' ? 'person' : art)
     if (!z) return null
     z.art = art
     z.vmax = lok.tempo
-    z.fz = [{ t: 'lok', diesel: lok.diesel, blick: 1, typ: lok.typ }, ...(lok.mehr ?? []).map((m): Fahrzeug => ({ t: 'lok', diesel: m.diesel, blick: 1, typ: m.typ })), ...wagen.map((w): Fahrzeug => ({ t: 'wagen', diesel: lok.diesel, blick: 1, typ: w }))]
+    z.fz = [...loks, ...wagen.map((w): Fahrzeug => ({ t: 'wagen', diesel: lok.diesel, blick: 1, typ: w }))]
     for (let k = 0; k < 20 && z.hinten() < z.laenge; k++) {
       const davor = naechstes(b, umgekehrt(z.stuecke[0]))
       if (!davor) break
@@ -2004,17 +2007,3 @@ export function fahrCheck(b: Brett, zugGesetzt: boolean): Pruefpunkt[] {
   return l
 }
 
-/** drei Fahrten, dann fünf Minuten Pause (Michael, 2026-12-01: «Man hat 3 Versuche. Dann muss man 5 Minuten warten, bevor man wieder 3 Versuche hat»); auf dem Gerät gemerkt */
-export const VERSUCHE = 3, VERSUCH_PAUSE_MS = 5 * 60 * 1000
-const VERSUCHE_SCHLUESSEL = 'taktland-gleisbau-versuche'
-export function versucheLesen(jetzt = Date.now()): number[] {
-  let l: number[] = []
-  try { const x = JSON.parse(localStorage.getItem(VERSUCHE_SCHLUESSEL) ?? '[]'); if (Array.isArray(x)) l = x.filter((t) => typeof t === 'number') } catch { /* ohne Speicher von vorn */ }
-  // nach der Pause wieder drei
-  if (l.length >= VERSUCHE && jetzt - l[VERSUCHE - 1] >= VERSUCH_PAUSE_MS) l = []
-  return l.slice(0, VERSUCHE)
-}
-export function versuchBrauchen(jetzt = Date.now()) {
-  const l = [...versucheLesen(jetzt), jetzt]
-  try { localStorage.setItem(VERSUCHE_SCHLUESSEL, JSON.stringify(l)) } catch { /* gilt bis zum Neuladen nicht */ }
-}

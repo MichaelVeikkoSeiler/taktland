@@ -38,7 +38,7 @@ for f in sorted(os.listdir(Q)):
         a[..., :3] = (a[..., :3] * 0.85).astype('uint8')  # etwas dunkler, damit sie sich im Mischwald abheben (gewählt)
     im = Image.fromarray(a)
     # Bauwerke über dem Gleis: ganzes Feld, nicht zugeschnitten, das Gleis läuft senkrecht durch die Mitte
-    if name.startswith('gb_bau_perron') or name in ('gb_bau_depot_01', 'gb_bau_gueterschuppen_01', 'gb_bau_galerie_01'):
+    if name.startswith('gb_bau_perron') or name in ('gb_bau_depot_01', 'gb_bau_gueterschuppen_01', 'gb_bau_galerie_01', 'gb_bau_laerm_01', 'gb_bau_unterfuehrung_01', 'gb_bau_drehscheibe_01'):
         im = im.resize((512, 512), Image.LANCZOS)
         im.save(f'{Z}/{name}.webp', quality=90)
         meta[name] = {'w': 512, 'h': 512}

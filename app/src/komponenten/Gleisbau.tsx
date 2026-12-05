@@ -6,7 +6,7 @@ import {
   type Brett, brettAusCode, brettCode, bretterLesen, bretterMerken, type GespeichertesBrett, neueId, type Gleis, bahnhofGruppen, bahnhofNamen, bahnhofTitel, type Dreh, type Feld, type GleisArt, groesseAendern, type Grund, leer,
   anfangZumGriff, grossAnfang, grosseEntfernen, grosseKurve, grosseLegen, grossGeometrie, grossLinien, ampelGilt, istBahnhof, istWeiche, kanteVon, stellungen, linieLegen, bauGleis, type Bauart, type Objektart, feldOhneStrom, endenWeg, strassenNachbarn, strasseVerbinden, DXY, offeneEnden, strasseMoeglich, strassenKanten, mitBreite, spalten, type Stueck, stueckLaenge, stueckPunkt, tunnelWeiter, tunnelWeiterAnKante, verschieben, type WagenLage, WAGEN_LAENGE, wege, wegPunkte, zeilen, Zug, zufallsBeispiel,
   WAGEN, WAGEN_MIN, WAGEN_MAX, bauGilt, gueterGilt, zugStartGilt, ohneStrasse, strasseGerade, ueberWasser, wagenGilt, knotenGruppen, HALT_S, brettRand, MIN_SEITE, MAX_BREITE, MAX_HOEHE,
-  fahrCheck, versucheLesen, versuchBrauchen, VERSUCHE, VERSUCH_PAUSE_MS,
+  fahrCheck,
   grundboden, type Grundboden,
   werkzeugGleis, gleiswechselLage } from '../gleisbau'
 import { Zurueck } from './Zurueck'
@@ -333,6 +333,17 @@ function AnlagenBild({ brett }: { brett: Brett }) {
  * das Schild eines Bahnhofs; mass vergrössert es um seine Ecke oben links, wenn die Felder auf dem Bildschirm klein sind (Michael, 2026-11-26, Handy: «Die Ortsnamen
  * kann man so fast gar nicht lesen … einfach das Schild über mehrere Kacheln hinüberziehen»)
  */
+/** ob der Punkt (x, y) auf dem Schild des Bahnhofs liegt; gibt das Feld des Bahnhofs (seit 2026-12-05, Michael: «Bahnhöfe soll man durch antippen direkt beschriften können») */
+function schildBei(namen: Map<string, string>, titel: Map<string, string>, x: number, y: number, mass = 1): [number, number] | null {
+  for (const [k, n] of namen) {
+    const [i, j] = k.split(',').map(Number), t = titel.get(n)
+    const kurz = t && t.length > 20 ? `${t.slice(0, 19)}…` : t, breit = kurz ? 0.24 + kurz.length * 0.072 : 0.2
+    const ay = j + (j > 0 ? 0.26 : 0.06), y0 = ay + (j + 0.06 - ay) * mass, y1 = ay + (j + 0.26 - ay) * mass
+    // etwas Rand rundherum, damit es sich auf dem Handy treffen lässt (gewählt)
+    if (x >= i + 0.02 && x <= i + 0.06 + breit * mass + 0.04 && y >= y0 - 0.05 && y <= y1 + 0.05) return [i, j]
+  }
+  return null
+}
 function SchildBild({ namen, titel, knoten, takt, mass = 1 }: { namen: Map<string, string>; titel: Map<string, string>; knoten: Set<string>; takt: number; mass?: number }) {
   const raus = []
   for (const [k, n] of namen) {
@@ -483,6 +494,7 @@ function AufgabenListe({ fortschritt, waehlen, zuruecksetzen }: { fortschritt: R
 
 
 /** Ampeln am Gleis: ein Mast mit rotem und grünem Licht in der Ecke unten rechts des Felds (Gestalt gewählt) */
+const AMPEL_H = 0.42, AMPEL_SEITE = (masse('gb_obj_ampel_rot_01')?.w ?? 89) / (masse('gb_obj_ampel_rot_01')?.h ?? 324)
 function AmpelBild({ brett }: { brett: Brett }) {
   const raus = []
   for (let j = 0; j < zeilen(brett); j++) for (let i = 0; i < spalten(brett); i++) {
@@ -491,11 +503,9 @@ function AmpelBild({ brett }: { brett: Brett }) {
     const rot = f.ampel === 'rot', x = i + 0.8, y = j + 0.62
     raus.push(
       <g key={`${i},${j}`} pointerEvents="none">
-        <ellipse cx={x + 0.01} cy={y + 0.3} rx={0.06} ry={0.02} fill="rgba(0,0,0,.22)" />
-        <rect x={x - 0.012} y={y + 0.12} width={0.024} height={0.18} fill="#4a4a4a" />
-        <rect x={x - 0.055} y={y - 0.06} width={0.11} height={0.2} rx={0.03} fill="#2b2b2e" stroke="#ffffff" strokeWidth={0.012} />
-        <circle cx={x} cy={y - 0.01} r={0.032} fill={rot ? '#ff3b30' : '#4a1d1d'} />
-        <circle cx={x} cy={y + 0.085} r={0.032} fill={rot ? '#1d3a24' : '#34c759'} />
+        <ellipse cx={x + 0.02} cy={y + 0.3} rx={0.06} ry={0.02} fill="rgba(0,0,0,.22)" />
+        {/* seit 2026-12-05 Michaels Bilder, rot oder grün; Höhe gewählt */}
+        <image href={bild(rot ? 'gb_obj_ampel_rot_01' : 'gb_obj_ampel_gruen_01')} x={x - AMPEL_H * AMPEL_SEITE / 2} y={y + 0.3 - AMPEL_H} width={AMPEL_H * AMPEL_SEITE} height={AMPEL_H} preserveAspectRatio="none" />
       </g>,
     )
   }
@@ -950,11 +960,10 @@ function PasserelleBild({ brett }: { brett: Brett }) {
         {/* der Schatten immer nach unten rechts, auch wenn der Steg gedreht ist */}
         <g transform="translate(0.035 0.05)"><rect x={x0} y={j + a} width={PASS_B} height={e - a} fill="#000000" opacity={0.18} transform={rot} /></g>
         <g transform={rot}>
-        <rect x={x0} y={j + a} width={PASS_B} height={e - a} fill="#e3ded3" />
+        {/* seit 2026-12-05 Michaels Bild: Gehweg mit Glasgeländern beidseits, auf die Länge gestreckt */}
+        <image href={bild('gb_bau_passerelle_01')} x={x0 - 0.012} y={j + a} width={PASS_B + 0.024} height={e - a} preserveAspectRatio="none" />
         {!vorn && <>{stufen(j + a, j + a + PASS_TREPPE).map((y, k) => <line key={`v${k}`} x1={x0} x2={x0 + PASS_B} y1={y} y2={y} stroke="#b9b2a4" strokeWidth={0.01} />)}</>}
         {!hinten && <>{stufen(j + e - PASS_TREPPE, j + e).map((y, k) => <line key={`h${k}`} x1={x0} x2={x0 + PASS_B} y1={y} y2={y} stroke="#b9b2a4" strokeWidth={0.01} />)}</>}
-        <line x1={x0} x2={x0} y1={j + a} y2={j + e} stroke={F.gelaender} strokeWidth={0.018} />
-        <line x1={x0 + PASS_B} x2={x0 + PASS_B} y1={j + a} y2={j + e} stroke={F.gelaender} strokeWidth={0.018} />
         </g>
       </g>,
     )
@@ -1477,7 +1486,7 @@ function WerkzeugBild({ w, dreh }: { w: Werkzeug; dreh: Dreh }) {
     return (
       <svg viewBox="0 0 1 1" className="size-11" aria-hidden="true">
         <GrundBild f={{ grund: 'wiese' }} i={0} j={0} />
-        <NeuesObjektBild art={w.objekt} i={0} j={0} />
+        <NeuesObjektBild art={w.objekt} i={0} j={0} gross />
       </svg>
     )
   }
@@ -2673,6 +2682,14 @@ export function Gleisbau() {
       else setMeldung('Hier ist kein freies gerades Gleis. Zieh den Zug auf ein Gleis oder in einen Bahnhof.')
       return
     }
+    // ein Tipp aufs Schild eines Bahnhofs öffnet gleich das Benennen, beim Bauen wie beim Fahren, ausser im Auftrag mit vorgegebenem Namen
+    {
+      const p = brettPunkt(e.clientX, e.clientY), sb = schildBei(namen, titel, p.x, p.y, schildMass)
+      if (sb && !zugWartet) {
+        if (fest?.has(`${sb[0]},${sb[1]}`)) { festMelden(sb[0], sb[1]); return }
+        setNameFeld(sb); setNameSuche(''); knopfTon(true); return
+      }
+    }
     const feld = feldBei(e.clientX, e.clientY)
     if (!feld) return
     const [i, j] = feld
@@ -2696,7 +2713,11 @@ export function Gleisbau() {
         const [hi, hj] = f.teil, h = brett[hj][hi]
         neu(hi, hj, { ...h, gleis: { ...h.gleis!, stellung: (((h.gleis!.stellung ?? 0) + 1) % 2) as 0 | 1 } }, false); knopfTon(true); return
       }
-      if (!istWeiche(f.gleis)) { setMeldung('Während der Fahrt lassen sich nur Weichen, Ampeln und Züge antippen. Zum Bauen anhalten.'); return }
+      if (istBahnhof(f.gleis) && !istWeiche(f.gleis)) {
+        if (fest?.has(`${i},${j}`)) { festMelden(i, j); return }
+        setNameFeld([i, j]); setNameSuche(''); knopfTon(true); return
+      }
+      if (!istWeiche(f.gleis)) { setMeldung('Während der Fahrt lassen sich nur Weichen, Ampeln, Züge und Bahnhöfe antippen. Zum Bauen anhalten.'); return }
       neu(i, j, { ...f, gleis: { ...f.gleis!, stellung: (((f.gleis!.stellung ?? 0) + 1) % stellungen(f.gleis)) as 0 | 1 | 2 } }, false)
       knopfTon(true)
       return
@@ -3044,7 +3065,7 @@ export function Gleisbau() {
     if (auftrag) setBetrieb((b) => { const m = { ...(b.zuege[auftrag.id] ?? {}) }; delete m[`${i},${j}`]; return { ...b, zuege: { ...b.zuege, [auftrag.id]: m } } })
     const { zugStart: _, zusammen: _z, ...o } = brett[j][i]; neu(i, j, o)
   }
-  // Checkliste vor der Fahrt und drei Versuche (fahrCheck, versucheLesen in gleisbau.ts)
+  // Checkliste vor der Fahrt (fahrCheck in gleisbau.ts)
   const [checkOffen, setCheckOffen] = useState(false)
   const [, setTick] = useState(0)
   useEffect(() => {
@@ -3065,8 +3086,8 @@ export function Gleisbau() {
     setCheckOffen(true)
   }
   function checkFahren() {
-    if (fahrCheck(brett, zugIstGesetzt()).some((x) => !x.ok) || versucheLesen().length >= VERSUCHE) return
-    versuchBrauchen()
+    // ohne Grenze an Versuchen seit 2026-12-05 (Michael: «Zeitspanne weg»; vorher drei Fahrten, dann fünf Minuten Pause)
+    if (fahrCheck(brett, zugIstGesetzt()).some((x) => !x.ok)) return
     setCheckOffen(false)
     fahrenJetzt()
   }
@@ -3546,9 +3567,6 @@ export function Gleisbau() {
           </div>
           {checkOffen && (() => {
             const liste = fahrCheck(brett, zugIstGesetzt()), alleOk = liste.every((x) => x.ok)
-            const v = versucheLesen(), uebrig = VERSUCHE - v.length
-            const warten = uebrig <= 0 ? Math.max(0, v[VERSUCHE - 1] + VERSUCH_PAUSE_MS - Date.now()) : 0
-            const mmss = `${Math.floor(warten / 60000)}:${String(Math.floor((warten % 60000) / 1000)).padStart(2, '0')}`
             return (
               <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/40 p-3 sm:items-center" onClick={() => setCheckOffen(false)}>
                 <div role="dialog" aria-label="Checkliste vor der Fahrt" onClick={(e) => e.stopPropagation()}
@@ -3567,12 +3585,9 @@ export function Gleisbau() {
                         ))}
                       </ul>
                     )}
-                  <p className="mt-4 text-sm">
-                    {uebrig > 0 ? `Noch ${uebrig} von ${VERSUCHE} Versuchen.` : `Alle ${VERSUCHE} Versuche gebraucht. Neue Versuche in ${mmss}.`}
-                  </p>
                   <div className="mt-4 flex justify-end gap-2">
                     <button type="button" onClick={() => setCheckOffen(false)} className="rounded-lg border border-sbb-cloud px-4 py-2.5 font-medium dark:border-sbb-iron">Weiterbauen</button>
-                    <button type="button" onClick={checkFahren} disabled={!alleOk || uebrig <= 0}
+                    <button type="button" onClick={checkFahren} disabled={!alleOk}
                             className="rounded-lg bg-sbb-red px-5 py-2.5 font-bold text-white hover:bg-sbb-red125 disabled:opacity-40">Fahren</button>
                   </div>
                 </div>
@@ -3605,7 +3620,7 @@ export function Gleisbau() {
                     })}
                   </p>
                 ) : <p className="font-bold">{pause ? 'Pause.' : 'Der Zug fährt.'}</p>}
-                <p className="text-sbb-metal dark:text-sbb-storm">{pause ? 'Pause: rechts unter dem Brett ▶ fährt weiter. ' : ''}Ein Tipp auf eine Weiche oder Ampel stellt sie, ein Tipp auf einen Zug zeigt Wagen und Richtung. Zum Bauen anhalten.{takt > 0 && !knotenSet.size ? ' Für den Takt fehlt ein Knoten: unter Bauwerke «Knoten» auf einen Bahnhof.' : ''}</p>
+                <p className="text-sbb-metal dark:text-sbb-storm">{pause ? 'Pause: rechts unter dem Brett ▶ fährt weiter. ' : ''}Ein Tipp auf eine Weiche oder Ampel stellt sie, ein Tipp auf einen Zug zeigt Wagen und Richtung, ein Tipp auf einen Bahnhof gibt ihm einen Namen. Zum Bauen anhalten.{takt > 0 && !knotenSet.size ? ' Für den Takt fehlt ein Knoten: unter Bauwerke «Knoten» auf einen Bahnhof.' : ''}</p>
               </div>
             ) : (
               <>

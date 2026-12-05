@@ -20,6 +20,10 @@ export const tempoBalken = (l: LokTyp) => Math.max(1, Math.min(5, 1 + Math.round
 const ZEICHEN = 'size-4 shrink-0'
 function Blitz() { return <svg viewBox="0 0 16 16" className={ZEICHEN} aria-hidden="true"><path d="M9.5 1 3.5 9h4l-1 6 6-8h-4z" fill="currentColor" /></svg> }
 function Tropfen() { return <svg viewBox="0 0 16 16" className={ZEICHEN} aria-hidden="true"><path d="M8 1.5C6 5 3.8 7.4 3.8 10a4.2 4.2 0 0 0 8.4 0C12.2 7.4 10 5 8 1.5z" fill="currentColor" /></svg> }
+/** Dampf: drei Wölkchen übereinander (seit 2026-12-05, Michael: «Passt der Dieseltropf wirklich bei der Dampflok?») */
+function Dampf() {
+  return <svg viewBox="0 0 16 16" className={ZEICHEN} aria-hidden="true"><circle cx="5.2" cy="11" r="3.2" fill="currentColor" /><circle cx="9.6" cy="9.6" r="3.4" fill="currentColor" /><circle cx="11" cy="4.6" r="2.6" fill="currentColor" /><circle cx="6.4" cy="5.4" r="1.7" fill="currentColor" /></svg>
+}
 function WagenZeichen() {
   return <svg viewBox="0 0 16 16" className={ZEICHEN} aria-hidden="true"><rect x="1.5" y="4" width="13" height="7" rx="1.2" fill="none" stroke="currentColor" strokeWidth="1.5" /><circle cx="5" cy="12.8" r="1.3" fill="currentColor" /><circle cx="11" cy="12.8" r="1.3" fill="currentColor" /></svg>
 }
@@ -34,7 +38,7 @@ export function LokWerte({ l }: { l: LokTyp }) {
   const d = LOKS[l].diesel, dampf = LOKS[l].dampf, n = tempoBalken(l)
   return (
     <span className="inline-flex items-center gap-2.5 align-middle" aria-label={`${dampf ? 'Dampf' : d ? 'Diesel' : 'Strom'}, zieht ${LOKS[l].zugkraft} Wagen, Tempo ${n} von 5`}>
-      <span title={d ? 'Diesel: fährt auch ohne Fahrleitung' : 'Strom: braucht Fahrleitung'}>{d ? <Tropfen /> : <Blitz />}</span>
+      <span title={dampf ? 'Dampf: fährt auch ohne Fahrleitung' : d ? 'Diesel: fährt auch ohne Fahrleitung' : 'Strom: braucht Fahrleitung'}>{dampf ? <Dampf /> : d ? <Tropfen /> : <Blitz />}</span>
       <span className="inline-flex items-center gap-0.5 font-bold tabular-nums" title={`zieht höchstens ${LOKS[l].zugkraft} Wagen`}><WagenZeichen />{LOKS[l].zugkraft}</span>
       <span title={`Tempo ${n} von 5`}><Balken n={n} /></span>
     </span>
@@ -45,7 +49,8 @@ export function LokLegende() {
   return (
     <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-sbb-metal dark:text-sbb-storm">
       <span className="inline-flex items-center gap-1"><Blitz />Strom</span>
-      <span className="inline-flex items-center gap-1"><Tropfen />Diesel, auch ohne Fahrleitung</span>
+      <span className="inline-flex items-center gap-1"><Tropfen />Diesel</span>
+      <span className="inline-flex items-center gap-1"><Dampf />Dampf, beide auch ohne Fahrleitung</span>
       <span className="inline-flex items-center gap-1"><WagenZeichen />zieht so viele Wagen</span>
       <span className="inline-flex items-center gap-1"><Balken n={3} />Tempo</span>
     </span>
@@ -63,7 +68,8 @@ export function FahrzeugBild({ lok, wagen, klasse = 'h-6 w-14' }: { lok?: LokTyp
   // seit 2026-12-04 die Seitenansichten aus Michaels Sammelbild (ChatGPT, Rollmaterial/chatgpt_alle_seite_2026-12-04.png); Güterwagen beladen
   const name = lok ? `seite_lok_${lok}` : `seite_wagen_${{ rungen: 'rungen_beladen', schuett: 'schuett_beladen', container: 'container_beladen', auto: 'auto_beladen' }[wagen as string] ?? wagen ?? 'person'}`
   const url = SEITE[`../assets/gleisbau/zug/${name}.webp`]
-  if (url) return <img src={url} alt="" aria-hidden="true" className={`${klasse} flex-none object-contain object-bottom`} />
+  // Loks schauen nach links, die Wagen hängen rechts daran (seit 2026-12-05, Michael: «Alle Loks hier nach links schauend, wegen den Wagen und Richtung»)
+  if (url) return <img src={url} alt="" aria-hidden="true" className={`${klasse} flex-none object-contain object-bottom${lok ? ' -scale-x-100' : ''}`} />
   if (lok) {
     const f = LOKS[lok].farbe
     return (
@@ -162,7 +168,7 @@ function Depot({ betrieb, setBetrieb }: { betrieb: Betrieb; setBetrieb: (b: Betr
     if (lok) { const k = betrieb.loks.indexOf(lok); if (k < 0) return; setBetrieb({ ...betrieb, geld: betrieb.geld + verkaufswert(LOKS[lok].preis), loks: betrieb.loks.filter((_, m) => m !== k) }) }
     if (wagen && (betrieb.wagen[wagen] ?? 0) > 0) setBetrieb({ ...betrieb, geld: betrieb.geld + verkaufswert(WAGEN_ARTEN[wagen].preis), wagen: { ...betrieb.wagen, [wagen]: (betrieb.wagen[wagen] ?? 0) - 1 } })
   }
-  const lokTypen = Object.keys(LOKS) as LokTyp[], wagenTypen = (Object.keys(WAGEN_ARTEN) as WagenTyp[]).filter((w) => w !== 'gedeckt')
+  const lokTypen = (Object.keys(LOKS) as LokTyp[]).filter((l) => l !== 'tender'), wagenTypen = (Object.keys(WAGEN_ARTEN) as WagenTyp[]).filter((w) => w !== 'gedeckt')
   const besitz = [
     ...lokTypen.map((l) => ({ key: l, lok: l as LokTyp, wagen: undefined as WagenTyp | undefined, name: LOKS[l].name, n: betrieb.loks.filter((x) => x === l).length, preis: LOKS[l].preis, einsatz: imEinsatz(betrieb, l, true) })),
     ...wagenTypen.map((w) => ({ key: w, lok: undefined as LokTyp | undefined, wagen: w as WagenTyp | undefined, name: WAGEN_ARTEN[w].name, n: betrieb.wagen[w] ?? 0, preis: WAGEN_ARTEN[w].preis, einsatz: imEinsatz(betrieb, w, false) })),
@@ -333,13 +339,13 @@ export function ZugWahl({ betrieb, setBetrieb, auftrag, andere, anfang, setzen, 
   const [wagen, setWagen] = useState<WagenTyp[]>(anfang?.wagen ?? [])
   // weitere Loks hinter der ersten, abgelegt auf dem Feld «+» zwischen Lok und erstem Wagen (Michael, 2026-11-27: «Bei den Dropfeldern soll zwischen dem Feld
   // «Lok» und dem ersten «Wagen»-Feld ein + sein, dort kann man eine weitere Lok platzieren»)
-  const [mehr, setMehr] = useState<LokTyp[]>(anfang?.mehr ?? [])
+  const [mehr, setMehr] = useState<LokTyp[]>((anfang?.mehr ?? []).filter((l) => l !== 'tender'))
   const [zieh, setZieh] = useState<Ziehen | null>(null)
   const ziehRef = useRef<Ziehen | null>(null)
   const zugkraft = lok ? zugkraftVon([lok, ...mehr]) : 0
   const n = (w: WagenTyp) => wagen.filter((x) => x === w).length
   const braucht = auftrag ? brauchtWagen(auftrag) : []
-  const loks = Object.keys(LOKS) as LokTyp[]
+  const loks = (Object.keys(LOKS) as LokTyp[]).filter((l) => l !== 'tender')
   const wagenArten = (Object.keys(WAGEN_ARTEN) as WagenTyp[]).filter((w) => w !== 'gedeckt')
     .sort((a, b) => Number(braucht.includes(b)) - Number(braucht.includes(a)))
   // was gekauft werden muss: die Lok, wenn keine freie da ist, und Wagen über die freien hinaus
