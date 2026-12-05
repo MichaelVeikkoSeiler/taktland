@@ -10,7 +10,9 @@ import { szenenZeit } from '../zuege3d'
  * Nur die Laubbäume (istNadel in src/baumart.ts); Nadelbäume bleiben grün.
  */
 /** Tage im Jahr: Austrieb, Färben, Laubfall, je von bis (gewählt) */
-const AUSTRIEB = [100, 128], FAERBEN = [278, 300], FALL = [292, 322]
+// seit 2026-12-05 Färben und Laubfall später (Michael: «dass die Bäume hier in der Schweiz auf diesen Höhenlagen noch nicht so früh so kahl aussehen»;
+// vorher Färben 278 bis 300, Laubfall 292 bis 322): Anfang Dezember trägt im Mittelland noch etwa jeder fünfte Baum braunes Laub
+const AUSTRIEB = [100, 128], FAERBEN = [285, 315], FALL = [305, 355]
 /** je Baum so viele Tage früher oder später, und je 100 m über HOEHE_AB_M so viel später im Frühling und früher im Herbst (gewählt) */
 const STREU_TAGE = 8, HOEHE_AB_M = 450, FRUEH_JE_100M = 3, HERBST_JE_100M = 2
 
@@ -53,14 +55,16 @@ float laubRauschen(vec3 p) {
   return mix(mix(mix(laubHash(i), laubHash(i + vec3(1,0,0)), f.x), mix(laubHash(i + vec3(0,1,0)), laubHash(i + vec3(1,1,0)), f.x), f.y),
              mix(mix(laubHash(i + vec3(0,0,1)), laubHash(i + vec3(1,0,1)), f.x), mix(laubHash(i + vec3(0,1,1)), laubHash(i + vec3(1,1,1)), f.x), f.y), f.z);
 }
-// 1: Blatt, 0: Ast, -1: nichts (Luft zwischen den Ästen)
+// 1: Blatt, 0: Zweige, -1: nichts (Luft zwischen den Zweigen). Seit 2026-12-05 statt dunkler Linien (Michael: «diesen Ästen … gefällt mir eigentlich
+// überhaupt nicht und ist störend … vielleicht hast du noch andere Möglichkeiten») ein feines Gewirr aus Zweigen: viele kleine Punkte, innen dichter,
+// stellenweise lichter, so wirkt die kahle Krone aus der Ferne wie ein grau-brauner Schleier (gewählt)
 float laubStelle() {
   if (vKrone < 0.5) return 1.0;
   if (laubHash(floor(vObj * 14.0)) < vLaub) return 1.0;
-  float ast = abs(laubRauschen(vObj * 6.0) - 0.5);
-  return ast < 0.07 ? 0.0 : -1.0;
+  float dichte = 0.16 + 0.22 * laubRauschen(vObj * 2.5);
+  return laubHash(floor(vObj * 34.0)) < dichte ? 0.0 : -1.0;
 }`
-/** Äste grau-braun, Herbstfarben von Gelb über Orange bis Rotbraun (linear, gewählt) */
+/** Zweige grau-braun, Herbstfarben von Gelb über Orange bis Rotbraun (linear, gewählt) */
 const FRAGMENT_FARBE = `
 {
   float stelle = laubStelle();
@@ -71,7 +75,8 @@ const FRAGMENT_FARBE = `
     float hell = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)), hellHerbst = dot(herbst, vec3(0.2126, 0.7152, 0.0722));
     diffuseColor.rgb = mix(diffuseColor.rgb, herbst * (1.25 * hell / max(hellHerbst, 1e-4)), vHerbst * 0.75);
     diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.15, 1.3, 0.75), vJung * 0.6);
-    if (stelle < 0.5) diffuseColor.rgb = vec3(0.075, 0.065, 0.058);
+    // die Zweige grau-braun wie Rinde im Winterlicht, je Baum etwas anders (gewählt)
+    if (stelle < 0.5) diffuseColor.rgb = mix(vec3(0.40, 0.35, 0.30), vec3(0.33, 0.27, 0.22), vTon);
   }
 }`
 

@@ -286,10 +286,11 @@ export function Kopf({ aktiv, startseite, anleitung = false, fahrt = null }: {
       {/* ohne die Bildmarke von 3D-Land oben rechts (Michael, 2026-11-08: «Das Logo oben rechts bei Taktland kann weg»); auf 3dland.ch bleibt sie */}
       {bild && <Auftakt key={schluessel} bild={bild} />}
       <div className="flex items-center justify-between gap-4">
-        {/* die Bildmarke vor dem Namen, statt des roten Strichs (Michael, 2026-09-27) */}
+        {/* die Bildmarke vor dem Namen, statt des roten Strichs (Michael, 2026-09-27); seit 2026-12-05 «Taktland®», das ® hochgestellt ohne Abstand
+            (Michael: «Taktland mit dem Registerzeichen, ohne Abstand dazwischen … beim Titel auf der App und auf der Marketingseite») */}
         {startseite
-          ? <h1 className={`${titel} flex items-center gap-3`}><Bildmarke />Taktland</h1>
-          : <a href="#/" className={`${titel} flex items-center gap-3`}><Bildmarke />Taktland</a>}
+          ? <h1 className={`${titel} flex items-center gap-3`}><Bildmarke /><span>Taktland<sup className="text-[0.5em] font-normal">®</sup></span></h1>
+          : <a href="#/" className={`${titel} flex items-center gap-3`}><Bildmarke /><span>Taktland<sup className="text-[0.5em] font-normal">®</sup></span></a>}
         {/* ganz rechts; das «i» ist zum Reiter «Info» geworden (Michael, 2026-09-25) */}
         {/* die Tagesfahrt als Knopf auf jeder Seite, seit 2026-12-03 für alle (Michael: «Tagesfahrt freigeben und ganz vorne zeigen») */}
         <TagesfahrtKnopf />
