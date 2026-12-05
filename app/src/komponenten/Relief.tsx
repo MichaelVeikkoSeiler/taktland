@@ -2055,8 +2055,9 @@ function Szene({ r, h, faktor, weg: wegRoh, wegFarbe, zug: zugVonAussen, blick, 
       if (szene.background && [tagHimmel, daemmerHimmel, grauHimmel, nachtHimmel].includes(szene.background as THREE.Texture)) {
         szene.background = nacht ? nachtHimmel : abend ? daemmerHimmel : grau ? grauHimmel : tagHimmel
       }
-      // die Sterne zur selben Zeit, hinter Wolken und im Regen weniger
-      const sicht = nachtStand ? sternSicht(nachtStand.hoehe) * (1 - b) : 0
+      // die Sterne zur selben Zeit, hinter Wolken und im Regen weniger; seit 2026-12-05 erst mit dem gemalten Nachthimmel und 3° später (Michael, Köniz in
+      // der Dämmerung: «die farbigen, lustigen Flecken im Himmel … Was könnte das sein?»: die ersten Sterne standen vor dem noch hellen Abendhimmel)
+      const sicht = nachtStand && nacht ? sternSicht(nachtStand.hoehe + 3) * (1 - b) : 0
       sterne.sicht(sicht)
       if (sicht > 0 && nachtStand) sterne.setzen(nachtStand.zeit, laMitte, loMitte)
       if (pult) {
