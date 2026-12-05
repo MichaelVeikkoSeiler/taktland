@@ -64,12 +64,16 @@ function Sterne({ n }: { n: number }) {
 }
 
 /** eine Lok oder ein Wagen als kleines Bild von der Seite (gewählt) */
-export function FahrzeugBild({ lok, wagen, klasse = 'h-6 w-14' }: { lok?: LokTyp; wagen?: WagenTyp; klasse?: string }) {
+/** Loks, deren Seitenbild schon nach links schaut (das Führerhaus des Murmeli; Michael, 2026-12-05: «das Murmeli schaut noch zu den Wägen statt nach links») */
+const SCHAUT_LINKS = new Set<LokTyp>(['murmeli'])
+export function FahrzeugBild({ lok, wagen, klasse = 'h-6 w-14', blitz = false, ende = false }: { lok?: LokTyp; wagen?: WagenTyp; klasse?: string
+  /** der letzte Wagen hinter dem Blitz: sein hinterer Kopf, die Nase nach rechts */ ende?: boolean
+  /** hinter dem Triebzug Blitz: der Personenwagen als Wagen des Blitz (Michael, 2026-12-05: «Zudem fehlen dem Blitz die passenden Wagen») */ blitz?: boolean }) {
   // seit 2026-12-04 die Seitenansichten aus Michaels Sammelbild (ChatGPT, Rollmaterial/chatgpt_alle_seite_2026-12-04.png); Güterwagen beladen
-  const name = lok ? `seite_lok_${lok}` : `seite_wagen_${{ rungen: 'rungen_beladen', schuett: 'schuett_beladen', container: 'container_beladen', auto: 'auto_beladen' }[wagen as string] ?? wagen ?? 'person'}`
+  const name = lok ? `seite_lok_${lok}` : blitz && (wagen ?? 'person') === 'person' ? (ende ? 'seite_wagen_blitz_steuer' : 'seite_wagen_blitz') : `seite_wagen_${{ rungen: 'rungen_beladen', schuett: 'schuett_beladen', container: 'container_beladen', auto: 'auto_beladen' }[wagen as string] ?? wagen ?? 'person'}`
   const url = SEITE[`../assets/gleisbau/zug/${name}.webp`]
   // Loks schauen nach links, die Wagen hängen rechts daran (seit 2026-12-05, Michael: «Alle Loks hier nach links schauend, wegen den Wagen und Richtung»)
-  if (url) return <img src={url} alt="" aria-hidden="true" className={`${klasse} flex-none object-contain object-bottom${lok ? ' -scale-x-100' : ''}`} />
+  if (url) return <img src={url} alt="" aria-hidden="true" className={`${klasse} flex-none object-contain object-bottom${(lok && !SCHAUT_LINKS.has(lok)) || (blitz && ende && (wagen ?? 'person') === 'person') ? ' -scale-x-100' : ''}`} />
   if (lok) {
     const f = LOKS[lok].farbe
     return (
@@ -343,6 +347,8 @@ export function ZugWahl({ betrieb, setBetrieb, auftrag, andere, anfang, setzen, 
   const [zieh, setZieh] = useState<Ziehen | null>(null)
   const ziehRef = useRef<Ziehen | null>(null)
   const zugkraft = lok ? zugkraftVon([lok, ...mehr]) : 0
+  // hinter einem Blitz fahren seine Wagen (wie auf dem Brett, zugBildName)
+  const mitBlitz = lok === 'blitz' || mehr.includes('blitz')
   const n = (w: WagenTyp) => wagen.filter((x) => x === w).length
   const braucht = auftrag ? brauchtWagen(auftrag) : []
   const loks = (Object.keys(LOKS) as LokTyp[]).filter((l) => l !== 'tender')
@@ -475,7 +481,7 @@ export function ZugWahl({ betrieb, setBetrieb, auftrag, andere, anfang, setzen, 
                   <div key={k} data-platz={String(k)} className={`${platzKlasse(!!zieh?.bewegt && zieh.art === 'wagen' && !!lok)} ${lok ? '' : 'opacity-40'}`}>
                     {w ? (
                       <button type="button" onPointerDown={(e) => greifen(e, 'wagen', w, k)} className="flex touch-pan-y flex-col items-center" title="Antippen oder hinausziehen nimmt ihn weg">
-                        <FahrzeugBild wagen={w} klasse="h-9 w-20" /><span className="max-w-[5.5rem] truncate">{WAGEN_ARTEN[w].name}</span>
+                        <FahrzeugBild wagen={w} klasse="h-9 w-20" blitz={mitBlitz} ende={k === wagen.length - 1} /><span className="max-w-[5.5rem] truncate">{WAGEN_ARTEN[w].name}</span>
                       </button>
                     ) : <span className="text-sbb-metal dark:text-sbb-storm">{lok ? `Wagen ${k + 1}` : '—'}</span>}
                   </div>
@@ -524,7 +530,7 @@ export function ZugWahl({ betrieb, setBetrieb, auftrag, andere, anfang, setzen, 
                 return (
                   <li key={w}>
                     <button type="button" disabled={!lok} onPointerDown={(e) => lok && greifen(e, 'wagen', w)} className={`${karte} w-full disabled:cursor-not-allowed disabled:opacity-50 ${braucht.includes(w) ? 'ring-1 ring-sbb-red' : ''}`}>
-                      <FahrzeugBild wagen={w} />
+                      <FahrzeugBild wagen={w} blitz={mitBlitz} />
                       <span className="min-w-0 flex-1 leading-tight"><span className="font-bold">{WAGEN_ARTEN[w].name}</span>
                         <span className="block text-sbb-metal dark:text-sbb-storm">{WAGEN_ARTEN[w].text}</span></span>
                       <span className="flex-none text-right text-xs tabular-nums">{offen ? '' : da > 0 ? `${da} im Depot` : chf(WAGEN_ARTEN[w].preis)}</span>
@@ -544,7 +550,7 @@ export function ZugWahl({ betrieb, setBetrieb, auftrag, andere, anfang, setzen, 
       {/* das gezogene Fahrzeug folgt dem Zeiger */}
       {zieh?.bewegt && (
         <div className="pointer-events-none fixed z-[80] -translate-x-1/2 -translate-y-1/2 rounded-lg bg-white/90 p-1 shadow-lg dark:bg-sbb-charcoal/90" style={{ left: zieh.x, top: zieh.y }}>
-          {zieh.art === 'lok' ? <FahrzeugBild lok={zieh.typ as LokTyp} klasse="h-9 w-20" /> : <FahrzeugBild wagen={zieh.typ as WagenTyp} klasse="h-9 w-20" />}
+          {zieh.art === 'lok' ? <FahrzeugBild lok={zieh.typ as LokTyp} klasse="h-9 w-20" /> : <FahrzeugBild wagen={zieh.typ as WagenTyp} klasse="h-9 w-20" blitz={mitBlitz} />}
         </div>
       )}
     </div>

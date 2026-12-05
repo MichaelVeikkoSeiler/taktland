@@ -1829,7 +1829,9 @@ export function Gleisbau() {
     // im Tunnel, unter einer Galerie und im Depot unsichtbar (Michael, 2026-11-26: «Alles, was in einem Tunnel drin ist, muss unsichtbar sein», «Im Depot soll
     // der Zug auch unsichtbar sein»); unter einer Brücke seit 2026-12-04 nicht mehr, die Brücke liegt darüber
     if (imTunnel(brett, w.x, w.y) || (bauGilt(f) && (f!.bau === 'galerie' || f!.bau === 'depot'))) return null
-    return <WagenBild key={`${z}-${k}`} nr={k + z * 7} w={w} blitz={l.some((x) => x.art === 0 && x.typ === 'blitz')} tunnel={bauGilt(f) && f!.bau !== 'gueter'} farbe={zuege.current[z]?.art === 'gueter' ? GUETER_LOK : z ? ZUG_FARBEN[(z - 1) % ZUG_FARBEN.length] : F.karmin} />
+    // der letzte Personenwagen hinter dem Blitz ist sein hinterer Kopf mit roten Schlusslichtern (seit 2026-12-05, Michael: «Zudem fehlen dem Blitz die passenden Wagen»)
+    const blitz = l.some((x) => x.art === 0 && x.typ === 'blitz'), ende = blitz && k === 0 && w.art !== 0 && !w.gueter && w.art !== 3
+    return <WagenBild key={`${z}-${k}`} nr={k + z * 7} w={ende ? { ...w, art: 3, vorne: false } : w} blitz={blitz} tunnel={bauGilt(f) && f!.bau !== 'gueter'} farbe={zuege.current[z]?.art === 'gueter' ? GUETER_LOK : z ? ZUG_FARBEN[(z - 1) % ZUG_FARBEN.length] : F.karmin} />
   }))
   const oberleitung = useMemo(() => <OberleitungBild brett={brett} />, [brett])
   // bei Nacht (Dunkelmodus der App, seit 2026-12-05) ein dunkler Schleier mit Licht; das feste Licht nur neu, wenn gebaut wird

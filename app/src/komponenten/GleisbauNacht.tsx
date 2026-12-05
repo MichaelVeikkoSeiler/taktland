@@ -76,8 +76,11 @@ export function NachtFahrzeuge({ wagen, busse, tunnel }: {
 }) {
   const licht: ReactElement[] = []
   const halb = WAGEN_LAENGE / 2
-  wagen.forEach((l, z) => l.forEach((w, k) => {
-    if (tunnel(w.x, w.y)) return
+  wagen.forEach((l, z) => l.forEach((w0, k) => {
+    if (tunnel(w0.x, w0.y)) return
+    // hinter dem Blitz ist der letzte Personenwagen sein hinterer Kopf (wie in wagenZeichnen)
+    const blitzEnde = k === l.length - 1 && k > 0 && w0.art !== 3 && !w0.gueter && l.some((x) => x.art === 0 && x.typ === 'blitz')
+    const w = blitzEnde ? { ...w0, art: 3, vorne: false } : w0
     const kopf = w.art === 0 || w.art === 3
     const g = `translate(${w.x} ${w.y}) rotate(${(w.w * 180) / Math.PI})`
     const innen = !w.gueter && w.typ !== 'tender'
