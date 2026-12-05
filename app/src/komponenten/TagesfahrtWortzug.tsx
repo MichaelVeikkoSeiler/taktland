@@ -6,10 +6,10 @@
  * zurück. Gleiche Buchstaben sind austauschbar: gewertet wird das Wort. Stimmt es, pfeift die Lok und der Zug fährt ab.
  * Ziehen wie im Fahrplan-Puzzle (PuzzleWahl in Fahrplanspiele.tsx): Pointer Events mit Pointer Capture.
  */
+import murmeliSeite from '../assets/gleisbau/zug/seite_lok_murmeli.webp'
 import { type PointerEvent as Zeiger, useLayoutEffect, useRef, useState } from 'react'
 import { abfahrtsPfiff, antwortTon, knopfTon } from '../audio'
 import { type Aufgaben, buchstaben, type Laufend, WORT_HILFE_ABZUG, wortPunkte } from '../tagesfahrt'
-import { LOKS } from '../gleisbauFahrzeuge'
 import { HaltErgebnis, LEISE, ROT, WEISS, wenigBewegung } from './Tagesfahrt'
 
 type Wort = Laufend['wort']
@@ -264,14 +264,8 @@ function Wagen({ buchstabe, fest, gezogen }: { buchstabe: string; fest: boolean;
   )
 }
 
-/** die Lok rechts am Zug: der Adler aus dem Gleisbau, höher gezeichnet, damit er zu den Wagen passt (seit 2026-11-29, Michael: «Nimm den Adler für den Zug») */
+/** die Lok rechts am Zug: seit 2026-12-05 das Murmeli aus dem Gleisbau als Bild, nach rechts gespiegelt (Michael: «Bitte auch in solchen Fällen die neuen Züge
+ *  nehmen. Hier bitte Murmeli»; vorher der gezeichnete Adler, 2026-11-29) */
 function Lok() {
-  return (
-    <svg viewBox="0 0 56 44" className="h-11 w-full" preserveAspectRatio="none" role="img" aria-label="Lok">
-      <path d="M17 8 L28 1 L40 1" stroke="#3a3a3a" strokeWidth={2} fill="none" />
-      <rect x={2} y={8} width={52} height={27} rx={4} fill={LOKS.adler.farbe} stroke="#2f2f2f" strokeWidth={1.2} />
-      <rect x={41} y={12} width={10} height={9} rx={1.5} fill="#1f2a36" />
-      {[10, 20, 36, 46].map((x) => <circle key={x} cx={x} cy={38.5} r={4} fill="#2f2f2f" />)}
-    </svg>
-  )
+  return <img src={murmeliSeite} alt="Lok" className="h-11 w-full -scale-x-100 object-contain object-bottom" />
 }

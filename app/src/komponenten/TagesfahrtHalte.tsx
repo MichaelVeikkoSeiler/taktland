@@ -11,7 +11,7 @@ import {
 import { type Box, KartenPlatz, lage, Netzkarte, type Stueck, useKarte } from './Netzkarte'
 import { LuftbildZoom } from './TagesfahrtLuftbild'
 import { useDunkel } from '../einstellungen'
-import { Adler, HaltErgebnis, LEISE, ROT, WEISS, wenigBewegung } from './Tagesfahrt'
+import { Murmeli, HaltErgebnis, LEISE, ROT, WEISS, wenigBewegung } from './Tagesfahrt'
 
 // Höhen auf den Meter (die Daten haben Zentimeter), mit Apostroph
 const m = (h: number) => `${Math.round(h).toLocaleString('de-CH')} m`
@@ -427,7 +427,7 @@ function Band({ l, B }: { l: TfLinie; B: number }) {
       <g>
         {!wenigBewegung() && <animateTransform attributeName="transform" type="translate" from={`${R - 9} 0`} to={`${B - R - 9} 0`} dur="9s" repeatCount="indefinite" />}
         <g transform={wenigBewegung() ? `translate(${R - 9} 0)` : undefined}>
-          <g transform="translate(-2 20) scale(0.4)"><Adler /></g>
+          <g transform="translate(-2 20) scale(0.4)"><Murmeli /></g>
         </g>
       </g>
     </svg>

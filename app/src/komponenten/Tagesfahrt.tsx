@@ -3,6 +3,7 @@
  * Halt, an dem er steht. Logik, Zufall und Speicher in src/tagesfahrt.ts; die Halte in TagesfahrtWortzug.tsx und
  * TagesfahrtHalte.tsx.
  */
+import murmeliSeite from '../assets/gleisbau/zug/seite_lok_murmeli.webp'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { abfahrtsPfiff } from '../audio'
 import {
@@ -10,7 +11,6 @@ import {
   RICHTUNG_TEXT, type Speicher, summe, tagesfahrtLaden, teilenText, type TfVorrat, punktFarbe, wochentag,
 } from '../tagesfahrt'
 import type { BahnhofIndex } from '../typen'
-import { LOKS } from '../gleisbauFahrzeuge'
 import { ereignisZaehlen, nichtGezaehlt } from '../zaehlen'
 import { Ladefehler } from './Ladefehler'
 import { Wortzug } from './TagesfahrtWortzug'
@@ -63,22 +63,18 @@ function Fahrtband({ halt, punkte }: { halt: number; punkte: Array<number | null
       ))}
       <path d={`M${xZiel} 31V49`} strokeWidth="3" className="stroke-sbb-charcoal dark:stroke-sbb-white" />
       <text x={xZiel} y="66" fontSize="11" textAnchor="end" className="fill-sbb-metal dark:fill-sbb-storm">Ziel</text>
-      {/* der Zug: der Adler aus dem Gleisbau (seit 2026-11-29, Michael: «Nimm den Adler für den Zug. So ist es einheitlicher») */}
-      <g style={{ transform: `translate(${zugX - 18}px, 15px) scale(0.6)`, transition: weich }}><Adler /></g>
+      {/* der Zug: der Adler aus dem Gleisbau (seit 2026-11-29, Michael: «Nimm den Adler für den Zug. So ist es einheitlicher»); seit 2026-12-05 das Murmeli als Bild */}
+      <g style={{ transform: `translate(${zugX - 18}px, 15px) scale(0.6)`, transition: weich }}><Murmeli /></g>
     </svg>
   )
 }
 
-/** der Adler, die Schnellzuglok aus dem Gleisbau, von der Seite, nach rechts, in 60 × 24 wie FahrzeugBild */
-export function Adler() {
-  return (
-    <>
-      <rect x={4} y={6} width={50} height={13} rx={3} fill={LOKS.adler.farbe} stroke="#2f2f2f" strokeWidth={1} />
-      <rect x={44} y={8} width={8} height={5} rx={1} fill="#1f2a36" />
-      <path d="M22,6 L30,1 L38,1" stroke="#3a3a3a" strokeWidth={1.4} fill="none" />
-      {[12, 22, 38, 48].map((x) => <circle key={x} cx={x} cy={20} r={2.5} fill="#2f2f2f" />)}
-    </>
-  )
+/**
+ * die Lok der Tagesfahrt: das Murmeli aus dem Gleisbau als Bild von der Seite, nach rechts, in 60 × 24 wie FahrzeugBild (seit 2026-12-05, Michael: «Bitte auch
+ * in solchen Fällen die neuen Züge nehmen. Hier bitte Murmeli»; vorher der gezeichnete Adler); das Bild schaut nach links und wird gespiegelt
+ */
+export function Murmeli() {
+  return <image href={murmeliSeite} x={-55} y={-1} width={50} height={24.4} preserveAspectRatio="xMidYMax meet" transform="scale(-1 1)" />
 }
 
 /** der Punkt für das Ergebnis eines Halts */
