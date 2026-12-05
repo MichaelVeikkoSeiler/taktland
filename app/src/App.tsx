@@ -1,3 +1,4 @@
+import { Wortmarke } from './komponenten/Kopf'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import ZugMemory from './komponenten/ZugMemory'
 import { eigenesGeraetTipp } from './zaehlen'
@@ -308,7 +309,8 @@ export default function App() {
             <p onClick={eigenesGeraetTipp} className="flex cursor-pointer touch-manipulation select-none items-center gap-3 text-[21px] font-bold text-sbb-black dark:text-sbb-white">
               {/* eingetragene Marke seit 2026-12-03 (Michael, 2026-12-05: «Taktland mit dem neuen Registerzeichen kannst du gerne eintragen»); Logo, Wort und ® 1,5-mal
                   so gross wie vorher, das ® direkt am Wort (Michael: «die Registermark ist noch etwas zu weit weg von Taktland … 150% größer») */}
-              <img src="./logo.svg" alt="" className="size-9" /><span>Taktland<sup className="marke-r">®</sup></span>
+              {/* seit 2026-12-05 die neue Marke als Bild (Michael: «Dieses Logo gefällt mir gut») */}
+              <Wortmarke klasse="h-9" />
             </p>
             <div className="flex items-center gap-2">
               <Teilen />

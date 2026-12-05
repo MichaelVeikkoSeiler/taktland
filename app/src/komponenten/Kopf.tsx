@@ -1,3 +1,6 @@
+import wortHell from '../assets/logo-wort-hell.webp'
+import wortDunkel from '../assets/logo-wort-dunkel.webp'
+import { useDunkel } from '../einstellungen'
 import anleitungDunkel from '../assets/auftakt-anleitung-dunkel.webp'
 import anleitungHell from '../assets/auftakt-anleitung-hell.webp'
 import bahnhoefeDunkel from '../assets/auftakt-bahnhoefe-dunkel.webp'
@@ -289,8 +292,8 @@ export function Kopf({ aktiv, startseite, anleitung = false, fahrt = null }: {
         {/* die Bildmarke vor dem Namen, statt des roten Strichs (Michael, 2026-09-27); seit 2026-12-05 «Taktland®», das ® hochgestellt ohne Abstand
             (Michael: «Taktland mit dem Registerzeichen, ohne Abstand dazwischen … beim Titel auf der App und auf der Marketingseite») */}
         {startseite
-          ? <h1 className={`${titel} flex items-center gap-3`}><Bildmarke /><span>Taktland<sup className="marke-r">®</sup></span></h1>
-          : <a href="#/" className={`${titel} flex items-center gap-3`}><Bildmarke /><span>Taktland<sup className="marke-r">®</sup></span></a>}
+          ? <h1 className={`${titel} flex items-center`}><Wortmarke /></h1>
+          : <a href="#/" className={`${titel} flex items-center`}><Wortmarke /></a>}
         {/* ganz rechts; das «i» ist zum Reiter «Info» geworden (Michael, 2026-09-25) */}
         {/* die Tagesfahrt als Knopf auf jeder Seite, seit 2026-12-03 für alle (Michael: «Tagesfahrt freigeben und ganz vorne zeigen») */}
         <TagesfahrtKnopf />
@@ -466,7 +469,11 @@ function TagesfahrtKnopf() {
   )
 }
 
-/** Die Bildmarke von Taktland (app/public/logo.svg); der Name steht daneben als Text */
-function Bildmarke() {
-  return <img src="./logo.svg" alt="" className="size-9 shrink-0" />
+/**
+ * Bild- und Wortmarke von Taktland in einem Bild (seit 2026-12-05, Michael: «Dieses Logo gefällt mir gut. Kannst du das bitte übernehmen?», hell und
+ * dunkel aus ChatGPT, freigestellt): drei Linien, die sich in einem Knoten treffen, daneben «Taktland®»; nach hell oder dunkel der App
+ */
+export function Wortmarke({ klasse = 'h-10' }: { klasse?: string }) {
+  const dunkel = useDunkel()
+  return <img src={dunkel ? wortDunkel : wortHell} alt="Taktland®" className={`${klasse} w-auto shrink-0`} />
 }
