@@ -2214,7 +2214,7 @@ export function Gleisbau() {
         dorf.current = amDorf
         const [si, sj] = z.spitze(), f = brettRef.current[sj]?.[si]
         const ort = f?.gleis && !grosseKurve(f.gleis) ? (f.grund === 'berg' ? 'tunnel' : ueberWasser(f) ? 'bruecke' : null) : null
-        zuggeraeuschTempo(z.anteil() * ZUG_KLANG_MS, Infinity, ort, 1, true)
+        zuggeraeuschTempo(z.anteil() * ZUG_KLANG_MS, Infinity, ort, 1, true, z.antrieb())
       }
       // Ladungen: neue an den Güterschuppen, Ab- und Aufladen bei jedem Halt eines Güterzugs
       const gut = gutRef.current

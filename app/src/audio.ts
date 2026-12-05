@@ -392,7 +392,37 @@ let geraeusch: {
   rollen: GainNode; zischen: GainNode; huelle: GainNode; quellen: AudioBufferSourceNode[]
   tief: BiquadFilterNode; bauch: BiquadFilterNode; laut: GainNode; hall: GainNode
   naechster: number; uhr: number; tempo: number; faehrtSeit: number | null
+  antrieb: Antrieb; motor: { osc: OscillatorNode[]; gain: GainNode; filter: BiquadFilterNode } | null; dampfNaechster: number; dampfTakt: number
 } | null = null
+
+/**
+ * Antrieb für den Klang im Gleisbau (Michael, 2026-12-05: «Diesel und Dampflok sollen anders tönen»): Strom wie bisher nur Rollen und Schienenstösse,
+ * Diesel dazu ein tiefer Motor, der mit dem Tempo höher brummt, Dampf dazu Dampfstösse, vier je Umdrehung des Treibrads; gerechnet, keine Aufnahme,
+ * Klang, Treibrad und Stärken gewählt
+ */
+export type Antrieb = 'strom' | 'diesel' | 'dampf'
+/** Weg je Dampfstoss: Treibrad etwa 1,6 m, vier Stösse je Umdrehung (gewählt) */
+const DAMPF_M = 1.25
+/** nie öfter als so oft je Sekunde, sonst wird es ein Rauschen */
+const DAMPF_KUERZEST_S = 0.11
+
+function dampfStoss(c: AudioContext, ziel: AudioNode, wann: number, staerke: number, betont: boolean) {
+  const dauer = 0.16
+  const puffer = c.createBuffer(1, Math.ceil(c.sampleRate * dauer), c.sampleRate)
+  const d = puffer.getChannelData(0)
+  // schnell an, langsam aus: das Zischen des Dampfs aus dem Schornstein
+  for (let i = 0; i < d.length; i++) { const t = i / d.length; d[i] = (Math.random() * 2 - 1) * Math.min(1, t * 25) * Math.exp(-t * 4.5) }
+  const q = c.createBufferSource()
+  q.buffer = puffer
+  const filter = c.createBiquadFilter()
+  filter.type = 'bandpass'
+  filter.frequency.value = (betont ? 900 : 1150) + Math.random() * 150
+  filter.Q.value = 0.8
+  const laut = c.createGain()
+  laut.gain.value = staerke * (betont ? 1 : 0.7)
+  q.connect(filter).connect(laut).connect(ziel)
+  q.start(wann)
+}
 
 function rauschenSchleife(c: AudioContext, braun: boolean) {
   const puffer = c.createBuffer(1, c.sampleRate * 2, c.sampleRate)
@@ -442,7 +472,7 @@ export type GeraeuschOrt = 'tunnel' | 'bruecke' | null
 /** Das Tempo des Zugs in m/s, laufend, und wie viele Sekunden es noch bis zum Ziel sind; null oder 0 lässt das
  *  Geräusch ausklingen. Nur mit «an» und «zuggeraeusch». Beim Anfahren steigt es in AN_AB_S an, so lange vor dem
  *  Ziel klingt es aus. */
-export function zuggeraeuschTempo(ms: number | null, bisZielS = Infinity, ort: GeraeuschOrt = null, lautstaerke = 1, ohneSchalter = false) {
+export function zuggeraeuschTempo(ms: number | null, bisZielS = Infinity, ort: GeraeuschOrt = null, lautstaerke = 1, ohneSchalter = false, antrieb: Antrieb = 'strom') {
   const v = stand.an && (stand.zuggeraeusch || ohneSchalter) && ms ? klangTempo(Math.max(0, ms)) : 0
   const c = audioKontext()
   if (!c) return
@@ -470,11 +500,28 @@ export function zuggeraeuschTempo(ms: number | null, bisZielS = Infinity, ort: G
       weiss.connect(hoch).connect(zischen).connect(huelle)
       braun.start(); weiss.start()
       geraeusch = { rollen, zischen, huelle, quellen: [braun, weiss], tief, bauch, laut, hall,
-                    naechster: c.currentTime + 0.1, uhr: 0, tempo: 0, faehrtSeit: null }
+                    naechster: c.currentTime + 0.1, uhr: 0, tempo: 0, faehrtSeit: null,
+                    antrieb: 'strom', motor: null, dampfNaechster: c.currentTime + 0.1, dampfTakt: 0 }
     }
     const g = geraeusch
     g.tempo = v
     const anteil = Math.min(1, v / VOLL_MS)
+    g.antrieb = antrieb
+    if (antrieb === 'diesel' && !g.motor) {
+      // Diesel: zwei Sägezähne knapp nebeneinander, tief gefiltert, das gibt das Brummen und leichte Schweben eines Motors
+      const gain = c.createGain(), filter = c.createBiquadFilter()
+      gain.gain.value = 0
+      filter.type = 'lowpass'; filter.frequency.value = 320; filter.Q.value = 2
+      const osc = [0, 1.04].map((m) => { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = 42 * (m || 1); o.connect(filter); o.start(); return o })
+      filter.connect(gain).connect(g.huelle)
+      g.motor = { osc, gain, filter }
+    }
+    if (g.motor) {
+      const t1 = c.currentTime, hz = 38 + 34 * Math.sqrt(anteil)
+      g.motor.osc.forEach((o, k) => o.frequency.setTargetAtTime(hz * (k ? 1.04 : 1), t1, 0.6))
+      g.motor.filter.frequency.setTargetAtTime(260 + 360 * anteil, t1, 0.6)
+      g.motor.gain.gain.setTargetAtTime(antrieb === 'diesel' ? 0.22 : 0, t1, 0.4)
+    }
     g.rollen.gain.setTargetAtTime(0.55 * Math.sqrt(anteil), c.currentTime, 0.4)
     g.zischen.gain.setTargetAtTime(0.035 * anteil * (ort === 'tunnel' ? 0.5 : 1), c.currentTime, 0.4)
     // im Tunnel dumpfer, lauter und mit Widerhall; auf der Brücke hohl, mit mehr Bauch
@@ -496,11 +543,22 @@ export function zuggeraeuschTempo(ms: number | null, bisZielS = Infinity, ort: G
       // Schläge etwas im Voraus planen
       g.uhr = window.setInterval(() => {
         const t = c.currentTime
-        if (g.tempo < 0.5) { g.naechster = t + 0.1; return }
+        if (g.tempo < 0.5) { g.naechster = t + 0.1; g.dampfNaechster = t + 0.1; return }
         if (g.naechster < t) g.naechster = t + 0.05
+        if (g.antrieb === 'dampf') {
+          if (g.dampfNaechster < t) g.dampfNaechster = t + 0.05
+          const schritt = Math.max(DAMPF_KUERZEST_S, DAMPF_M / g.tempo)
+          // langsam kräftig, schnell leiser, weil die Stösse ineinanderlaufen
+          const staerke = 0.25 + 0.25 * Math.min(1, schritt / 0.4)
+          while (g.dampfNaechster < t + 0.5) {
+            dampfStoss(c, g.huelle, g.dampfNaechster, staerke, g.dampfTakt % 4 === 0)
+            g.dampfTakt++
+            g.dampfNaechster += schritt
+          }
+        }
         // eine halbe Sekunde im Voraus: stockt die Seite kurz (die Szene baut das Gelände neu), fehlen keine Schläge
         while (g.naechster < t + 0.5) {
-          const staerke = 0.25 + 0.35 * Math.min(1, g.tempo / VOLL_MS)
+          const staerke = (0.25 + 0.35 * Math.min(1, g.tempo / VOLL_MS)) * (g.antrieb === 'strom' ? 1 : 0.7)
           for (const a of ACHSEN_M) schlag(c, g.huelle, g.naechster + a / g.tempo, staerke)
           g.naechster += STOSS_M / g.tempo
         }
@@ -518,7 +576,7 @@ export function zuggeraeuschAus() {
   window.clearInterval(g.uhr)
   try {
     if (c) g.huelle.gain.setTargetAtTime(0, c.currentTime, 0.15)
-    window.setTimeout(() => { for (const q of g.quellen) q.stop(); g.huelle.disconnect(); g.laut.disconnect(); g.hall.disconnect() }, 1000)
+    window.setTimeout(() => { for (const q of g.quellen) q.stop(); g.motor?.osc.forEach((o) => o.stop()); g.huelle.disconnect(); g.laut.disconnect(); g.hall.disconnect() }, 1000)
   } catch { /* nichts */ }
 }
 

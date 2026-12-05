@@ -1386,6 +1386,8 @@ export class Zug {
   stromlos = false
   /** ob eine Diesellok im Zug ist (dann fährt er auch ohne Fahrleitung) */
   diesel() { return this.fz.some((v) => v.t === 'lok' && v.diesel) }
+  /** wie die Loks klingen: Dampf, wenn eine Dampflok dabei ist, sonst Diesel, wenn eine Diesellok dabei ist (Michael, 2026-12-05) */
+  antrieb(): 'strom' | 'diesel' | 'dampf' { return this.fz.some((v) => v.t === 'lok' && v.typ === 'dampf') ? 'dampf' : this.fz.some((v) => v.t === 'lok' && v.diesel && v.typ !== 'tender') ? 'diesel' : 'strom' }
   /** wie viele Züge (Loks) zusammenhängen */
   teile() { return this.fz.filter((v) => v.t === 'lok').length }
   /** Personenzug oder Güterzug: der Personenzug hält an Bahnhöfen, der Güterzug am Güterschuppen und fährt an Bahnhöfen durch; ein gemischter Zug hält an beiden */
