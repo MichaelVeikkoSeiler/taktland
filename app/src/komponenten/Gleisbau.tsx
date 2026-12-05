@@ -1193,7 +1193,9 @@ function BauBild({ f, i, j, brett }: { f: Feld; i: number; j: number; brett?: Br
  * Gleisverlauf gut tun»): alle Stücke schwarz in einer Gruppe mit gemeinsamer Deckkraft, damit Stösse und Weichen nicht doppelt dunkel werden; nicht im
  * Tunnel, nicht über Wasser (die Brücke hat ihren eigenen); Versatz und Stärke gewählt
  */
-const GLEIS_SCHATTEN = { dx: 0.03, dy: 0.045, breit: 0.3, deckt: 0.16 }
+// seit 2026-12-05 schärfer: dunkler, so breit wie der Schotter und etwas weiter versetzt (Michael: «Ebenso die Schatten beim Brett bei den Gleisen»;
+// vorher 0,3 breit mit Deckkraft 0,16 und Versatz 0,03/0,045)
+const GLEIS_SCHATTEN = { dx: 0.04, dy: 0.06, breit: 0.27, deckt: 0.3 }
 function GleisSchatten({ brett }: { brett: Brett }) {
   const d: string[] = []
   brett.forEach((z, j) => z.forEach((f, i) => {

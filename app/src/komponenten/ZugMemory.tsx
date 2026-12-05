@@ -43,7 +43,8 @@ const GROESSEN = [3, 6, 8, 16, 24, 32]
 /** so lange bleibt ein falsches Paar offen (gewählt) */
 const FALSCH_MS = 1100
 /** leichter Schatten, damit die Karten wie echte Karten auf dem Tisch liegen; ohne grünen Rand für gefundene Paare (Michael, 2026-12-05: «Die grünen Ränder bitte weg. Die Karten leicht schattieren damit sie leicht real wirken»; gewählt) */
-const KARTE_SCHATTEN = '0 1px 2px rgba(0,0,0,.22), 0 3px 8px rgba(0,0,0,.16)'
+// seit 2026-12-05 scharf statt weich (Michael: «Die Schatten ziemlich scharf machen»): hart nach unten rechts, Licht von oben links wie auf dem Brett
+const KARTE_SCHATTEN = '2px 3px 0 rgba(0,0,0,.28)'
 /**
  * die Karten so gross wie möglich (Michael, 2026-12-04: «Allgemein bei Memory die Karten so groß wie möglich abbilden»): die Zahl der Spalten, bei der die
  * Karten am grössten sind und alle zugleich auf den Bildschirm passen; passt keine, auf dem Handy 4 Spalten (mehr Zeilen, man rollt), breiter 8
