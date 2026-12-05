@@ -311,3 +311,7 @@ html { overflow-x: clip; }
   :is(.kachel, .kachel-link, .kachelliste > *, .bg-sbb-kachel, .bg-sbb-milk, .segmente, [role="note"]) .text-sbb-metal { color: #666666; }
   .segmente .segment:not([aria-pressed="true"]):not(:hover) { color: #666666; }
 }
+
+/* das Registerzeichen hinter «Taktland»: halb so gross, ohne Abstand, oben bündig mit der Oberlänge des d (Michael, 2026-12-05: «obenbündig mit der
+   Oberweite des kleinen d»); die Verschiebung gilt in der eigenen Schriftgrösse, gemessen an Helvetica und Arial */
+.marke-r { font-size: 0.5em; font-weight: 400; line-height: 0; vertical-align: baseline; position: relative; top: -0.71em; }
