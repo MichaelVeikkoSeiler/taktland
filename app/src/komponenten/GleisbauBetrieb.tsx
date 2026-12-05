@@ -409,13 +409,17 @@ export function ZugWahl({ betrieb, setBetrieb, auftrag, andere, anfang, setzen, 
       ablegen(z, el?.dataset.platz ?? null)
     }
     window.addEventListener('pointermove', bewegen)
+    // rollt der Browser die Seite (senkrecht wischen), bricht er den Zeiger ab: dann nichts in den Zug
+    const abbruch = () => { ziehRef.current = null; setZieh(null) }
     window.addEventListener('pointerup', los)
-    window.addEventListener('pointercancel', los)
-    return () => { window.removeEventListener('pointermove', bewegen); window.removeEventListener('pointerup', los); window.removeEventListener('pointercancel', los) }
+    window.addEventListener('pointercancel', abbruch)
+    return () => { window.removeEventListener('pointermove', bewegen); window.removeEventListener('pointerup', los); window.removeEventListener('pointercancel', abbruch) }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [!!zieh, lok, zugkraft, mehr])
+  // auf dem Handy rollt senkrechtes Wischen die Liste, waagrecht zieht man ein Fahrzeug (seit 2026-12-05, Michael: «Hier ist es etwas schwierig mit scrollen»;
+  // vorher fing jede Kachel jeden Finger, die Liste liess sich kaum rollen)
   const greifen = (e: React.PointerEvent, art: 'lok' | 'wagen', typ: string, vonPlatz?: number, vonMehr?: number) => {
-    e.preventDefault()
+    if (e.pointerType !== 'touch') e.preventDefault()
     const z: Ziehen = { art, typ, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, vonPlatz, vonMehr, bewegt: false }
     ziehRef.current = z; setZieh(z)
   }
@@ -431,7 +435,7 @@ export function ZugWahl({ betrieb, setBetrieb, auftrag, andere, anfang, setzen, 
   }
   const platzKlasse = (aktiv: boolean) => `flex h-16 w-24 flex-none flex-col items-center justify-center rounded-lg border-2 border-dashed text-xs ${aktiv
     ? 'border-sbb-red bg-sbb-red/5' : 'border-sbb-cloud dark:border-sbb-iron'}`
-  const karte = 'flex touch-none select-none items-center gap-2 rounded-lg bg-sbb-milk px-2 py-1.5 text-left text-sm cursor-grab active:cursor-grabbing dark:bg-sbb-midnight'
+  const karte = 'flex touch-pan-y select-none items-center gap-2 rounded-lg bg-sbb-milk px-2 py-1.5 text-left text-sm cursor-grab active:cursor-grabbing dark:bg-sbb-midnight'
   return (
     <div className="absolute inset-0 z-20 flex items-end bg-black/30" onClick={(e) => { if (e.target === e.currentTarget) zu() }}>
       <div className="max-h-[90%] w-full overflow-y-auto rounded-t-2xl bg-white p-4 shadow-xl dark:bg-sbb-charcoal" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 16px)' }}>
@@ -449,14 +453,14 @@ export function ZugWahl({ betrieb, setBetrieb, auftrag, andere, anfang, setzen, 
             <div className="flex gap-1.5 overflow-x-auto pb-2">
               <div data-platz="lok" className={platzKlasse(!!zieh?.bewegt && zieh.art === 'lok')}>
                 {lok ? (
-                  <button type="button" onPointerDown={(e) => greifen(e, 'lok', lok)} className="flex touch-none flex-col items-center" title="Andere Lok: eine andere hierher ziehen">
+                  <button type="button" onPointerDown={(e) => greifen(e, 'lok', lok)} className="flex touch-pan-y flex-col items-center" title="Andere Lok: eine andere hierher ziehen">
                     <FahrzeugBild lok={lok} klasse="h-9 w-20" /><span className="font-bold">{LOKS[lok].name}</span>
                   </button>
                 ) : <span className="text-sbb-metal dark:text-sbb-storm">Lok</span>}
               </div>
               {lok && mehr.map((l, k) => (
                 <div key={`m${k}`} className={platzKlasse(false)}>
-                  <button type="button" onPointerDown={(e) => greifen(e, 'lok', l, undefined, k)} className="flex touch-none flex-col items-center" title="Antippen oder hinausziehen nimmt sie weg">
+                  <button type="button" onPointerDown={(e) => greifen(e, 'lok', l, undefined, k)} className="flex touch-pan-y flex-col items-center" title="Antippen oder hinausziehen nimmt sie weg">
                     <FahrzeugBild lok={l} klasse="h-9 w-20" /><span className="font-bold">{LOKS[l].name}</span>
                   </button>
                 </div>
@@ -470,7 +474,7 @@ export function ZugWahl({ betrieb, setBetrieb, auftrag, andere, anfang, setzen, 
                 return (
                   <div key={k} data-platz={String(k)} className={`${platzKlasse(!!zieh?.bewegt && zieh.art === 'wagen' && !!lok)} ${lok ? '' : 'opacity-40'}`}>
                     {w ? (
-                      <button type="button" onPointerDown={(e) => greifen(e, 'wagen', w, k)} className="flex touch-none flex-col items-center" title="Antippen oder hinausziehen nimmt ihn weg">
+                      <button type="button" onPointerDown={(e) => greifen(e, 'wagen', w, k)} className="flex touch-pan-y flex-col items-center" title="Antippen oder hinausziehen nimmt ihn weg">
                         <FahrzeugBild wagen={w} klasse="h-9 w-20" /><span className="max-w-[5.5rem] truncate">{WAGEN_ARTEN[w].name}</span>
                       </button>
                     ) : <span className="text-sbb-metal dark:text-sbb-storm">{lok ? `Wagen ${k + 1}` : '—'}</span>}
