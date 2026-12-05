@@ -2055,3 +2055,4 @@ lassen»): Auftaktbilder, Bildmarke von 3D-Land und Führerstand mit ChatGPT; so
 - 2026-12-05: Linien-Domino neu gestaltet: Steine wie im Auftaktbild, Schilder A und B, Kette als Strecke in Schlangenlinie auf einem Holztisch, Karte mit der gelegten Strecke, Steine gleiten und klicken, falsche wackeln, am Ziel fährt ein Zug (Michael: «Bitte alle Schritte fürs Domino umbauen für alle»).
 - 2026-12-05: Linien-Domino: Holztisch wieder weg, Spielfläche hellgrau wie sonst in der App (Michael: «Das Holzbrett gerne wieder weg»).
 - 2026-12-05: Linien-Domino: Karte ohne Legende (Michael: «Orte Gipfel etc in der Legende weg»).
+- 2026-12-05: Marke «Taktland» am 2026-12-03 ins Markenregister eingetragen (Wortmarke, Klassen 9, 41, 42, Schutz bis 2036-11-30; Michael: «Ich habe Post bekommen»).
