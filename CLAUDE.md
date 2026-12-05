@@ -370,7 +370,7 @@ auffällt, wird zur Regel im Baukasten, zur Prüfregel oder zum Abschnitt in
 
 ### Bildmarke und App-Symbol
 - Weisses «T» aus einer Linie mit fünf Ringen als Haltepunkte, Stamm unten nach rechts, auf karminrotem abgerundetem Quadrat (app/public/logo.svg, Entwürfe entwuerfe/logo/); vor dem Namen im Kopf und App-Symbol.
-- Seit 2026-12-05 im Kopf und in der Fusszeile der App und oben auf taktland.ch Michaels neue Marke als ein Bild (Michael: «Dieses Logo gefällt mir gut. Kannst du das bitte übernehmen?», aus ChatGPT): drei rote Linien mit Ringen, die sich in einem Knoten treffen, daneben «Taktland®», hell mit schwarzer, dunkel mit weisser Schrift (src/assets/logo-wort-hell.webp und -dunkel.webp, web/bilder ebenso; freigestellt, 192 Bildpunkte hoch; Wortmarke in Kopf.tsx); App-Symbol und die übrigen Stellen mit logo.svg bleiben vorerst.
+- Seit 2026-12-05 im Kopf und in der Fusszeile der App und oben auf taktland.ch Michaels neue Marke als ein Bild (Michael: «Dieses Logo gefällt mir gut. Kannst du das bitte übernehmen?», aus ChatGPT): drei rote Linien mit Ringen, die sich in einem Knoten treffen, daneben «Taktland®», hell mit schwarzer, dunkel mit weisser Schrift (src/assets/logo-wort-hell.webp und -dunkel.webp, web/bilder ebenso; freigestellt, 192 Bildpunkte hoch; Wortmarke in Kopf.tsx; seit 2026-12-05 abends Michaels überarbeitete Fassung, Michael: «Musste das Logo noch etwas optimieren»); App-Symbol und die übrigen Stellen mit logo.svg bleiben vorerst.
 - apple-touch-icon.png: T auf 86 % der Marke; icon-maskable-512.png: 70 % (Rand für Maske); aus logo.svg gerechnet; Version ?v=4 in index.html und manifest.webmanifest.
 - Kein Logo der SBB; Fusszeile sagt ohne Namen, dass Taktland kein Angebot einer Bahn ist.
 
