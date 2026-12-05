@@ -19,6 +19,7 @@ const WORT: Record<string, string> = {
   lok_adler: 'Schnellzuglok', lok_libelle: 'rote Lok', lok_steinbock: 'grüne Lok', lok_baer: 'braune Diesellok', lok_murmeli: 'gelbe Rangierlok',
   wagen_person: 'Personenwagen', wagen_steuer: 'Steuerwagen', wagen_rungen: 'Holzwagen', wagen_schuett: 'Kieswagen', wagen_kessel: 'schwarzer Tankwagen',
   wagen_milch: 'Milchwagen', wagen_container: 'Containerwagen', wagen_auto: 'Autowagen', wagen_gedeckt: 'Güterwagen',
+  lok_blitz: 'moderner Triebzug', wagen_blitz: 'moderner Personenwagen', wagen_blitz_steuer: 'moderner Steuerwagen', lok_dampf: 'Dampflok', lok_tender: 'Kohlentender',
 }
 const wortVon = (name: string) => {
   const grund = name.replace(/_(leer|beladen)(_\d)?$/, '')

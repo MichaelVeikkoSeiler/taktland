@@ -1350,11 +1350,12 @@ const ZUG_BILD_LAENGE = 0.49, ZUG_BILD_KURZ = 0.4
 /** quer breiter als im Bild, die Länge bleibt (Michael, 2026-12-04: «Sind die Züge im Verhältnis zu den Gleisen zu klein? Allerdings müssen 2 Wagen … pro Kachel
  *  Platz haben»; gewählt aus 1, 1,3 und 1,55) */
 const ZUG_BILD_BREITER = 1.4
-function zugBildName(w: WagenLage): string | null {
+function zugBildName(w: WagenLage, blitz = false): string | null {
   const kopf = w.art === 0 || w.art === 3
   if (w.art === 0) return `lok_${w.typ && w.typ in LOKS ? w.typ : w.diesel ? 'baer' : 'libelle'}`
-  if (w.art === 3) return 'wagen_steuer'
-  if (!w.gueter || kopf) return 'wagen_person'
+  // hinter dem Triebzug «Blitz» seine eigenen Wagen (seit 2026-12-05)
+  if (w.art === 3) return blitz ? 'wagen_blitz_steuer' : 'wagen_steuer'
+  if (!w.gueter || kopf) return blitz ? 'wagen_blitz' : 'wagen_person'
   const t = w.typ ?? 'gedeckt'
   if (t === 'rungen' || t === 'schuett' || t === 'container' || t === 'auto') return `wagen_${t}_${w.beladen ? 'beladen' : 'leer'}`
   if (t === 'kessel' || t === 'milch' || t === 'gedeckt') return `wagen_${t}`
@@ -1376,12 +1377,12 @@ function ZugBild({ name: grund, nr }: { name: string; nr: number }) {
                 style={dreh ? { filter: `hue-rotate(${dreh}deg)` } : undefined} />
 }
 
-function WagenBild({ w, tunnel, farbe = F.karmin, nr = 0 }: { w: WagenLage; tunnel: boolean; farbe?: string; nr?: number }) {
+function WagenBild({ w, tunnel, farbe = F.karmin, nr = 0, blitz = false }: { w: WagenLage; tunnel: boolean; farbe?: string; nr?: number; blitz?: boolean }) {
   const kopf = w.art === 0 || w.art === 3
   const halb = WAGEN_LAENGE / 2
   // eine Lok des Bahnbetriebs in ihrer Farbe
   if (w.art === 0 && w.typ && w.typ in LOKS) farbe = LOKS[w.typ as LokTyp].farbe
-  const bildName = zugBildName(w)
+  const bildName = zugBildName(w, blitz)
   return (
     <>
     {/* der Schatten seit 2026-12-03 immer nach unten rechts, auch in Kurven (vorher drehte er mit dem Wagen; Versatz gewählt) */}
@@ -1399,7 +1400,7 @@ function WagenBild({ w, tunnel, farbe = F.karmin, nr = 0 }: { w: WagenLage; tunn
           <rect x={-halb + 0.04} y={-0.045} width={WAGEN_LAENGE - 0.08} height={0.09} rx={0.02} fill="#d9d9d9" />
         </>}
         {/* mit Bild nur die Lampen: vorne warm, hinten rot */}
-        {kopf && bildName && [-0.038 * ZUG_BILD_BREITER, 0.038 * ZUG_BILD_BREITER].map((yy) => (
+        {kopf && bildName && w.typ !== 'tender' && [-0.038 * ZUG_BILD_BREITER, 0.038 * ZUG_BILD_BREITER].map((yy) => (
           <circle key={yy} cx={halb - 0.008} cy={yy} r={0.014} fill={w.vorne ? '#fff3c4' : '#d61f2c'} />
         ))}
         {kopf && !bildName && (
@@ -1817,7 +1818,7 @@ export function Gleisbau() {
     // im Tunnel, unter einer Galerie und im Depot unsichtbar (Michael, 2026-11-26: «Alles, was in einem Tunnel drin ist, muss unsichtbar sein», «Im Depot soll
     // der Zug auch unsichtbar sein»); unter einer Brücke seit 2026-12-04 nicht mehr, die Brücke liegt darüber
     if (imTunnel(brett, w.x, w.y) || (bauGilt(f) && (f!.bau === 'galerie' || f!.bau === 'depot'))) return null
-    return <WagenBild key={`${z}-${k}`} nr={k + z * 7} w={w} tunnel={bauGilt(f) && f!.bau !== 'gueter'} farbe={zuege.current[z]?.art === 'gueter' ? GUETER_LOK : z ? ZUG_FARBEN[(z - 1) % ZUG_FARBEN.length] : F.karmin} />
+    return <WagenBild key={`${z}-${k}`} nr={k + z * 7} w={w} blitz={l.some((x) => x.art === 0 && x.typ === 'blitz')} tunnel={bauGilt(f) && f!.bau !== 'gueter'} farbe={zuege.current[z]?.art === 'gueter' ? GUETER_LOK : z ? ZUG_FARBEN[(z - 1) % ZUG_FARBEN.length] : F.karmin} />
   }))
   const oberleitung = useMemo(() => <OberleitungBild brett={brett} />, [brett])
   // Bäume, Häuser und Büsche nur, wo man sie erkennt: ab 10 Bildpunkten je Feld und nur im sichtbaren Ausschnitt (grosse Bretter bis 192 × 108)

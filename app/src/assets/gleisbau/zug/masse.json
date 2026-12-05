@@ -166,5 +166,45 @@
    2,
    133
   ]
+ },
+ "lok_blitz": {
+  "w": 490,
+  "h": 138,
+  "koerper": [
+   2,
+   135
+  ]
+ },
+ "wagen_blitz": {
+  "w": 490,
+  "h": 130,
+  "koerper": [
+   2,
+   127
+  ]
+ },
+ "wagen_blitz_steuer": {
+  "w": 490,
+  "h": 134,
+  "koerper": [
+   2,
+   131
+  ]
+ },
+ "lok_dampf": {
+  "w": 490,
+  "h": 150,
+  "koerper": [
+   11,
+   146
+  ]
+ },
+ "lok_tender": {
+  "w": 490,
+  "h": 140,
+  "koerper": [
+   3,
+   137
+  ]
  }
 }

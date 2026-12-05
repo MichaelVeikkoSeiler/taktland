@@ -34,14 +34,19 @@ export const passt = (w: WagenTyp, g: Gut) => w === 'gedeckt' || WAGEN_ARTEN[w].
   || (g === 'stueckgut' && w !== 'person')
 
 /** die Loks: Tempo in Feldern je Sekunde, Zugkraft in Wagen */
-export type LokTyp = 'murmeli' | 'libelle' | 'steinbock' | 'baer' | 'adler'
-export interface LokArt { name: string; art: string; diesel: boolean; tempo: number; zugkraft: number; preis: number; farbe: string; text: string }
+export type LokTyp = 'murmeli' | 'libelle' | 'steinbock' | 'baer' | 'adler' | 'blitz' | 'dampf' | 'tender'
+export interface LokArt { name: string; art: string; diesel: boolean; /** Dampf statt Diesel (fährt ebenso ohne Fahrleitung) */ dampf?: boolean; tempo: number; zugkraft: number; preis: number; farbe: string; text: string }
 export const LOKS: Record<LokTyp, LokArt> = {
   murmeli: { name: 'Murmeli', art: 'Rangierlok', diesel: true, tempo: 1.0, zugkraft: 3, preis: 800, farbe: '#e0a21c', text: 'Klein und zäh, fährt auch ohne Fahrleitung' },
   libelle: { name: 'Libelle', art: 'Regionallok', diesel: false, tempo: 1.6, zugkraft: 4, preis: 1200, farbe: '#a8102e', text: 'Flink im Regionalverkehr' },
   steinbock: { name: 'Steinbock', art: 'Güterlok', diesel: false, tempo: 1.3, zugkraft: 8, preis: 2500, farbe: '#2f6b5e', text: 'Stark, für lange Güterzüge' },
   baer: { name: 'Bär', art: 'Güterlok', diesel: true, tempo: 1.1, zugkraft: 7, preis: 2200, farbe: '#8a3b26', text: 'Zieht schwere Züge auch ohne Fahrleitung' },
   adler: { name: 'Adler', art: 'Schnellzuglok', diesel: false, tempo: 2.2, zugkraft: 6, preis: 3500, farbe: '#5a6470', text: 'Die schnellste Lok im Depot' },
+  // seit 2026-12-05 (Michael: «Kannst du noch weitere Züge kreieren? Personenzug Topmodern und eine alte Dampflok»; Bilder aus ChatGPT): der Triebzug zieht seine eigenen
+  // Wagen (Personenwagen und Steuerwagen sehen hinter ihm wie er aus), die Dampflok fährt ohne Fahrleitung, der Tender hängt mit «+» hinter ihr und zieht nichts
+  blitz: { name: 'Blitz', art: 'Triebzug', diesel: false, tempo: 2.0, zugkraft: 5, preis: 3200, farbe: '#a8102e', text: 'Topmodern und schnell, mit passenden Wagen' },
+  dampf: { name: 'Dampfross', art: 'Dampflok', diesel: true, dampf: true, tempo: 0.9, zugkraft: 5, preis: 1500, farbe: '#2b2b2b', text: 'Alt und gemütlich, fährt ohne Fahrleitung; den Tender mit + anhängen' },
+  tender: { name: 'Tender', art: 'Kohlentender', diesel: true, dampf: true, tempo: 2.2, zugkraft: 0, preis: 200, farbe: '#2b2b2b', text: 'Kohle für die Dampflok, mit + hinter ihr anhängen' },
 }
 
 /** ein Zug: Lok und Wagen von vorne nach hinten */

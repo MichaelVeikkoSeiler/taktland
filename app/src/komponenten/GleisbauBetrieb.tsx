@@ -31,9 +31,9 @@ function Balken({ n }: { n: number }) {
   )
 }
 export function LokWerte({ l }: { l: LokTyp }) {
-  const d = LOKS[l].diesel, n = tempoBalken(l)
+  const d = LOKS[l].diesel, dampf = LOKS[l].dampf, n = tempoBalken(l)
   return (
-    <span className="inline-flex items-center gap-2.5 align-middle" aria-label={`${d ? 'Diesel' : 'Strom'}, zieht ${LOKS[l].zugkraft} Wagen, Tempo ${n} von 5`}>
+    <span className="inline-flex items-center gap-2.5 align-middle" aria-label={`${dampf ? 'Dampf' : d ? 'Diesel' : 'Strom'}, zieht ${LOKS[l].zugkraft} Wagen, Tempo ${n} von 5`}>
       <span title={d ? 'Diesel: fährt auch ohne Fahrleitung' : 'Strom: braucht Fahrleitung'}>{d ? <Tropfen /> : <Blitz />}</span>
       <span className="inline-flex items-center gap-0.5 font-bold tabular-nums" title={`zieht höchstens ${LOKS[l].zugkraft} Wagen`}><WagenZeichen />{LOKS[l].zugkraft}</span>
       <span title={`Tempo ${n} von 5`}><Balken n={n} /></span>
