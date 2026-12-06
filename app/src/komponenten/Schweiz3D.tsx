@@ -28,7 +28,8 @@ import { useEchtesVollbild, VollbildKnopf } from './Netzkarte'
 import { fensterLicht, fensterNacht, gebaeudeFarben, gebaeudeFlaechen, gebaeudeMaterial, istWandFarbe, lichtAnteil } from '../gebaeudeBild'
 import { abfahrtsPfiff, AUTO_SPITZE_S, autoKlangLaden, autoVorbei, HELIKOPTER_DAUER_S, HELIKOPTER_SPITZE_S, helikopterZeigen, hupe, knopfTon, propellerZeigen, schiffshorn, stummSetzen, umgebungHoeren, useStumm, umgebungHoerenAus, type VorbeiZug, wetterGeraeusch, wetterGeraeuschAus, zuegeHoeren, zuegeHoerenAus } from '../audio'
 import { istNadel, NADEL_BREITE, NADEL_HOEHE } from '../baumart'
-import { laubSaison, laubSchatten, laubTagSetzen, nurKrone } from './Laub'
+import { aeste, laubSaison, laubSchatten, laubTagSetzen, nurKrone } from './Laub'
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { messungVon, NASS_AB_MM, type Station, staerkeAus, stationenBei, type Wetter, type Wind } from '../wetter'
 import { niederAusStunde, type WindStunde } from '../wind'
 import { type WindPlatz, windBei, windFrueher, windPlaetze } from '../windhosen'
@@ -2268,7 +2269,8 @@ export default function Schweiz3D({ eigeneSeite = false }: { eigeneSeite?: boole
             <li>Regen und Schnee fallen schräg, je stärker der Wind der Windhosen, desto schräger; gezählt wird das Mittel aus mittlerem Wind und Böe (die beiden
               Zahlen über der Windhose), ganz schräg ab 45 km/h; Schnee schräger als Regen (gewählt).</li>
             <li>Laubbäume durchs Jahr, nach dem Datum der Szene: Austrieb etwa Mitte April bis Anfang Mai, zuerst heller, Herbstfarben ab
-              Anfang Oktober, Laubfall von Ende Oktober bis Mitte November, im Winter nur Äste; jeder Baum ein paar Tage früher oder später, weiter oben
+              Mitte Oktober, die Krone voll und braun bis orange, bis der Baum zwischen Anfang November und gegen Weihnachten kahl ist, dann nur Stamm und
+              gezeichnete Äste; jeder Baum ein paar Tage früher oder später, weiter oben
               im Frühling später und im Herbst früher. Tage und Farben sind gewählt, nicht gemessen; die Farbe im Sommer ist die des Luftbilds.</li>
             <li>Kirchenglocken und Schiffshorn: im Programm erzeugt; belegt sind nur die Lage der Kirchen und die Abfahrten laut Fahrplan.</li>
             <li>Der Mond: grösser als am Himmel, seine Flecken gezeichnet; Ort und Phase gerechnet.</li>
@@ -8380,9 +8382,12 @@ function baumNetz(kacheln: BaumKachel[], b: Bestand, cE: number, cN: number, e0:
   }
   if (!liste.length) return []
   // Laubbaum mit runder Krone, Nadelbaum als schlanker Kegel, nach der Höhe über Meer (istNadel in src/baumart.ts, eine Annahme)
-  const krone = new THREE.IcosahedronGeometry(0.5, 0)
-  krone.scale(1, 0.85, 1); krone.translate(0, 0.5, 0)
-  nurKrone(krone)
+  const kugel = new THREE.IcosahedronGeometry(0.5, 0)
+  kugel.scale(1, 0.85, 1); kugel.translate(0, 0.5, 0)
+  nurKrone(kugel); kugel.deleteAttribute('uv')
+  kugel.setIndex([...Array(kugel.getAttribute('position').count).keys()])
+  // dazu Stamm und Äste für den Winter (aeste in Laub.ts; Michael, 2026-12-06)
+  const krone = mergeGeometries([kugel, aeste(0, 0.9, 0.5)])!
   const kegel = new THREE.ConeGeometry(0.5, 1, 7, 1)
   kegel.translate(0, 0.5, 0)
   const stoff = new THREE.MeshLambertMaterial()

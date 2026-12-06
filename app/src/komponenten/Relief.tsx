@@ -35,7 +35,7 @@ import { bahnQuerschnitt, BRUECKE_RAND_M, retuschieren, RETUSCHE_RAND_M, type St
 import { Zurueck } from './Zurueck'
 import { Ladefehler } from './Ladefehler'
 import { istNadel, NADEL_BREITE, NADEL_HOEHE } from '../baumart'
-import { laubSaison, laubTagSetzen } from './Laub'
+import { aeste, laubSaison, laubTagSetzen } from './Laub'
 import { REGEN_SCHRAEG, SCHNEE_SCHRAEG } from './Niederschlag'
 import { Ladebalken } from './Ladebalken'
 import { useEchtesVollbild, VollbildKnopf } from './Netzkarte'
@@ -2485,7 +2485,8 @@ function Szene({ r, h, faktor, weg: wegRoh, wegFarbe, zug: zugVonAussen, blick, 
       else { krone.scale(1, 0.62, 1); krone.translate(0, 0.62, 0) }
       const stamm = new THREE.CylinderGeometry(0.06, 0.09, 0.4, 4, 1, true)
       stamm.translate(0, 0.2, 0)
-      const teile = [krone.toNonIndexed(), stamm.toNonIndexed()]
+      // Laubbäume dazu mit Ästen für den Winter (aeste in Laub.ts; Michael, 2026-12-06)
+      const teile = [krone.toNonIndexed(), stamm.toNonIndexed(), ...(nadel ? [] : [aeste(0.3, 1.2, 1).toNonIndexed()])]
       const pos: number[] = [], farbe: number[] = [], nrm: number[] = [], kroneAttr: number[] = []
       teile.forEach((t, i) => {
         const a = t.getAttribute('position').array
@@ -2494,8 +2495,9 @@ function Szene({ r, h, faktor, weg: wegRoh, wegFarbe, zug: zugVonAussen, blick, 
         if (i === 0 && !nadel) for (let k = 0; k < a.length; k += 3) { const v = new THREE.Vector3(a[k], (a[k + 1] - 0.62) / 0.62, a[k + 2]).normalize(); nrm.push(v.x, v.y, v.z) }
         // der Kegel schräg nach aussen und etwas nach oben beleuchtet
         else if (i === 0) for (let k = 0; k < a.length; k += 3) { const v = new THREE.Vector3(a[k], 0.6, a[k + 2]).normalize(); nrm.push(v.x, v.y, v.z) }
+        else if (i === 2) { const n = t.getAttribute('normal').array; for (let k = 0; k < n.length; k++) nrm.push(n[k]) }
         else { t.computeVertexNormals(); const n = t.getAttribute('normal').array; for (let k = 0; k < n.length; k++) nrm.push(n[k]) }
-        for (let k = 0; k < a.length / 3; k++) { farbe.push(...(i === 0 ? [1, 1, 1] : [0.35, 0.22, 0.25])); kroneAttr.push(i === 0 ? 1 : 0) }
+        for (let k = 0; k < a.length / 3; k++) { farbe.push(...(i === 0 ? [1, 1, 1] : [0.35, 0.22, 0.25])); kroneAttr.push(i === 0 ? 1 : i === 2 ? 2 : 0) }
         t.dispose()
       })
       krone.dispose(); stamm.dispose()

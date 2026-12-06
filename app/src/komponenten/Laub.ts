@@ -8,6 +8,10 @@ import { szenenZeit } from '../zuege3d'
  * seine eigenen Tage (gestreut um STREU_TAGE), höher gelegene treiben später aus und färben früher. Alles gewählt, nach dem Bild im Mittelland,
  * in keiner unserer Quellen: welcher Baum Laub trägt, wann und welche Farbe, steht nirgends (die Farbe im Sommer ist die des Luftbilds).
  * Nur die Laubbäume (istNadel in src/baumart.ts); Nadelbäume bleiben grün.
+ * Seit 2026-12-06 bleibt die Krone voll, solange ein Baum Laub trägt, im Herbst braun bis orange, danach ist sie ganz weg und es stehen nur
+ * Stamm und Äste (Michael: «Mach sie einfach wie vorher, also die ursprüngliche Variante, wenn sie voll sind. Dafür entsprechend braun oder
+ * orange oder herbstlich. Für den Winter … die Blätter ganz wegzunehmen und Äste zu integrieren»; vorher lichtete sich die Krone in Flecken).
+ * Wann ein Baum kahl ist, entscheidet sein eigener Tag (gestreut), so wird der Wald nach und nach kahl. Äste gezeichnet, Form gewählt.
  */
 /** Tage im Jahr: Austrieb, Färben, Laubfall, je von bis (gewählt) */
 // seit 2026-12-05 Färben und Laubfall später (Michael: «dass die Bäume hier in der Schweiz auf diesen Höhenlagen noch nicht so früh so kahl aussehen»;
@@ -28,6 +32,7 @@ uniform float uTag; uniform float uHoeheMass; uniform float uHoeheNull;
 attribute float aKrone;
 varying float vLaub; varying float vHerbst; varying float vJung; varying float vKrone; varying float vTon; varying vec3 vObj;`
 const VERTEX_RUMPF = `
+float laubWeg = 0.0;
 {
   vKrone = aKrone; vObj = position * uLaubMass;
   float zufall = 0.0, ton = 0.0, hoeheM = 0.0;
@@ -46,6 +51,9 @@ const VERTEX_RUMPF = `
   vHerbst = step(200.0, uTag) * smoothstep(${FAERBEN[0]}.0 + herbst, ${FAERBEN[1]}.0 + herbst, uTag);
   vJung = step(uTag, 200.0) * (1.0 - smoothstep(${AUSTRIEB[1]}.0 + frueh, ${AUSTRIEB[1]}.0 + frueh + 25.0, uTag));
   vTon = ton;
+  // belaubt: Krone da, Äste versteckt; kahl: umgekehrt (aKrone 2 sind die Äste). Versteckt heisst auf einen Punkt gelegt, so zeichnet die Grafik nichts
+  bool belaubt = vLaub >= 0.5;
+  if (aKrone > 1.5 ? belaubt : (aKrone > 0.5 && !belaubt)) laubWeg = 1.0;
 }`
 const FRAGMENT_KOPF = `
 varying float vLaub; varying float vHerbst; varying float vJung; varying float vKrone; varying float vTon; varying vec3 vObj;
@@ -55,14 +63,12 @@ float laubRauschen(vec3 p) {
   return mix(mix(mix(laubHash(i), laubHash(i + vec3(1,0,0)), f.x), mix(laubHash(i + vec3(0,1,0)), laubHash(i + vec3(1,1,0)), f.x), f.y),
              mix(mix(laubHash(i + vec3(0,0,1)), laubHash(i + vec3(1,0,1)), f.x), mix(laubHash(i + vec3(0,1,1)), laubHash(i + vec3(1,1,1)), f.x), f.y), f.z);
 }
-// 1: Blatt, 0: Zweige, -1: nichts (Luft zwischen den Zweigen). Seit 2026-12-05 statt dunkler Linien (Michael: «diesen Ästen … gefällt mir eigentlich
-// überhaupt nicht und ist störend … vielleicht hast du noch andere Möglichkeiten») ein feines Gewirr aus Zweigen: viele kleine Punkte, innen dichter,
-// stellenweise lichter, so wirkt die kahle Krone aus der Ferne wie ein grau-brauner Schleier (gewählt)
+// 1: Krone oder Stamm, 0: Ast, -1: versteckt
 float laubStelle() {
   if (vKrone < 0.5) return 1.0;
-  if (laubHash(floor(vObj * 14.0)) < vLaub) return 1.0;
-  float dichte = 0.16 + 0.22 * laubRauschen(vObj * 2.5);
-  return laubHash(floor(vObj * 34.0)) < dichte ? 0.0 : -1.0;
+  bool belaubt = vLaub >= 0.5;
+  if (vKrone > 1.5) return belaubt ? -1.0 : 0.0;
+  return belaubt ? 1.0 : -1.0;
 }`
 /** Zweige grau-braun, Herbstfarben von Gelb über Orange bis Rotbraun (linear, gewählt) */
 const FRAGMENT_FARBE = `
@@ -73,10 +79,10 @@ const FRAGMENT_FARBE = `
     vec3 herbst = vTon < 0.5 ? mix(vec3(0.62, 0.42, 0.05), vec3(0.6, 0.22, 0.03), vTon * 2.0) : mix(vec3(0.6, 0.22, 0.03), vec3(0.32, 0.1, 0.04), vTon * 2.0 - 1.0);
     // so hell wie das Laub im Luftbild, etwas heller (sonst leuchtete der ganze Wald orange)
     float hell = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)), hellHerbst = dot(herbst, vec3(0.2126, 0.7152, 0.0722));
-    diffuseColor.rgb = mix(diffuseColor.rgb, herbst * (1.25 * hell / max(hellHerbst, 1e-4)), vHerbst * 0.75);
+    diffuseColor.rgb = mix(diffuseColor.rgb, herbst * (1.25 * hell / max(hellHerbst, 1e-4)), vHerbst * 0.9);
     diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.15, 1.3, 0.75), vJung * 0.6);
-    // die Zweige grau-braun wie Rinde im Winterlicht, je Baum etwas anders (gewählt)
-    if (stelle < 0.5) diffuseColor.rgb = mix(vec3(0.40, 0.35, 0.30), vec3(0.33, 0.27, 0.22), vTon);
+    // die Äste grau-braun wie Rinde im Winterlicht, je Baum etwas anders (gewählt)
+    if (stelle < 0.5) diffuseColor.rgb = mix(vec3(0.30, 0.25, 0.21), vec3(0.24, 0.19, 0.15), vTon);
   }
 }`
 
@@ -95,6 +101,7 @@ export function laubSaison<T extends THREE.Material>(stoff: T, mass: number, hoe
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>\n${VERTEX_KOPF}\nconst float uLaubMass = ${mass.toFixed(3)};`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\n${VERTEX_RUMPF}`)
+      .replace('#include <project_vertex>', 'if (laubWeg > 0.5) transformed = vec3(0.0);\n#include <project_vertex>')
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${FRAGMENT_KOPF}`)
     sh.fragmentShader = tiefe
       ? sh.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (laubStelle() < -0.5) discard;')
@@ -112,5 +119,42 @@ export function laubSchatten(mass: number, hoeheMass: number, hoeheNull: number)
 /** aKrone für eine Geometrie, die nur Krone ist */
 export function nurKrone(g: THREE.BufferGeometry) {
   g.setAttribute('aKrone', new THREE.Float32BufferAttribute(new Float32Array(g.getAttribute('position').count).fill(1), 1))
+  return g
+}
+
+/**
+ * Stamm und Äste eines kahlen Laubbaums (aKrone 2), indiziert, je Stück ein dreikantiges Rohr ohne Deckel: der Stamm von fussY bis drei Viertel
+ * der Höhe, fünf Äste schräg nach aussen und oben bis 85 % von halb. Gestalt und Masse gewählt.
+ */
+export function aeste(fussY: number, obenY: number, halb: number) {
+  const pos: number[] = [], nrm: number[] = [], idx: number[] = []
+  const rohr = (a: THREE.Vector3, b: THREE.Vector3, ra: number, rb: number) => {
+    const achse = b.clone().sub(a).normalize()
+    const hilf = Math.abs(achse.y) < 0.9 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0)
+    const u = new THREE.Vector3().crossVectors(achse, hilf).normalize(), w = new THREE.Vector3().crossVectors(achse, u)
+    const n0 = pos.length / 3
+    for (const [p, r] of [[a, ra], [b, rb]] as const) {
+      for (let k = 0; k < 3; k++) {
+        const t = (k / 3) * Math.PI * 2, d = u.clone().multiplyScalar(Math.cos(t)).addScaledVector(w, Math.sin(t))
+        pos.push(p.x + d.x * r, p.y + d.y * r, p.z + d.z * r); nrm.push(d.x, d.y, d.z)
+      }
+    }
+    for (let k = 0; k < 3; k++) {
+      const k1 = (k + 1) % 3
+      idx.push(n0 + k, n0 + k1, n0 + 3 + k, n0 + k1, n0 + 3 + k1, n0 + 3 + k)
+    }
+  }
+  const h = obenY - fussY, v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z)
+  rohr(v(0, fussY, 0), v(0, fussY + h * 0.75, 0), halb * 0.07, halb * 0.03)
+  for (let k = 0; k < 5; k++) {
+    const winkel = k * 2.4 + 0.3, ab = fussY + h * (0.35 + 0.06 * k), bis = fussY + h * (0.72 + 0.05 * (k % 3))
+    const r = halb * (0.75 + 0.1 * (k % 2))
+    rohr(v(0, ab, 0), v(Math.cos(winkel) * r, bis, Math.sin(winkel) * r), halb * 0.035, halb * 0.012)
+  }
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3))
+  g.setAttribute('aKrone', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3).fill(2), 1))
+  g.setIndex(idx)
   return g
 }

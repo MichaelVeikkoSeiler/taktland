@@ -78,7 +78,7 @@ export function Anleitung({ index }: { index: BahnhofIndex | null }) {
         <Spiel titel="Wo fahre ich?">
           <li>
             Fünf Runden: Taktland setzt dich in den Führerstand, irgendwo auf einer Strecke, ohne Namen und Ortstafeln. Nach
-            der Fahrt setzt du den Pin, wo du warst: Je näher, desto mehr Punkte.
+            der Fahrt setzt du den Pin, wo du warst: Je näher, desto mehr Punkte. Auf der Karte siehst du immer Kantonsgrenzen, Seen, Flüsse, Ortsnamen und das Bahnnetz, ohne Abzug.
           </li>
         </Spiel>
         <Spiel titel="Fahrplan-Puzzle">

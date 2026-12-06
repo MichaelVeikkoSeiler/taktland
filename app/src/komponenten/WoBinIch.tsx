@@ -5,7 +5,7 @@ import { SpielVerlauf } from './SpielVerlauf'
 import { geometrieLaden, ladenVerfolgen, streckenLaden, uebersichtLaden } from '../daten'
 import { type Fahrweg, geometrieLesen, lageBei, wegEnde } from '../fahrt'
 import {
-  abstandM, distanzText, HILFE_ABZUG, HILFEN, type Hilfe, imGebiet, nullGrenzeM, type Pool, punkte, schweiz11Laden,
+  abstandM, distanzText, HILFEN, type Hilfe, imGebiet, nullGrenzeM, type Pool, punkte, schweiz11Laden,
   type SpielObjekt, urteil,
 } from '../schweiz11'
 import type { BahnhofIndex, BrueckenEintrag, StreckenNetz } from '../typen'
@@ -31,6 +31,9 @@ function zeichnung(fw: Fahrweg, von: number, bis: number): SpielObjekt['z'] {
   return { start: [q[0][0], q[0][1]], d }
 }
 
+/** alle Hilfen der Karte von «Geo», immer an */
+const ALLE_HILFEN = new Set<Hilfe>(HILFEN.map((h) => h.id))
+
 /**
  * «Wo bin ich?» (Michael, 2026-10-18: «Wo bin ich passt gut»): fünf Runden, je eine Fahrt im Führerstand an einer
  * zufälligen Stelle, ohne Namen; danach ein Pin auf der Karte, gewertet wie bei «Geo».
@@ -40,7 +43,6 @@ export function WoBinIch({ index }: { index: BahnhofIndex | null }) {
                                        brueckeKm: (k: string) => number | undefined } | null>(null)
   const [fehler, setFehler] = useState<string | null>(null)
   const [laeuft, setLaeuft] = useState(false)
-  const [hilfenStart, setHilfenStart] = useState<Set<Hilfe>>(new Set(['kantone', 'seen']))
   useEffect(() => {
     if (!laeuft || daten) return
     Promise.all([streckenLaden(), geometrieLaden(), schweiz11Laden(), uebersichtLaden<BrueckenEintrag>('bruecken').catch(() => null)])
@@ -53,7 +55,7 @@ export function WoBinIch({ index }: { index: BahnhofIndex | null }) {
 
   if (laeuft && fehler) return <div className="px-4 py-4"><Ladefehler was="Das Spiel konnte nicht geladen werden." fehler={fehler} /></div>
   if (laeuft && daten && index) {
-    return <Partie {...daten} index={index} hilfenStart={hilfenStart} schliessen={() => setLaeuft(false)} />
+    return <Partie {...daten} index={index} schliessen={() => setLaeuft(false)} />
   }
   return (
     <div className="px-4 pb-4">
@@ -67,23 +69,11 @@ export function WoBinIch({ index }: { index: BahnhofIndex | null }) {
         {RUNDEN} Runden, je {FAHRT_S} Sekunden Fahrt. Am Pult wählst du das Tempo und hältst an. Mit einer VR-Brille geht es auch
         dort.
       </p>
-      {/* Überschrift klein und grau wie die Einstellungen der anderen Spiele (seit 2026-12-06, Michael: «Ja, alle fünf umsetzen bitte»; vorher fett) */}
-      <p className="mt-5 text-sm text-sbb-metal dark:text-sbb-storm">
-        Hilfen auf der Karte: jede kostet {Math.round(HILFE_ABZUG * 100)} % der möglichen Punkte, die Wahl gilt für die ganze Partie
+      {/* alle Hilfen immer an, ohne Abzug (seit 2026-12-06, Michael: «Die Hinweise müssen alle aktiviert sein, und zwar automatisch. Es gibt somit keine
+          Abzüge»; vorher wählbar, je 15 % Abzug) */}
+      <p className="mt-2 text-sm text-sbb-metal dark:text-sbb-storm">
+        Auf der Karte helfen dir {HILFEN.map((h) => h.name).join(', ').replace(/, ([^,]*)$/, ' und $1')}.
       </p>
-      <div className="mt-2 flex flex-wrap gap-1.5">
-        {HILFEN.map((h) => {
-          const an = hilfenStart.has(h.id)
-          return (
-            <button key={h.id} type="button" aria-pressed={an}
-                    onClick={() => { const s = new Set(hilfenStart); if (an) s.delete(h.id); else s.add(h.id); setHilfenStart(s) }}
-                    className={`rounded-lg px-2.5 py-1.5 text-sm font-medium ${an
-                      ? 'bg-sbb-anthracite text-white dark:bg-sbb-white dark:text-sbb-black' : 'kachel kachel-link'}`}>
-              {h.name} {an && '✓'}
-            </button>
-          )
-        })}
-      </div>
       <button type="button" disabled={!index} onClick={() => { setFehler(null); setLaeuft(true) }}
               className={`mt-6 ${SPIELEN_KNOPF}`}>
         {laeuft ? 'Wird geladen …' : 'Spielen'}
@@ -99,9 +89,9 @@ export function WoBinIch({ index }: { index: BahnhofIndex | null }) {
   )
 }
 
-function Partie({ netz, linien, pool, brueckeKm, index, hilfenStart, schliessen }: {
+function Partie({ netz, linien, pool, brueckeKm, index, schliessen }: {
   netz: StreckenNetz; linien: ReturnType<typeof geometrieLesen>; pool: Pool; brueckeKm: (k: string) => number | undefined
-  index: BahnhofIndex; hilfenStart: Set<Hilfe>; schliessen: () => void
+  index: BahnhofIndex; schliessen: () => void
 }) {
   const ziehen = () => rundeZiehen(netz, linien, (la, lo) => imGebiet(pool, 'CH', la, lo), brueckeKm)
   const [runde, setRunde] = useState<Runde | null>(() => ziehen())
@@ -127,7 +117,7 @@ function Partie({ netz, linien, pool, brueckeKm, index, hilfenStart, schliessen 
     setNr(nr + 1); setRunde(ziehen()); setPin(null); setPhase('fahrt')
   }
   const summe = ergebnisse.reduce((a, e) => a + e.punkte, 0)
-  const moeglich = Math.round(100 * Math.max(0, 1 - HILFE_ABZUG * hilfenStart.size))
+  const moeglich = 100
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-sbb-white text-sbb-black dark:bg-sbb-midnight dark:text-sbb-white"
@@ -152,7 +142,7 @@ function Partie({ netz, linien, pool, brueckeKm, index, hilfenStart, schliessen 
       {!wiederholung && runde && ziel && phase === 'tipp' && (
         <div className="flex min-h-0 flex-1 flex-col md:flex-row quer:flex-row">
           <div className="relative min-h-0 flex-1">
-            <Schweiz11Karte key={`tipp-${nr}`} pool={pool} gebiet="CH" hilfen={hilfenStart} ziel={ziel} index={index.bahnhoefe}
+            <Schweiz11Karte key={`tipp-${nr}`} pool={pool} gebiet="CH" hilfen={ALLE_HILFEN} ziel={ziel} index={index.bahnhoefe}
                             pin={pin} setzen={setPin} klasse="absolute inset-0" />
           </div>
           <div className="border-t border-sbb-cloud px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] dark:border-sbb-iron md:w-80 md:border-l md:border-t-0 quer:w-72 quer:border-l quer:border-t-0">
@@ -162,7 +152,7 @@ function Partie({ netz, linien, pool, brueckeKm, index, hilfenStart, schliessen 
             </p>
             <button type="button" disabled={!pin} onClick={() => {
               const dM = abstandM(pin!, ziel)
-              setErgebnisse([...ergebnisse, { dM, punkte: punkte(dM, d0, 1, hilfenStart.size), hilfen: hilfenStart.size }])
+              setErgebnisse([...ergebnisse, { dM, punkte: punkte(dM, d0, 1, 0), hilfen: 0 }])
               setGespielt([...gespielt, runde])
               setPhase('aufloesung')
             }} className="mt-3 min-h-12 w-full rounded-lg bg-sbb-red px-4 font-bold text-white hover:bg-sbb-red125 disabled:opacity-40">
@@ -173,7 +163,7 @@ function Partie({ netz, linien, pool, brueckeKm, index, hilfenStart, schliessen 
       )}
       {!wiederholung && runde && ziel && phase === 'aufloesung' && (
         <Aufloesung runde={runde} stelle={stelle} netz={netz} ziel={ziel} pin={pin} ergebnis={ergebnisse[ergebnisse.length - 1]}
-                    pool={pool} index={index} hilfen={hilfenStart} d0={d0} letzte={nr + 1 >= RUNDEN} weiter={naechsteRunde} nr={nr}
+                    pool={pool} index={index} hilfen={ALLE_HILFEN} d0={d0} letzte={nr + 1 >= RUNDEN} weiter={naechsteRunde} nr={nr}
                     nochmals={() => setWiederholung(runde)} />
       )}
       {!wiederholung && phase === 'ende' && (
