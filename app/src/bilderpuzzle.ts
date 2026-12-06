@@ -52,6 +52,8 @@ const PUZZLE_NAMEN: Record<string, string> = {
   fahrleitung: 'An der Fahrleitung', 'gueterzug-im-herbst': 'Güterzug im Herbst', 'signal-in-der-winternacht': 'Signal in der Winternacht',
   'betriebszentrale-nacht': 'Betriebszentrale bei Nacht', 'fuehrerstand-am-see': 'Führerstand am See',
   'kontrolle-in-der-werkstatt': 'Kontrolle in der Werkstatt', 'abfahrt-am-abend': 'Abfahrt am Abend', 'gleisbau-im-tunnel': 'Gleisbau im Tunnel',
+  // seit 2026-12-06 eine Montage aus den Seitenansichten der Loks und Wagen (entwuerfe/puzzle/rollmaterial_montage.py; Michael: «Erstelle noch ein Putzlebild als Montage des Rollmaterials»)
+  'loks-und-wagen': 'Loks und Wagen',
 }
 const PUZZLE_REIHE = Object.keys(PUZZLE_NAMEN)
 BILDER.push(...Object.entries(PUZZLE_DATEIEN)
