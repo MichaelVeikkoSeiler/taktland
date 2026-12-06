@@ -22,7 +22,7 @@ import type { Gut, LokTyp, WagenTyp } from '../gleisbauFahrzeuge'
 import {
   abfahren, chf, fortschreiten, gewinn, GUETER_LADEN_H, GUETER_LOK_LISTE, GUETER_RUECKNAHME, GUETER_STUFEN, GUETER_WAGEN, GUETER_WAGEN_JE_KM, GUETER_ZU_SPAET,
   type GueterAuftrag, type GueterSpiel, type GueterStufe, gueterLesen, gueterLok, gueterMerken, gueterNacht, gueterUhr, gueterWege, type GueterWegFn,
-  GUT_NAME, gutVonWagen, lokKaufen, naechstesEreignis, neuesSpiel, passendeWagen, stufeBahnhoefe, vorschlag, wagenAbgeben, wagenKaufen, zahl, zugLage, zugTun,
+  GUT_NAME, gutVonWagen, lokKaufen, naechstesEreignis, neuesSpiel, passendeWagen, stufeBahnhoefe, vorschlag, wagenAbgeben, leerFahren, leerVorschlag, wagenKaufen, zahl, zugLage, zugTun,
 } from '../gueter'
 
 /** so viele Sekunden dauert eine Spielstunde bei 1× (gewählt) */
@@ -46,6 +46,11 @@ export function Gueterverkehr({ index }: { index: BahnhofIndex | null }) {
   const [gesp, setGesp] = useState(gueterLesen)
   const [stufeId, setStufeId] = useState(gesp.laufend?.stufe ?? GUETER_STUFEN.find((s) => !((gesp.geloest[s.id] ?? -1) >= s.ziel))?.id ?? 'mittelland')
   const stufe = GUETER_STUFEN.find((s) => s.id === stufeId) ?? GUETER_STUFEN[0]
+  /** die Stufen der Reihe nach: offen, wenn die vorige ihr Ziel erreicht hat */
+  const stufeGesperrt = (id: string) => {
+    const i = GUETER_STUFEN.findIndex((s) => s.id === id), vor = GUETER_STUFEN[i - 1]
+    return i > 0 && !((gesp.geloest[vor.id] ?? -Infinity) >= vor.ziel)
+  }
   const [spiel, setSpielRoh] = useState<GueterSpiel | null>(null)
   const spielRef = useRef<GueterSpiel | null>(null)
   const setSpiel = (s: GueterSpiel | null) => { spielRef.current = s; setSpielRoh(s) }
@@ -146,12 +151,12 @@ export function Gueterverkehr({ index }: { index: BahnhofIndex | null }) {
     return { cx: (Math.max(...xs) + Math.min(...xs)) / 2, cy: (Math.max(...ys) + Math.min(...ys)) / 2, w }
   }, [orte, lageVon])
 
-  const wahl = <T extends string | number>(titel: string, wert: T, optionen: Array<[T, string]>, setzen: (w: T) => void, oben = 'mt-5') => (
+  const wahl = <T extends string | number>(titel: string, wert: T, optionen: Array<[T, string]>, setzen: (w: T) => void, oben = 'mt-5', gesperrt?: (w: T) => boolean) => (
     <fieldset className={oben}>
       {titel && <legend className="text-sm text-sbb-metal dark:text-sbb-storm">{titel}</legend>}
       <div className="segmente mt-1.5 grid" style={{ gridTemplateColumns: `repeat(${optionen.length}, minmax(0, 1fr))` }}>
         {optionen.map(([w, t]) => (
-          <button key={String(w)} type="button" aria-pressed={wert === w} onClick={() => { if (wert !== w) reiterTon(); setzen(w) }}
+          <button key={String(w)} type="button" aria-pressed={wert === w} disabled={gesperrt?.(w)} onClick={() => { if (wert !== w) reiterTon(); setzen(w) }}
                   className="segment whitespace-normal px-1 py-2 text-sm leading-tight">{t}</button>
         ))}
       </div>
@@ -159,6 +164,9 @@ export function Gueterverkehr({ index }: { index: BahnhofIndex | null }) {
   )
 
   const auftrag = spiel?.auftraege.find((a) => a.id === auftragWahl) ?? null
+  /** der Hinweis für den Anfang: erst der erste Auftrag, dann die Uhr */
+  const erster = spiel && spiel.puenktlich + spiel.spaet === 0 ? spiel.auftraege.find((a) => a.erster) : undefined
+  const ersteFahrt = spiel && spiel.puenktlich + spiel.spaet === 0 && spiel.zuege.some((z) => z.auftrag)
   const laufend = gesp.laufend && !gesp.laufend.fertig ? gesp.laufend : null
 
   return (
@@ -171,7 +179,7 @@ export function Gueterverkehr({ index }: { index: BahnhofIndex | null }) {
           <p>Jedes Gut braucht seinen Wagen: Holz den Rungenwagen, Kies den Schüttgutwagen, Container den Containerwagen, Milch den Milchwagen, Heizöl den
             Kesselwagen, Autos den Autowagen, Stückgut den gedeckten Güterwagen. Eine Lok zieht nur so viele Wagen, wie ihre Zugkraft erlaubt.</p>
           <p>Jede Fahrt kostet je km, auch leer zum Auftrag hin; Laden und Entladen dauern je {GUETER_LADEN_H} Stunde. Pünktlich geliefert gibt es den ganzen
-            Lohn, zu spät nur {Math.round(GUETER_ZU_SPAET * 100)} %. Ein Zug bleibt am Ziel stehen, bis du ihn wieder losschickst. Mit dem Gewinn kaufst du
+            Lohn, zu spät nur {Math.round(GUETER_ZU_SPAET * 100)} %. Fahren geht immer, das Konto darf dafür ins Minus; kaufen kannst du nur mit Geld. Ein Zug bleibt am Ziel stehen, bis du ihn wieder losschickst. Mit dem Gewinn kaufst du
             weitere Wagen und Loks; Wagen, die du abgibst, bringen {Math.round(GUETER_RUECKNAHME * 100)} % ihres Preises zurück.</p>
           <p>Erreiche den Gewinn der Stufe, bevor die Spieltage um sind. Mit «Pause» hältst du die Uhr an und planst in Ruhe. Ein Tipp auf einen Zug in der
             Karte zeigt ihn in der Liste.</p>
@@ -183,8 +191,11 @@ export function Gueterverkehr({ index }: { index: BahnhofIndex | null }) {
       {!spiel && (
         <div className="mt-2">
           {ergebnis && <Ergebnis e={ergebnis} stufe={stufe} />}
-          {wahl('Stufe', stufeId, GUETER_STUFEN.map((s) => [s.id, `${s.name}${(gesp.geloest[s.id] ?? -1) >= s.ziel ? ' ✓' : ''}`]),
-            (w) => { setStufeId(w); setErgebnis(null) }, 'mt-4')}
+          {wahl('Stufe', stufeId, GUETER_STUFEN.map((s) => [s.id, `${s.name}${(gesp.geloest[s.id] ?? -1) >= s.ziel ? ' ✓' : stufeGesperrt(s.id) ? ' 🔒' : ''}`]),
+            (w) => { setStufeId(w); setErgebnis(null) }, 'mt-4', stufeGesperrt)}
+          {GUETER_STUFEN.some((s) => stufeGesperrt(s.id)) && (
+            <p className="mt-1.5 text-sm text-sbb-metal dark:text-sbb-storm">Erreiche das Ziel einer Stufe, dann öffnet sich die nächste.</p>
+          )}
           <div className="kachel mt-3 grid gap-1 p-4">
             <p className="font-bold">{stufe.name}: {stufe.text}</p>
             <p className="text-sm">Ziel: {chf(stufe.ziel)} Gewinn in {stufe.tage} Spieltagen. Startgeld {chf(stufe.geld)}.</p>
@@ -212,6 +223,8 @@ export function Gueterverkehr({ index }: { index: BahnhofIndex | null }) {
             <Kopf spiel={spiel} uhr={uhr} stufe={stufe} tempo={tempo} setTempo={(t) => { reiterTon(); setTempo(t) }} />
             {!daten || !linien ? <KartenPlatz /> : (
               <FesteKarte versteckt={KARTE_FEST}>
+              {/* die Hinweise der Netzkarte stehen unten in «Quellen und Hinweise», hier nur einmal */}
+              <div className="[&_figcaption]:hidden">
               <Netzkarte daten={daten} linien={linien} start={startBox} ohneOrte ohneLegende knoepfeInKarte radOhneTaste titel="Karte des Güterbetriebs"
                 beschriftung={<>Bahnhöfe und Lage laut Index der App; Wege laut Netz der Seite «Strecke», nur Normalspur, auf den Linien der Karte gezeichnet.
                   Viereck: das Depot; kleine Farbfelder: Güter, die dort warten; Kreise mit Zahl: deine Züge.</>}
@@ -220,12 +233,28 @@ export function Gueterverkehr({ index }: { index: BahnhofIndex | null }) {
                     auftrag={auftrag} zugWahl={zugWahl} depot={depot}
                     zugTippen={(id) => { knopfTon(true); setZugWahl(id); setReiter('zuege') }} />
                 )} />
+              </div>
               </FesteKarte>
             )}
+            <p className="mt-1 flex flex-wrap gap-x-3 text-xs text-sbb-metal dark:text-sbb-storm">
+              <span>▢ Depot</span><span>■ wartende Güter</span><span>① deine Züge</span><span>A → B gewählter Auftrag</span>
+            </p>
             <Meldung spiel={spiel} />
           </div>
           <div>
             {wahl('', reiter, [['auftraege', `Aufträge (${spiel.auftraege.length})`], ['zuege', `Züge (${spiel.zuege.length})`], ['depot', 'Depot']], setReiter, 'mt-3 xl:mt-0')}
+            {erster && !ersteFahrt && (
+              <p role="note" className="mt-3 rounded-lg border-2 border-sbb-red p-3 text-sm leading-relaxed">
+                <span className="font-bold">So beginnst du: </span>Tippe unter «Aufträge» auf «Erster Auftrag» ({erster.menge} × {GUT_NAME[erster.gut]} ab {nameVon(erster.von)}).
+                Zug 1 hat die passenden Wagen schon dabei. Dann «Abfahren».
+              </p>
+            )}
+            {ersteFahrt && (
+              <p role="note" className="mt-3 rounded-lg border-2 border-sbb-red p-3 text-sm leading-relaxed">
+                <span className="font-bold">Dein Zug fährt. </span>Mit 2× und 5× vergeht die Zeit schneller. Für die anderen Aufträge brauchst du andere Wagen:
+                Kaufe sie unter «Züge», wenn der Zug steht, oder schicke ihn mit «Leer fahren» dorthin, wo du ihn brauchst.
+              </p>
+            )}
             {reiter === 'auftraege' && weg && (
               <Auftraege spiel={spiel} uhr={uhr} weg={weg} nameVon={nameVon} gewaehlt={auftragWahl}
                 waehlen={(id) => { knopfTon(id !== null); setAuftragWahl(id) }}
@@ -241,7 +270,12 @@ export function Gueterverkehr({ index }: { index: BahnhofIndex | null }) {
                 }} />
             )}
             {reiter === 'zuege' && (
-              <Zuege spiel={spiel} uhr={uhr} stufe={stufe} nameVon={nameVon} gewaehlt={zugWahl}
+              <Zuege spiel={spiel} uhr={uhr} stufe={stufe} nameVon={nameVon} gewaehlt={zugWahl} orte={orte} weg={weg}
+                leer={(zugId, nach) => {
+                  if (!weg) return
+                  knopfTon(true); aendern((s) => leerFahren(s, zugId, nach, weg))
+                  if (!tempo) setTempo(1)
+                }}
                 waehlen={(id) => { knopfTon(id !== null); setZugWahl(id) }}
                 kaufen={(zugId, g) => { knopfTon(true); aendern((s) => wagenKaufen(s, zugId, g)) }}
                 abgeben={(zugId, i) => { knopfTon(false); aendern((s) => wagenAbgeben(s, zugId, i)) }} />
@@ -271,6 +305,9 @@ export function Gueterverkehr({ index }: { index: BahnhofIndex | null }) {
           Spielzeit ({S_JE_H} Sekunden je Spielstunde bei 1×). Strom, Fahrleitung, Steigungen, Gleise, andere Züge und Fahrpläne kennt das Spiel nicht. Ob und
           welche Güterzüge zwischen diesen Bahnhöfen fahren, sagen die Daten von Taktland nicht. Loks und Wagen: die Bilder aus dem Gleisbau, keine echten
           Fahrzeuge.</p>
+        <p className="text-sm">Karte: Seen und Flüsse aus swissTLMRegio (swisstopo), Seen unter 0,1 km² fehlen; Höhenstufen ab 1000, 2000 und 3000 m aus
+          swissALTIRegio (swisstopo), vereinfacht; Wald und Siedlung aus swissTLMRegio (swisstopo), vereinfacht, kleine Flächen fehlen; Landes- und Kantonsgrenzen:
+          BFS. Zoomen mit zwei Fingern, mit «+» und «−» oder mit dem Mausrad; Ziehen verschiebt die Karte, sobald sie näher steht.</p>
         <p className="text-sm">Der Spielstand bleibt nur auf diesem Gerät.</p>
       </Klappe>
     </div>
@@ -304,7 +341,7 @@ function Kopf({ spiel, uhr, stufe, tempo, setTempo }: { spiel: GueterSpiel; uhr:
           {gueterUhr(zeit)}
           <span className="font-normal text-sbb-metal dark:text-sbb-storm">von {stufe.tage}</span>
         </p>
-        <p className="font-bold tabular-nums">{chf(spiel.geld)}</p>
+        <p className={`font-bold tabular-nums ${spiel.geld < 0 ? 'text-sbb-red' : ''}`}>{chf(spiel.geld)}</p>
       </div>
       <div className="flex items-center gap-2 text-sm">
         <span className="shrink-0 text-sbb-metal dark:text-sbb-storm">Gewinn</span>
@@ -324,18 +361,47 @@ function Kopf({ spiel, uhr, stufe, tempo, setTempo }: { spiel: GueterSpiel; uhr:
 }
 
 function Meldung({ spiel }: { spiel: GueterSpiel }) {
-  const m = spiel.meldungen[0]
-  if (!m) return <p className="mt-1 min-h-10 text-sm text-sbb-metal dark:text-sbb-storm">Wähle unten einen Auftrag und schicke deinen Zug los.</p>
+  if (!spiel.meldungen.length) return <p className="mt-1 min-h-10 text-sm text-sbb-metal dark:text-sbb-storm">Wähle unten einen Auftrag und schicke deinen Zug los.</p>
+  // die letzten zwei, die ältere blasser
   return (
-    <p className={`mt-1 min-h-10 text-sm ${m.art === 'schlecht' ? 'text-sbb-red' : ''}`} aria-live="polite">
-      <span className="tabular-nums text-sbb-metal dark:text-sbb-storm">{gueterUhr(m.t, true)} </span>{m.text}
-    </p>
+    <div className="mt-1 min-h-10 text-sm" aria-live="polite">
+      {spiel.meldungen.slice(0, 2).map((m, i) => (
+        <p key={`${m.t}-${i}`} className={`${m.art === 'schlecht' ? 'text-sbb-red' : ''} ${i ? 'opacity-60' : ''}`}>
+          <span className="tabular-nums text-sbb-metal dark:text-sbb-storm">{gueterUhr(m.t, true)} </span>{m.text}
+        </p>
+      ))}
+    </div>
   )
 }
 
 /** das kleine farbige Feld eines Guts */
 function GutZeichen({ g }: { g: Gut }) {
   return <span className="inline-block size-3 shrink-0 rounded-sm border border-sbb-charcoal/40 align-middle dark:border-white/40" style={{ background: GUETER[g].farbe }} aria-hidden="true" />
+}
+
+/** einen stehenden Zug ohne Auftrag zu einem Bahnhof schicken */
+function LeerFahrt({ spiel, zugId, orte, weg, nameVon, leer }: {
+  spiel: GueterSpiel; zugId: number; orte: number[]; weg: GueterWegFn; nameVon: (u: number) => string; leer: (zugId: number, nach: number) => void
+}) {
+  const z = spiel.zuege.find((x) => x.id === zugId)!
+  const ziele = orte.filter((u) => u !== z.ort).sort((a, b) => nameVon(a).localeCompare(nameVon(b), 'de'))
+  const [wahlNach, setNach] = useState<number>(ziele[0])
+  const nach = ziele.includes(wahlNach) ? wahlNach : ziele[0]
+  const v = nach ? leerVorschlag(spiel, z, nach, weg) : null
+  return (
+    <div className="grid gap-1.5">
+      <p className="font-bold">Leer fahren</p>
+      <div className="flex flex-wrap items-center gap-2">
+        <select value={nach} onChange={(e) => setNach(Number(e.target.value))} aria-label="Leer fahren nach"
+                className="min-h-11 min-w-0 flex-1 rounded-lg border border-sbb-cloud bg-white px-2 dark:border-sbb-iron dark:bg-sbb-midnight">
+          {ziele.map((u) => <option key={u} value={u}>{nameVon(u)}</option>)}
+        </select>
+        <button type="button" disabled={!v?.ok} onClick={() => leer(zugId, nach)} className={`min-h-11 px-4 font-bold ${WEISS_KNOPF}`}>Leer fahren</button>
+      </div>
+      {v ? <p className="tabular-nums text-sbb-metal dark:text-sbb-storm">etwa {zahl(v.km)} km, an {gueterUhr(v.an)}, kostet {chf(v.kosten)}</p>
+        : <p className="text-sbb-red">Im Netz des Spiels liess sich kein Weg finden.</p>}
+    </div>
+  )
 }
 
 const WEISS_KNOPF = 'rounded-lg border border-sbb-cloud bg-white hover:border-sbb-black disabled:opacity-40 dark:border-sbb-iron dark:bg-sbb-midnight dark:hover:border-sbb-white'
@@ -357,6 +423,7 @@ function Auftraege({ spiel, uhr, weg, nameVon, gewaehlt, waehlen, abfahren }: {
             <button type="button" onClick={() => waehlen(offen ? null : a.id)} aria-expanded={offen} className="grid w-full gap-0.5 p-3 text-left">
               <span className="flex items-center gap-2 font-bold"><GutZeichen g={a.gut} />{a.menge} × {GUT_NAME[a.gut]}
                 <span className="ml-auto tabular-nums">{chf(a.lohn)}</span></span>
+              {a.erster && <span className="w-fit rounded bg-sbb-red px-1.5 text-xs font-bold text-white">Erster Auftrag</span>}
               <span>{nameVon(a.von)} → {nameVon(a.nach)}</span>
               <span className="text-sm text-sbb-metal dark:text-sbb-storm">etwa {zahl(a.km)} km · liefern bis {gueterUhr(a.frist)} · ausgeschrieben bis {gueterUhr(a.bis, true)}</span>
             </button>
@@ -406,7 +473,8 @@ function ZugBild({ z, klein = false }: { z: { lok: LokTyp; wagen: WagenTyp[] }; 
   )
 }
 
-function Zuege({ spiel, uhr, stufe, nameVon, gewaehlt, waehlen, kaufen, abgeben }: {
+function Zuege({ spiel, uhr, stufe, nameVon, gewaehlt, waehlen, kaufen, abgeben, orte, weg, leer }: {
+  orte: number[]; weg: GueterWegFn | null; leer: (zugId: number, nach: number) => void
   spiel: GueterSpiel; uhr: Uhr; stufe: GueterStufe; nameVon: (u: number) => string; gewaehlt: number | null
   waehlen: (id: number | null) => void; kaufen: (zugId: number, g: Gut) => void; abgeben: (zugId: number, i: number) => void
 }) {
@@ -429,6 +497,7 @@ function Zuege({ spiel, uhr, stufe, nameVon, gewaehlt, waehlen, kaufen, abgeben 
                 <p className="text-sbb-metal dark:text-sbb-storm">{l.kmh} km/h, zieht {l.zugkraft} Wagen, kostet CHF {l.jeKm.toFixed(2).replace('.', ',')} je km und {GUETER_WAGEN_JE_KM.toString().replace('.', ',')} je Wagen und km.</p>
                 {z.plan ? <p>Unterwegs lässt sich am Zug nichts ändern.</p> : (
                   <>
+                    {weg && <LeerFahrt spiel={{ ...spiel, zeit }} zugId={z.id} orte={orte} weg={weg} nameVon={nameVon} leer={leer} />}
                     <div className="grid gap-1.5">
                       <p className="font-bold">Wagen kaufen <span className="font-normal text-sbb-metal dark:text-sbb-storm">(gleich in {nameVon(z.ort)} angehängt)</span></p>
                       <div className="grid gap-1.5 sm:grid-cols-2">

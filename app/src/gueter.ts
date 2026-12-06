@@ -75,11 +75,11 @@ const SCHWEIZ = [...DEUTSCHSCHWEIZ, 'Lausanne', 'Genève', 'Neuchâtel', 'Yverdo
   'Vevey', 'Montreux', 'Nyon', 'Aigle']
 
 export const GUETER_STUFEN: GueterStufe[] = [
-  { id: 'mittelland', name: 'Mittelland', text: '12 Bahnhöfe, 2 Spieltage, Holz, Kies und Container', tage: 2, geld: 3000, ziel: 3000, depot: 'Olten',
+  { id: 'mittelland', name: 'Mittelland', text: '12 Bahnhöfe, 2 Spieltage, Holz, Kies und Container', tage: 2, geld: 3000, ziel: 5000, depot: 'Olten',
     bahnhoefe: MITTELLAND, gueter: ['holz', 'kies', 'container'], start: { lok: 'libelle', wagen: ['rungen', 'rungen', 'container', 'container'] } },
-  { id: 'deutschschweiz', name: 'Deutschschweiz', text: '28 Bahnhöfe, 3 Spieltage, dazu Milch und Heizöl', tage: 3, geld: 6000, ziel: 9000, depot: 'Zürich HB',
+  { id: 'deutschschweiz', name: 'Deutschschweiz', text: '28 Bahnhöfe, 3 Spieltage, dazu Milch und Heizöl', tage: 3, geld: 6000, ziel: 12000, depot: 'Zürich HB',
     bahnhoefe: DEUTSCHSCHWEIZ, gueter: ['holz', 'kies', 'container', 'milch', 'oel'], start: { lok: 'baer', wagen: ['rungen', 'rungen', 'schuett', 'schuett', 'container', 'container'] } },
-  { id: 'schweiz', name: 'Ganze Schweiz', text: '42 Bahnhöfe, 5 Spieltage, alle Güter', tage: 5, geld: 10000, ziel: 25000, depot: 'Bern',
+  { id: 'schweiz', name: 'Ganze Schweiz', text: '42 Bahnhöfe, 5 Spieltage, alle Güter', tage: 5, geld: 10000, ziel: 30000, depot: 'Bern',
     bahnhoefe: SCHWEIZ, gueter: ['holz', 'kies', 'container', 'milch', 'oel', 'autos', 'stueckgut'], start: { lok: 'steinbock', wagen: ['container', 'container', 'container', 'rungen', 'rungen', 'schuett', 'schuett'] } },
 ]
 
@@ -95,6 +95,8 @@ export interface GueterAuftrag {
   frist: number
   /** ausgeschrieben bis */
   bis: number
+  /** der erste Auftrag einer Partie: geht mit dem Startzug ohne Kauf */
+  erster?: true
 }
 
 export type GueterAbschnitt =
@@ -219,21 +221,24 @@ export function neuesSpiel(stufe: GueterStufe, depot: number, saat: number): Gue
 }
 
 /** ein neuer Auftrag zwischen zwei Bahnhöfen der Stufe, mindestens 25 km Weg (gewählt) */
-function auftragErfinden(s: GueterSpiel, stufe: GueterStufe, orte: number[], weg: GueterWegFn): GueterAuftrag | null {
-  for (let versuch = 0; versuch < 20; versuch++) {
-    const von = orte[ganz(s, 0, orte.length - 1)], nach = orte[ganz(s, 0, orte.length - 1)]
+function auftragErfinden(s: GueterSpiel, stufe: GueterStufe, orte: number[], weg: GueterWegFn, erster = false): GueterAuftrag | null {
+  // der erste Auftrag: ab dem Depot, mit dem Gut, für das der Startzug die meisten Wagen hat, so viele Wagen, wie er davon hat
+  const z0 = s.zuege[0]
+  const startGut = stufe.gueter.map((g) => [g, z0 ? passendeWagen(z0, g) : 0] as const).sort((a, b) => b[1] - a[1])[0]
+  for (let versuch = 0; versuch < 40; versuch++) {
+    const von = erster && z0 ? z0.ort : orte[ganz(s, 0, orte.length - 1)], nach = orte[ganz(s, 0, orte.length - 1)]
     if (von === nach) continue
     const w = weg(von, nach)
-    if (!w || w.laenge < 25) continue
+    if (!w || w.laenge < (erster ? 40 : 25)) continue
     if (s.auftraege.some((a) => a.von === von && a.nach === nach)) continue
-    const gut = stufe.gueter[ganz(s, 0, stufe.gueter.length - 1)]
-    const menge = ganz(s, 2, Math.min(6, Math.max(...s.zuege.map((z) => gueterLok(z.lok).zugkraft), 4) - 1))
+    const gut = erster ? startGut[0] : stufe.gueter[ganz(s, 0, stufe.gueter.length - 1)]
+    const menge = erster ? Math.max(1, startGut[1]) : ganz(s, 2, Math.min(6, Math.max(...s.zuege.map((z) => gueterLok(z.lok).zugkraft), 4) - 1))
     const g = GUETER_WAGEN[gut]
     const lohn = Math.round((menge * (w.laenge * g.jeKm + g.grund)) / 50) * 50
     // Frist: Fahrt mit 70 km/h, Laden und Entladen, dazu Luft; Milch knapper (gewählt)
-    const luft = gut === 'milch' ? ganz(s, 2, 4) : ganz(s, 4, 9)
+    const luft = erster ? 8 : gut === 'milch' ? ganz(s, 3, 5) : ganz(s, 5, 10)
     const frist = s.zeit + Math.ceil(w.laenge / 70 + 2 * GUETER_LADEN_H + luft)
-    return { id: s.nr++, gut, menge, von, nach, km: w.laenge, lohn, frist, bis: s.zeit + AUSGESCHRIEBEN_H }
+    return { id: s.nr++, gut, menge, von, nach, km: w.laenge, lohn, frist, bis: s.zeit + AUSGESCHRIEBEN_H + (erster ? 4 : 0), ...(erster ? { erster: true as const } : {}) }
   }
   return null
 }
@@ -268,7 +273,6 @@ export function vorschlag(s: GueterSpiel, z: GueterZug, a: GueterAuftrag, weg: G
   if (z.plan) grund = 'Der Zug ist unterwegs.'
   else if (!ok) grund = 'Im Netz des Spiels liess sich kein Weg finden.'
   else if (n < a.menge) grund = `Es fehlen ${a.menge - n} × ${GUETER_WAGEN[a.gut].name}.`
-  else if (kosten > s.geld) grund = 'Das Geld reicht nicht für die Fahrt.'
   return { ok: !grund, grund, kosten, an: t, leerKm, plan }
 }
 
@@ -317,7 +321,7 @@ export function fortschreiten(alt: GueterSpiel, t: number, stufe: GueterStufe, o
         s.meldungen.unshift({ t: e, art: puenktlich ? 'gut' : 'schlecht',
           text: `Zug ${z.id}: ${GUT_NAME[a.gut]} in ${name(a.nach)} ${puenktlich ? 'pünktlich' : 'zu spät'} geliefert, ${chf(lohn)}` })
         toene.push(puenktlich ? 'richtig' : 'falsch')
-      }
+      } else s.meldungen.unshift({ t: e, art: 'info', text: `Zug ${z.id} ist leer in ${name(z.ort)} angekommen.` })
       z.plan = undefined
       z.auftrag = undefined
     }
@@ -328,7 +332,7 @@ export function fortschreiten(alt: GueterSpiel, t: number, stufe: GueterStufe, o
       // am Anfang gleich vier Aufträge
       const wieviele = e === 0 ? 4 : 1
       for (let k = 0; k < wieviele && s.auftraege.length < AUFTRAEGE_HOECHSTENS; k++) {
-        const a = auftragErfinden(s, stufe, orte, weg)
+        const a = auftragErfinden(s, stufe, orte, weg, e === 0 && k === 0)
         if (a) s.auftraege.push(a)
       }
       s.naechsterAuftrag = e + NEU_ALLE_H
@@ -364,6 +368,29 @@ export function zugTun(z: GueterZug, t: number, name: (u: number) => string): st
   const g = z.auftrag ? GUT_NAME[z.auftrag.gut] : ''
   if (ab.art === 'halt') return ab.laden ? `lädt ${g} in ${name(ab.uic)}` : `entlädt ${g} in ${name(ab.uic)}`
   return ab.beladen ? `fährt mit ${g} nach ${name(z.ort)}` : `fährt leer nach ${name(z.auftrag?.von ?? z.ort)}`
+}
+
+/** eine Leerfahrt ohne Auftrag: Dauer und Kosten, ohne sie anzutreten */
+export function leerVorschlag(s: GueterSpiel, z: GueterZug, nach: number, weg: GueterWegFn) {
+  const w = z.ort !== nach ? weg(z.ort, nach) : null
+  if (!w || z.plan) return null
+  const lok = gueterLok(z.lok)
+  const dauer = w.laenge / lok.kmh
+  const kosten = Math.round(w.laenge * (lok.jeKm + z.wagen.length * GUETER_WAGEN_JE_KM))
+  // Fahrten gehen auch ohne Geld, das Konto darf ins Minus (gewählt), damit ein Betrieb nie festsitzt
+  return { km: w.laenge, an: s.zeit + dauer, kosten, ok: true,
+    plan: [{ art: 'fahrt', t0: s.zeit, t1: s.zeit + dauer, pkt: w.pkt, km: w.km, beladen: false }] as GueterAbschnitt[] }
+}
+export function leerFahren(s: GueterSpiel, zugId: number, nach: number, weg: GueterWegFn): GueterSpiel {
+  const z = s.zuege.find((x) => x.id === zugId)
+  const v = z && leerVorschlag(s, z, nach, weg)
+  if (!v || !v.ok) return s
+  const n = structuredClone(s)
+  const nz = n.zuege.find((x) => x.id === zugId)!
+  n.geld -= v.kosten
+  nz.plan = v.plan
+  nz.ort = nach
+  return n
 }
 
 /** Wagen kaufen und an einen stehenden Zug hängen */
