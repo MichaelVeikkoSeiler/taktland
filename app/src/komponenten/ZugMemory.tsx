@@ -266,7 +266,7 @@ export default function ZugMemory() {
                     {/* Rückseite: Karmin mit der Bildmarke */}
                     <span className={`absolute inset-0 flex items-center justify-center bg-sbb-red [backface-visibility:hidden] ${klein ? 'rounded-md' : 'rounded-xl'}`} style={{ boxShadow: KARTE_SCHATTEN }}>
                       {/* das Zeichen so gross wie im Original: das ganze Bild über die Höhe der Karte, der Grund ist dasselbe Karmin (Michael, 2026-12-04) */}
-                      <img src="./logo.svg" alt="" className="aspect-square h-full" />
+                      <img src="./logo.svg?v=5" alt="" className="aspect-square h-full" />
                     </span>
                     {/* Vorderseite: das Fahrzeug auf einem Gleis, ein Stimmungsbild über die ganze Karte */}
                     <span className={`absolute inset-0 flex flex-col justify-end overflow-hidden bg-white [backface-visibility:hidden] [transform:rotateY(180deg)]

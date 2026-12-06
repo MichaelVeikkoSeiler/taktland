@@ -21,7 +21,7 @@ export function Anleitung({ index }: { index: BahnhofIndex | null }) {
   return (
     <div className="px-4 pb-4">
       {/* die Bildmarke gross als Einstieg (Michael, 2026-09-27) */}
-      <img src="./logo.svg" alt="" className="mt-6 size-16" />
+      <img src="./logo.svg?v=5" alt="" className="mt-6 size-16" />
       <h1 className="mt-4 text-2xl font-bold tracking-tight">So funktioniert Taktland</h1>
       <p className="mt-2 leading-relaxed">
         Auf der Startseite führen grosse Kacheln zur Virtuellen Schweiz, zu «Mitfahren» und zu den Spielen. Die Reiter oben führen zu Spiele (Probefahren, Fahrplan-Puzzle, Wo fahre ich?, Bahnhofsuche, Reisedauer, Duell, Geo, Puzzle, Quartett, Linien-Domino, Memory), Bahnland (Bahnhöfe,
