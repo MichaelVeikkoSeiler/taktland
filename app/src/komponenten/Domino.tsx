@@ -25,7 +25,7 @@ const LEISE = 'text-sm text-sbb-metal dark:text-sbb-storm'
  * Gestaltung seit 2026-12-05 (Michael, 2026-12-04: «Wie können wir das Liniendomino noch viel attraktiver gestalten? … ästhetisch überhaupt noch nicht da,
  * wo ich sein möchte», dann «Bitte alle Schritte fürs Domino umbauen für alle»), nach dem Auftaktbild: Steine crème mit roter Linie und Haltepunkten als
  * Ringe wie im Logo, Start und Ziel als Schilder A und B, die Kette als Strecke in Schlangenlinie (ein Holztisch darunter gab es kurz), eine kleine Karte mit der gelegten
- * Strecke, Steine gleiten an die Kette und rasten mit einem Klick ein, ein falscher wackelt, am Ziel fährt ein Zug die Kette ab. Farben und Masse gewählt.
+ * Strecke, Steine gleiten an die Kette und rasten mit einem Klick ein, ein falscher wackelt. Farben und Masse gewählt.
  */
 const CREME = '#f7f1e4', RILLE = '#ddd0b6', KARMIN = '#a8102e'
 const STEIN_SCHATTEN = '0 2px 0 #d6c8ab, 0 5px 10px rgba(60,35,10,.22)'
@@ -132,12 +132,11 @@ export function Domino() {
   useEffect(() => {
     Promise.all([streckenLaden(), indexLaden()]).then(([n, i]) => { setNetz(n); setVorrat(vorratBauen(n, i)) }).catch((e: Error) => setFehler(e.message))
   }, [])
-  // für die Bewegung: wo der Stein in der Hand lag, die Steine der Hand und der Kette, die Kette selbst, der Zug am Ziel
+  // für die Bewegung: wo der Stein in der Hand lag, die Steine der Hand und der Kette, die Kette selbst
   const flug = useRef<{ id: number; rect: DOMRect; drehung: number } | null>(null)
   const handRefs = useRef(new Map<number, HTMLElement>())
   const ketteRefs = useRef(new Map<number, HTMLElement>())
   const ketteBox = useRef<HTMLDivElement | null>(null)
-  const zugRef = useRef<HTMLDivElement | null>(null)
   const ruhig = () => matchMedia('(prefers-reduced-motion: reduce)').matches
   const [runden, setRunden] = useState<DRunde[] | null>(null)
   const [nr, setNr] = useState(0)
@@ -217,29 +216,7 @@ export function Domino() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [kette])
 
-  // am Ziel fährt ein kleiner Zug die Kette von A nach B ab
-  useEffect(() => {
-    if (!fertig || ruhig()) return
-    const box = ketteBox.current, zug = zugRef.current
-    if (!box || !zug) return
-    const t = window.setTimeout(() => {
-      const b = box.getBoundingClientRect()
-      const punkte: Array<[number, number]> = []
-      kette.forEach((k, i) => {
-        const el = ketteRefs.current.get(k.id)
-        if (!el) return
-        const r = el.getBoundingClientRect(), y = r.top - b.top + 22.5
-        const [ein, aus] = i % 2 ? [PUNKT_R, PUNKT_L] : [PUNKT_L, PUNKT_R]
-        punkte.push([r.left - b.left + (r.width * ein) / 100, y], [r.left - b.left + (r.width * aus) / 100, y])
-      })
-      if (punkte.length < 2) return
-      const bild = punkte.map(([x, y]) => ({ transform: `translate(${x - 13}px, ${y - 7}px)`, opacity: 1 }))
-      bild.push({ ...bild[bild.length - 1], opacity: 0 })
-      zug.animate(bild, { duration: 650 * kette.length + 400, easing: 'linear' })
-    }, 550)
-    return () => window.clearTimeout(t)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fertig])
+  // am Ziel fährt kein Zug mehr die Kette ab (seit 2026-12-06, Michael: «Am Schluss soll kein Fahrzeug mehr die Stecke abfahren»)
 
   if (fehler) return <div className="px-4 py-6"><Ladefehler was="Das Netz konnte nicht geladen werden." fehler={fehler} /></div>
   const reihe = kette.length
@@ -303,11 +280,6 @@ export function Domino() {
                 </>
               )}
               <SchildZeile text="B" name={runde.ziel.name} x={fertig ? ausgang(reihe - 1) : ausgang(reihe)} />
-              {/* der Zug am Ziel */}
-              <div ref={zugRef} aria-hidden="true" className="pointer-events-none absolute left-0 top-0 flex h-3.5 w-[26px] items-center justify-center rounded-full opacity-0 shadow-[0_1px_3px_rgba(0,0,0,.45)]"
-                   style={{ background: KARMIN }}>
-                <span className="h-1 w-[16px] rounded-sm bg-white/90" />
-              </div>
             </div>
 
             {sackgasse && (
