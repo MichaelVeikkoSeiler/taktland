@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { createContext, useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { flaechenLaden, sehenswertLaden } from '../daten'
 import type { FlaechenDaten, KodierterZug, SehenswertDaten } from '../typen'
 import { LAENGE_ZU_BREITE, pfad, type Box } from './Netzkarte'
@@ -146,8 +146,17 @@ function kategorienSetzen(ks: Kategorie[], zeigen: boolean) {
   hoerer.forEach((h) => h())
 }
 
+/** eine Karte, die immer gleich aussieht, unabhängig von dem, was auf dem Gerät gemerkt ist (seit 2026-12-06, Michael: «Ja, immer gleich zeigen»,
+ *  Karte zum Wählen bei Probefahren) */
+const FestVersteckt = createContext<Set<Kategorie> | null>(null)
+export function FesteKarte({ versteckt: fest, children }: { versteckt: Set<Kategorie>; children: ReactNode }) {
+  return <FestVersteckt.Provider value={fest}>{children}</FestVersteckt.Provider>
+}
+
 export function useVersteckt() {
-  return useSyncExternalStore((h) => { hoerer.add(h); return () => { hoerer.delete(h) } }, () => versteckt)
+  const fest = useContext(FestVersteckt)
+  const gemerkt = useSyncExternalStore((h) => { hoerer.add(h); return () => { hoerer.delete(h) } }, () => versteckt)
+  return fest ?? gemerkt
 }
 
 /** Flächen, ganz unten, noch unter den Seen */

@@ -17,6 +17,9 @@ import { wegSuchen } from '../wegsuche'
 import { abschnittVerlauf } from './Fahrplanspiele'
 import { type Box, KARTEN_KNOPF, KartenPlatz, lage, Netzkarte, pfad, useKarte } from './Netzkarte'
 import { probeStarten } from './Probefahrten'
+import { FesteKarte, type Kategorie } from './Sehenswert'
+/** was die Karte zum Wählen nie zeigt (seit 2026-12-06) */
+const KARTE_FEST = new Set<Kategorie>(['gipfel', 'kgs', 'seilbahn', 'kmnetz', 'luftbild', 'wetter'])
 import { ausKarte, ausKarteSetzen } from '../mitfahren'
 
 /** so viele Bahnhöfe ganz herausgezoomt, näher mit dem Quadrat des Zooms mehr (gewählt) */
@@ -109,6 +112,9 @@ export function KartenWahl({ ziele }: { ziele: IndexEintrag[] }) {
           : 'Ein weiterer Bahnhof wird das Ziel, der bisherige der Halt «über». Ein Tipp daneben beginnt neu.'}
       </p>
       {/* ohne die Schalter Orte, Gipfel, Kultur, Seilbahn, Gebiete, Wald und Siedlung darunter (seit 2026-12-06, Michael: Bildschirmfoto, durchgestrichen) */}
+      {/* immer gleich: Gebiete, Wald und Siedlung an, Gipfel, Kultur, Seilbahnen, Km-Netz, Luftbild aus, was auch gemerkt ist (seit 2026-12-06, Michael:
+          «Ja, immer gleich zeigen») */}
+      <FesteKarte versteckt={KARTE_FEST}>
       <Netzkarte daten={daten} linien={linien} start={start} ohneOrte ohneLegende titel="Karte zum Wählen der Strecke" knoepfeInKarte radOhneTaste
         obenRechts={von && nach && weg ? (
           <button type="button" onClick={() => { dreiDVormerken(); probeStarten({ von, nach, ueber }); ausKarteSetzen({ von, nach, ueber }) }}
@@ -230,6 +236,7 @@ export function KartenWahl({ ziele }: { ziele: IndexEintrag[] }) {
             </>
           )
         }} />
+      </FesteKarte>
     </div>
   )
 }
