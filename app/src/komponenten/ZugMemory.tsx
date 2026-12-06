@@ -12,10 +12,24 @@ import { BILDER } from '../bilderpuzzle'
 import { partieMerken } from '../spielverlauf'
 import { SpielVerlauf } from './SpielVerlauf'
 
+import MASSE_SEITE from '../assets/gleisbau/zug/masse_seite.json'
+import MASSE_OBEN from '../assets/gleisbau/zug/masse.json'
 const SEITE = import.meta.glob<string>('../assets/gleisbau/zug/seite_*.webp', { eager: true, import: 'default' })
 const OBEN = import.meta.glob<string>('../assets/gleisbau/zug/{lok,wagen}_*.webp', { eager: true, import: 'default' })
 /** ein Motiv: das Bild, das Wort fürs Vorlesen und ob es die Karte füllt (Stimmungsbild) oder auf einem Gleis steht (Fahrzeug) */
-interface Motiv { url: string; wort: string; voll: boolean; seite?: boolean }
+interface Motiv { url: string; wort: string; voll: boolean; seite?: boolean; /** Länge und Höhe des Fahrzeugs auf der Karte, in Einheiten von 400 × 300 */ l?: number; h?: number }
+/**
+ * gleiche Länge von der Seite und von oben (seit 2026-12-06, Michael: «Warum stimmen die Seiten und Bilder von oben der Loks von der Länge her nicht überein?»):
+ * vorher füllte jedes Bild von oben die Breite und jedes von der Seite die Höhe, die Dampflok war von der Seite nur gut halb so lang; jetzt ist die Länge eines
+ * Fahrzeugs in beiden Ansichten die Breite seines Seitenbilds im selben Massstab (der längste Wagen 340 von 400), die Höhe nach dem Bild
+ */
+const MASS_SEITE = 340 / Math.max(...Object.values(MASSE_SEITE).map((m) => m.w))
+function groesse(name: string, seite: boolean): { l: number; h: number } {
+  const grund = name.replace(/_\d$/, ''), ms = (MASSE_SEITE as Record<string, { w: number; h: number }>)[grund]
+  const m = seite ? ms : (MASSE_OBEN as Record<string, { w: number; h: number }>)[name] ?? (MASSE_OBEN as Record<string, { w: number; h: number }>)[grund]
+  const l = ms ? ms.w * MASS_SEITE : 300
+  return { l, h: m ? (l * m.h) / m.w : 100 }
+}
 const WORT: Record<string, string> = {
   lok_adler: 'Schnellzuglok', lok_libelle: 'rote Lok', lok_steinbock: 'grüne Lok', lok_baer: 'braune Diesellok', lok_murmeli: 'gelbe Rangierlok',
   wagen_person: 'Personenwagen', wagen_steuer: 'Steuerwagen', wagen_rungen: 'Holzwagen', wagen_schuett: 'Kieswagen', wagen_kessel: 'schwarzer Tankwagen',
@@ -31,8 +45,8 @@ const wortVon = (name: string) => {
  * Möglichkeit von 24 und 32 Paare geben»)
  */
 const ROLLMATERIAL: Motiv[] = [
-  ...Object.entries(SEITE).map(([p, url]) => ({ url, wort: `${wortVon(p.replace(/^.*seite_/, '').replace('.webp', ''))} von der Seite`, voll: false, seite: true })),
-  ...Object.entries(OBEN).map(([p, url]) => ({ url, wort: `${wortVon(p.replace(/^.*\//, '').replace('.webp', ''))} von oben`, voll: false })),
+  ...Object.entries(SEITE).map(([p, url]) => { const n = p.replace(/^.*seite_/, '').replace('.webp', ''); return { url, wort: `${wortVon(n)} von der Seite`, voll: false, seite: true, ...groesse(n, true) } }),
+  ...Object.entries(OBEN).map(([p, url]) => { const n = p.replace(/^.*\//, '').replace('.webp', ''); return { url, wort: `${wortVon(n)} von oben`, voll: false, ...groesse(n, false) } }),
 ]
 /** Stimmungsbilder: Michaels Illustrationen wie im Bilderpuzzle (Auftaktbilder hell und dunkel, Bilder nur fürs Puzzle) */
 const STIMMUNG: Motiv[] = BILDER.map((b) => ({ url: b.url, wort: b.titel, voll: true }))
@@ -120,6 +134,8 @@ function GleisPfad({ d, id }: { d: string; id: string }) {
 /** die Vorderseite einer Fahrzeugkarte: Gleisbau-Feld, das Fahrzeug in der Mitte auf dem Gleis */
 function FahrzeugFeld({ m, feld }: { m: Motiv; feld: Feld }) {
   const id = useId().replace(/:/g, '')
+  // der Fahrdraht auf der Höhe des Stromabnehmers: Oberkante des Bilds und sein Rand (gewählt)
+  const draht = 196 - (m.h ?? 106) + 3
   return (
     <svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" className="size-full" aria-hidden="true">
       <image href={gb(feld.grund)} x={0} y={0} width={400} height={300} preserveAspectRatio="xMidYMid slice" />
@@ -128,22 +144,22 @@ function FahrzeugFeld({ m, feld }: { m: Motiv; feld: Feld }) {
         {/* von der Seite: das Fahrzeug steht in der Mitte auf einer Schiene */}
         <rect x={0} y={196} width={400} height={14} fill={F.schotter} />
         <rect x={0} y={194} width={400} height={5} fill={F.schiene} />
-        <image href={m.url} x={20} y={90} width={360} height={106} preserveAspectRatio="xMidYMax meet" />
+        <image href={m.url} x={200 - (m.l ?? 360) / 2} y={196 - (m.h ?? 106)} width={m.l ?? 360} height={m.h ?? 106} preserveAspectRatio="xMidYMax meet" />
         {/* über Elektroloks die Fahrleitung: Masten an den Rändern, Tragseil, Hänger und der Fahrdraht auf der Höhe des Stromabnehmers (seit 2026-12-06, Michael:
             «Eigentlich bräuchte es bei den Elektroloks noch Fahrleitungen also Fahrdraht oder?»); die Bilder füllen die Höhe, der Stromabnehmer reicht bis etwa y 93 (Rand des Bilds); Masse gewählt */}
         {/seite_lok_(libelle|steinbock|adler|blitz)/.test(m.url) && (
           <g stroke="#3a3a3a" fill="none">
-            {[6, 394].map((x) => <g key={x}><path d={`M${x} 199V58`} strokeWidth={6} /><path d={`M${x} 70H${x < 200 ? x + 26 : x - 26}`} strokeWidth={3} /></g>)}
-            <path d="M0 70H400" strokeWidth={1.5} />
-            {[60, 120, 180, 240, 300, 360].map((x) => <path key={x} d={`M${x} 70V93`} strokeWidth={1} />)}
-            <path d="M0 93H400" strokeWidth={2.2} />
+            {[6, 394].map((x) => <g key={x}><path d={`M${x} 199V${draht - 30}`} strokeWidth={6} /><path d={`M${x} ${draht - 18}H${x < 200 ? x + 26 : x - 26}`} strokeWidth={3} /></g>)}
+            <path d={`M0 ${draht - 18}H400`} strokeWidth={1.5} />
+            {[60, 120, 180, 240, 300, 360].map((x) => <path key={x} d={`M${x} ${draht - 18}V${draht}`} strokeWidth={1} />)}
+            <path d={`M0 ${draht}H400`} strokeWidth={2.2} />
           </g>
         )}
       </> : <>
         {/* von oben: das Fahrzeug auf dem geraden Gleis in der Mitte, Weichen und Kurven daneben */}
         {feld.extra.map((d, i) => <GleisPfad key={i} d={d} id={`${id}e${i}`} />)}
         <GleisPfad d="M -10 150 L 410 150" id={`${id}h`} />
-        <image href={m.url} x={16} y={95} width={368} height={110} preserveAspectRatio="xMidYMid meet" />
+        <image href={m.url} x={200 - (m.l ?? 368) / 2} y={150 - (m.h ?? 110) / 2} width={m.l ?? 368} height={m.h ?? 110} preserveAspectRatio="xMidYMid meet" />
       </>}
     </svg>
   )
@@ -261,7 +277,7 @@ export default function ZugMemory() {
               <button key={k} type="button" onClick={() => starten(paare, k)} className="kachel kachel-link flex flex-col overflow-hidden text-left">
                 <span className="flex aspect-[4/3] w-full items-end">
                   {voll ? url && <img src={url} alt="" className="size-full object-cover" />
-                    : url && <FahrzeugFeld m={{ url, wort: 'Libelle', voll: false, seite: true }} feld={vorschauFeld} />}
+                    : url && <FahrzeugFeld m={{ url, wort: 'Libelle', voll: false, seite: true, ...groesse('lok_libelle', true) }} feld={vorschauFeld} />}
                 </span>
                 <span className="px-3 py-2 font-bold">{t}</span>
               </button>
