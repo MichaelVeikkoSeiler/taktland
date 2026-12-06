@@ -30,6 +30,8 @@ function groesse(name: string, seite: boolean): { l: number; h: number } {
   const l = ms ? ms.w * MASS_SEITE : 300
   return { l, h: m ? (l * m.h) / m.w : 100 }
 }
+/** die Höhe des Fahrdrahts über der Libelle, für die Wagen */
+const DRAHT_LIBELLE = 196 - groesse('lok_libelle', true).h + 3
 const WORT: Record<string, string> = {
   lok_adler: 'Schnellzuglok', lok_libelle: 'rote Lok', lok_steinbock: 'grüne Lok', lok_baer: 'braune Diesellok', lok_murmeli: 'gelbe Rangierlok',
   wagen_person: 'Personenwagen', wagen_steuer: 'Steuerwagen', wagen_rungen: 'Holzwagen', wagen_schuett: 'Kieswagen', wagen_kessel: 'schwarzer Tankwagen',
@@ -135,7 +137,9 @@ function GleisPfad({ d, id }: { d: string; id: string }) {
 function FahrzeugFeld({ m, feld }: { m: Motiv; feld: Feld }) {
   const id = useId().replace(/:/g, '')
   // der Fahrdraht auf der Höhe des Stromabnehmers: Oberkante des Bilds und sein Rand (gewählt)
-  const draht = 196 - (m.h ?? 106) + 3
+  // Wagen haben keinen Stromabnehmer: dort hängt der Draht so hoch wie über der Libelle, mindestens 12 über dem Dach (seit 2026-12-06, Michael: «Ja, über alle Wagen an Elektroloks»)
+  const wagen = /seite_wagen_/.test(m.url) && !/seite_wagen_steuer\./.test(m.url)
+  const draht = wagen ? Math.min(DRAHT_LIBELLE, 196 - (m.h ?? 106) - 12) : 196 - (m.h ?? 106) + 3
   return (
     <svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" className="size-full" aria-hidden="true">
       <image href={gb(feld.grund)} x={0} y={0} width={400} height={300} preserveAspectRatio="xMidYMid slice" />
@@ -147,7 +151,7 @@ function FahrzeugFeld({ m, feld }: { m: Motiv; feld: Feld }) {
         <image href={m.url} x={200 - (m.l ?? 360) / 2} y={196 - (m.h ?? 106)} width={m.l ?? 360} height={m.h ?? 106} preserveAspectRatio="xMidYMax meet" />
         {/* über Elektroloks die Fahrleitung: Masten an den Rändern, Tragseil, Hänger und der Fahrdraht auf der Höhe des Stromabnehmers (seit 2026-12-06, Michael:
             «Eigentlich bräuchte es bei den Elektroloks noch Fahrleitungen also Fahrdraht oder?»); die Bilder füllen die Höhe, der Stromabnehmer reicht bis etwa y 93 (Rand des Bilds); Masse gewählt */}
-        {/seite_(lok_(libelle|steinbock|adler|blitz)|wagen_steuer)\./.test(m.url) && (
+        {/seite_(lok_(libelle|steinbock|adler|blitz)|wagen_)/.test(m.url) && (
           <g stroke="#3a3a3a" fill="none">
             {[6, 394].map((x) => <g key={x}><path d={`M${x} 199V${draht - 30}`} strokeWidth={6} /><path d={`M${x} ${draht - 18}H${x < 200 ? x + 26 : x - 26}`} strokeWidth={3} /></g>)}
             <path d={`M0 ${draht - 18}H400`} strokeWidth={1.5} />
