@@ -387,6 +387,10 @@ auffällt, wird zur Regel im Baukasten, zur Prüfregel oder zum Abschnitt in
 - Titel mit rotem Knopf «Anleitung» daneben (komponenten/SpielTitel.tsx, seit 2026-12-06): die Anleitung am Anfang zu, klappt weich auf und zu; die Einstellungen bleiben sichtbar.
 - Startknopf überall «Spielen» (SPIELEN_KNOPF in komponenten/SpielKnopf.ts), Wahlen als Knöpfe (segmente) mit kleiner grauer Überschrift, Listen nur für Kantone, Quellen und Hinweise unter jedem Spiel in der Klappe; Duell, Memory und Puzzle beginnen ohne Knopf.
 
+### Fünf neue Spiele im Bau (seit 2026-12-06, nur auf den eigenen Geräten)
+- nurEigene in spiele.ts, Adressen in App.tsx nur mit nichtGezaehlt (sonst «Diese Seite gibt es nicht»), nicht in der Zahl der Spiele auf der Startseite; Ideen in docs/spielideen.md (Michael: «Alles was du baust darf nur ich sehen»).
+- Taktknoten (#/taktknoten, src/taktknoten.ts, Taktknoten.tsx, TaktknotenBilder.tsx), Stellwerk (#/stellwerk, src/stellwerk.ts, Stellwerk.tsx, StellwerkBild.tsx), Rangieren (#/rangieren, src/rangieren.ts, Rangieren.tsx), Güter quer durch die Schweiz (#/gueter, src/gueter.ts, Gueterverkehr.tsx; Wege im Netz der Seite «Strecke» nur über Normalspur), Bahnhof gestalten (#/bahnhofbau, src/bahnhofbau.ts, BahnhofBauen.tsx, BahnhofBauBrett.tsx, BahnhofBauZoom.tsx); Spielwelten, Aufträge, Preise und Zeiten erfunden und so bezeichnet; Spielstand je localStorage taktland.<id>.v1.
+
 ### Reihenfolge (SPIELE in spiele.ts, ebenso Anleitung)
 - Virtuelle Schweiz, Probefahren, Fahrplan-Puzzle, Wo fahre ich?, Bahnhofsuche, Reisedauer, Duell, Geo, Puzzle, Gleisbau (seit 2026-12-04 Fahrplan-Puzzle und Bahnhofsuche getauscht, «Bilderpuzzle» heisst «Puzzle», Adresse weiter #/bilderpuzzle).
 - Bilder oben auf Spielseiten über BILDER in Kopf.tsx; die Übersicht der Spiele hat das Bild der Modellbahn.

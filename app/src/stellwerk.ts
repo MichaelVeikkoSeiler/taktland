@@ -40,7 +40,13 @@ export interface PlanZug {
   spaet?: number
 }
 
-export interface Sperre { res: string; von: number; bis: number; text: string }
+export interface Sperre {
+  res: string; von: number; bis: number; text: string
+  /** dieses Gleis ist dadurch nicht oder nur halb erreichbar: eine Gleisänderung kostet dann nichts */
+  gleis?: string
+  /** Meldung, wenn sie endet */
+  frei?: string
+}
 
 export interface Level {
   nr: number; name: string; kurz: string
@@ -269,16 +275,40 @@ const L5: Level = {
   ],
 }
 
-export const LEVELS: Level[] = [L1, L2, L3, L4, L5]
+const L6: Level = {
+  ...L2,
+  nr: 6, name: 'Weichenstörung', kurz: 'Weichen lassen sich nicht stellen',
+  text: 'Der Bahnhof mit der Abzweigung, aber zwei Weichen klemmen. Schau genau, welche Wege noch gehen, sonst bleibt ein Zug stecken.',
+  sperren: [
+    { res: 'k:A-G1w', von: 6, bis: 14, gleis: '1', text: 'Weichenstörung West: die Weiche bleibt auf Gleis 2', frei: 'Weiche West wieder in Ordnung' },
+    { res: 'k:A-G3w', von: 6, bis: 14, gleis: '3', text: 'Weichenstörung West: die Weiche bleibt auf Gleis 2', frei: 'Weiche West wieder in Ordnung' },
+    { res: 'k:G3e-D', von: 18, bis: 40, gleis: '3', text: 'Weichenstörung Ost: die Weiche lässt sich nicht nach Gleis 3 stellen', frei: 'Weiche Ost wieder in Ordnung' },
+  ],
+  zuege: [
+    { name: 'IR 61', art: 'IR', von: 'W', nach: 'O', gleis: '1', an: 1, ab: 5 },
+    { name: 'S 62', art: 'S', von: 'O', nach: 'W', gleis: '2', an: 2, ab: 6 },
+    { name: 'S 63', art: 'S', von: 'N', nach: 'W', gleis: '3', an: 4, ab: 8 },
+    { name: 'RE 64', art: 'RE', von: 'W', nach: 'N', gleis: '3', an: 8, ab: 12 },
+    { name: 'IR 65', art: 'IR', von: 'O', nach: 'W', gleis: '1', an: 9, ab: 13 },
+    { name: 'S 66', art: 'S', von: 'N', nach: 'W', gleis: '3', an: 11, ab: 15 },
+    { name: 'IR 67', art: 'IR', von: 'W', nach: 'O', gleis: '1', an: 14, ab: 18 },
+    { name: 'S 68', art: 'S', von: 'W', nach: 'N', gleis: '2', an: 16, ab: 20 },
+    { name: 'RE 69', art: 'RE', von: 'O', nach: 'W', gleis: '3', an: 18, ab: 22 },
+  ],
+}
+
+export const LEVELS: Level[] = [L1, L2, L3, L4, L5, L6]
 
 /* --------------------------------------------------------------- Simulation --------------------------------------------------------------- */
 
 /** Länge eines Zugs in Einheiten des Gleisbilds (gewählt) */
-export const ZUG_L = 1.8
+export const ZUG_L = 2.6
 /** Tempo in Einheiten je Spielminute, Anfahren und Bremsen je Minute² (gewählt) */
 const V_REISE = 10, V_GUETER = 7, ANFAHREN = 24, BREMSEN = 30
 /** Halt am Perron, Minuten (gewählt) */
 export const HALT_MIN = 1
+/** so viele Minuten vorher wird eine Störung angekündigt (gewählt) */
+export const ANGEKUENDIGT = 4
 /** so lange darf ein Güterzug über seinen Plan hinaus brauchen, ohne Punkte zu kosten (gewählt) */
 export const GUETER_TOLERANZ = 5
 /** Punkte je Zug und Abzug je Minute Verspätung, für eine Gleisänderung (gewählt) */
@@ -371,6 +401,10 @@ export function reserviert(s: Spiel): Map<string, Gestellt> {
   const m = new Map<string, Gestellt>()
   for (const g of s.gestellt) g.fs.res.forEach((r, i) => { if (!g.frei[i]) m.set(r.key, g) })
   return m
+}
+/** Störungen, die bald beginnen */
+export function angekuendigt(s: Spiel): Sperre[] {
+  return (s.lv.sperren ?? []).filter((sp) => s.t < sp.von && s.t >= sp.von - ANGEKUENDIGT)
 }
 export function gesperrt(s: Spiel): Map<string, Sperre> {
   const m = new Map<string, Sperre>()
@@ -488,7 +522,7 @@ function wenden(s: Spiel, z: Zug) {
 /** war das gewünschte Gleis in dieser Zeit gesperrt? dann kostet die Gleisänderung nichts */
 export function gleisWarGesperrt(s: Spiel, gleis: string, von: number, bis: number): boolean {
   const k = s.lv.kanten.find((e) => e.gleis === gleis)
-  return !!k && (s.lv.sperren ?? []).some((sp) => sp.res === `k:${k.id}` && sp.von < bis && sp.bis > von)
+  return (s.lv.sperren ?? []).some((sp) => (sp.gleis === gleis || (!!k && sp.res === `k:${k.id}`)) && sp.von < bis && sp.bis > von)
 }
 
 function punkteRechnen(s: Spiel, z: Zug) {
@@ -522,8 +556,9 @@ function einSchritt(s: Spiel, dt: number) {
   s.t += dt
   // Sperren beginnen und enden
   for (const sp of s.lv.sperren ?? []) {
+    if (sp.von >= ANGEKUENDIGT && tVor < sp.von - ANGEKUENDIGT && s.t >= sp.von - ANGEKUENDIGT) s.meldungen.push(`Angekündigt ab ${uhr(sp.von)}: ${sp.text}.`)
     if (tVor < sp.von && s.t >= sp.von) s.meldungen.push(`Störung: ${sp.text}.`)
-    if (tVor < sp.bis && s.t >= sp.bis) s.meldungen.push(`Wieder frei: ${sp.text.replace(/ gesperrt.*$/, '')}.`)
+    if (tVor < sp.bis && s.t >= sp.bis) s.meldungen.push(sp.frei ? `${sp.frei}.` : `Wieder frei: ${sp.text.replace(/ gesperrt.*$/, '')}.`)
   }
   // Ankünfte
   for (const z of s.zuege) {
@@ -632,8 +667,89 @@ export function uhr(min: number): string {
   return `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
 }
 
-/** Spielminuten als «1:30» (Minuten und Sekunden der Spielzeit) */
+/** Spielminuten auf die halbe Minute, etwa «1½ Min.» (seit 2026-12-06 statt «1:30», das wie Sekunden aussah) */
 export function minSek(min: number): string {
-  const sek = Math.floor(min * 60)
-  return `${Math.floor(sek / 60)}:${String(sek % 60).padStart(2, '0')}`
+  const h = Math.round(min * 2) / 2
+  if (h < 0.5) return 'unter ½ Min.'
+  const ganz = Math.floor(h)
+  return `${ganz || ''}${h - ganz ? '½' : ''} Min.`
+}
+
+/* ------------------------------------------------- Auto-Spieler und zufälliger Fahrplan ------------------------------------------------- */
+
+/** führt die Fahrstrasse von diesem Ziel aus (über höchstens vier weitere) zur Ausfahrt? */
+function fuehrtNach(s: Spiel, ziel: string, nach: string, tiefe = 0): boolean {
+  if (ziel === `aus:${nach}`) return true
+  if (tiefe > 4) return false
+  const sp = gesperrt(s)
+  return s.netz.strassen.some((f) => f.start === ziel && !f.res.some((x) => sp.has(x.key)) && fuehrtNach(s, f.ziel, nach, tiefe + 1))
+}
+
+/**
+ * ein einfacher Spieler, der jedem Zug die nächste passende Fahrstrasse stellt (Wunschgleis zuerst, die Ausfahrt erst kurz vor der Abfahrt); damit
+ * prüft der zufällige Fahrplan, ob er sich lösen lässt
+ */
+export function autoZug(s: Spiel) {
+  for (const z of s.zuege) {
+    if (z.status === 'fertig' || z.status === 'erwartet') continue
+    const sig = z.naechstes
+    if (!s.netz.signale.has(sig) || s.gestellt.some((g) => g.fs.start === sig) || zugVor(s, sig) !== z) continue
+    if (!istGueter(z) && (z.haltFaellig || z.status === 'haelt' || (z.gehalten && !s.ruhig && s.t < z.plan.ab - 0.4))) continue
+    const sp = gesperrt(s)
+    const kand = s.netz.strassen.filter((f) => f.start === sig && !f.res.some((x) => sp.has(x.key)) && (f.ziel === `aus:${z.plan.nach}` || f.prellbock || fuehrtNach(s, f.ziel, z.plan.nach)))
+      .sort((a, b) => Number(b.gleis === z.plan.gleis) - Number(a.gleis === z.plan.gleis) || Number(!!b.aus) - Number(!!a.aus))
+    for (const f of kand) if (stellen(s, f).ok) break
+  }
+}
+
+export function autoSpielen(lv: Level, bis = 90): Bilanz {
+  const s = spielNeu(lv, false)
+  while (!s.fertig && s.t < bis) { autoZug(s); schritt(s, 0.05) }
+  return bilanz(s)
+}
+
+function zufall(seed: number) {
+  let a = seed >>> 0
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0
+    let t = a
+    t = Math.imul(t ^ (t >>> 15), t | 1)
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+/**
+ * ein zufälliger Fahrplan auf dem Gleisbild eines Levels (seit 2026-12-06, für Level 1 und 2): Züge von zufälligen Rändern zu einer Ausfahrt der
+ * Gegenseite, Wunschgleis zufällig, Abstände 1 bis 3 Minuten, Abfahrt 4 bis 5 Minuten nach der Ankunft (gewählt); behalten wird nur ein Fahrplan,
+ * den der einfache Spieler mit mindestens 90 % der Punkte schafft, damit er sich sicher lösen lässt
+ */
+export function zufallsLevel(basis: Level, seed = Date.now()): Level {
+  const r = zufall(seed)
+  const wahl = <T,>(l: T[]) => l[Math.floor(r() * l.length)]
+  const ein = basis.knoten.filter((k) => k.ein)
+  const gleise = basis.kanten.filter((e) => e.perron).map((e) => e.gleis!)
+  const n = basis.zuege.length
+  let bestes: Level | null = null, besteAnteil = -1
+  for (let versuch = 0; versuch < 40; versuch++) {
+    const nummern = new Set<number>()
+    const zuege: PlanZug[] = []
+    let t = 1
+    for (let i = 0; i < n; i++) {
+      const von = wahl(ein)
+      const nach = wahl(basis.knoten.filter((k) => k.aus === von.ein))
+      const art = wahl<ZugArt>(['IR', 'IR', 'S', 'S', 'RE'])
+      let nr = 10 + Math.floor(r() * 89)
+      while (nummern.has(nr)) nr = 10 + Math.floor(r() * 89)
+      nummern.add(nr)
+      zuege.push({ name: `${art} ${nr}`, art, von: von.id, nach: nach.id, gleis: wahl(gleise), an: t, ab: t + 4 + Math.round(r()) })
+      t += wahl([1, 1, 2, 2, 3])
+    }
+    const lv: Level = { ...basis, zuege, text: `${basis.text} Heute mit einem zufälligen Fahrplan.` }
+    const b = autoSpielen(lv)
+    const anteil = b.punkte / b.moeglich
+    if (anteil > besteAnteil) { bestes = lv; besteAnteil = anteil }
+    if (anteil >= 0.9) break
+  }
+  return bestes!
 }
