@@ -46,9 +46,10 @@ const wortVon = (name: string) => {
  * Rollmaterial: alle Loks und Wagen von der Seite und von oben (seit 2026-12-04 beide, sonst reichten sie nicht für 32 Paare; Michael: «es soll aber noch die
  * Möglichkeit von 24 und 32 Paare geben»)
  */
+// ohne den Tender: er gehört zur Dampflok und ist kein eigenes Fahrzeug mehr (seit 2026-12-06, Michael: «Bitte entferne aus der Memory den Tender»)
 const ROLLMATERIAL: Motiv[] = [
-  ...Object.entries(SEITE).map(([p, url]) => { const n = p.replace(/^.*seite_/, '').replace('.webp', ''); return { url, wort: `${wortVon(n)} von der Seite`, voll: false, seite: true, ...groesse(n, true) } }),
-  ...Object.entries(OBEN).map(([p, url]) => { const n = p.replace(/^.*\//, '').replace('.webp', ''); return { url, wort: `${wortVon(n)} von oben`, voll: false, ...groesse(n, false) } }),
+  ...Object.entries(SEITE).filter(([p]) => !p.includes('tender')).map(([p, url]) => { const n = p.replace(/^.*seite_/, '').replace('.webp', ''); return { url, wort: `${wortVon(n)} von der Seite`, voll: false, seite: true, ...groesse(n, true) } }),
+  ...Object.entries(OBEN).filter(([p]) => !p.includes('tender')).map(([p, url]) => { const n = p.replace(/^.*\//, '').replace('.webp', ''); return { url, wort: `${wortVon(n)} von oben`, voll: false, ...groesse(n, false) } }),
 ]
 /** Stimmungsbilder: Michaels Illustrationen wie im Bilderpuzzle (Auftaktbilder hell und dunkel, Bilder nur fürs Puzzle) */
 const STIMMUNG: Motiv[] = BILDER.map((b) => ({ url: b.url, wort: b.titel, voll: true }))
