@@ -47,8 +47,9 @@ export function Anleitung({ index }: { index: BahnhofIndex | null }) {
         </Spiel>
         <Spiel titel="Probefahren">
           <li>
-          Eine Strecke in 3D im Gelände: eine Bergstrecke, eine eigene Probefahrt aus «Fahren» oder eine eigene Strecke, je Richtung mit dem Knopf «Probefahren»;
-          bis etwa 200 km ist die ganze Strecke ein Modell. Drehen, zoomen und einen Zug darüber fahren lassen{xr ? '; mit der Brille steht das Modell vor dir auf dem Tisch' : ''}. Ein Modell, kein Abbild:
+          Eine Strecke in 3D im Gelände: auf der Karte oben Start und Ziel antippen (ein dritter Tipp macht das bisherige Ziel zum «Über») und «Start», oder eine Bergstrecke,
+          eine deiner Probefahrten oder eine eigene Strecke, je Richtung mit dem Knopf «Probefahren»; «Fahrt schliessen» am Ziel führt zurück zur Karte.
+          Bis etwa 200 km ist die ganze Strecke ein Modell. Drehen, zoomen und einen Zug darüber fahren lassen{xr ? '; mit der Brille steht das Modell vor dir auf dem Tisch' : ''}. Ein Modell, kein Abbild:
           Zug, Gleise und Masten sind nicht massstäblich, die Fahrt ist ein Zeitraffer.
           </li>
           <li>
@@ -335,7 +336,7 @@ export function Anleitung({ index }: { index: BahnhofIndex | null }) {
             hast; bei «Fehlt noch» stehen Bahnhöfe aller Bahnen, Tunnel, Brücken und Bahnübergänge nur die der SBB. Favoriten sind Bahnhöfe mit Stern. Das «Fahrtblatt» ist
             ein Druckbogen mit Karte und Liste zum Abhaken, auf einer oder zwei Seiten.
             Die «Einstellungen» öffnest du unten auf jeder Seite, über den Quellenangaben. Dort
-            stehen Schriftgrösse und Schriftart, ob der Bildschirm beim Fahren wach bleibt, die
+            stehen hell oder dunkel (wie das Gerät, immer hell oder immer dunkel), Schriftgrösse und Schriftart, ob der Bildschirm beim Fahren wach bleibt, die
             Standardwerte dafür, was beim Fahren gemeldet wird, und unter «Audio» die Lautstärke und
             die Töne einzeln zum Ein- und Ausschalten und Anhören: beim Fahren je Art, einmal oder
             zweimal (etwa 20 und 10 Sekunden vorher), bei den Reitern und nach jeder Antwort.
