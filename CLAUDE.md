@@ -384,6 +384,7 @@ auffällt, wird zur Regel im Baukasten, zur Prüfregel oder zum Abschnitt in
 ## Spiele
 
 ### Einheitlich (Michael, 2026-12-06)
+- Titel mit rotem Knopf «Anleitung» daneben (komponenten/SpielTitel.tsx, seit 2026-12-06): die Anleitung am Anfang zu, klappt weich auf und zu; die Einstellungen bleiben sichtbar.
 - Startknopf überall «Spielen» (SPIELEN_KNOPF in komponenten/SpielKnopf.ts), Wahlen als Knöpfe (segmente) mit kleiner grauer Überschrift, Listen nur für Kantone, Quellen und Hinweise unter jedem Spiel in der Klappe; Duell, Memory und Puzzle beginnen ohne Knopf.
 
 ### Reihenfolge (SPIELE in spiele.ts, ebenso Anleitung)

@@ -15,6 +15,7 @@ import { Ladefehler } from './Ladefehler'
 import { type KartenPin, Schweiz11Karte } from './Schweiz11Karte'
 import { nachKennung } from './Strecke'
 import { Klappe } from './Klappe'
+import { SpielTitel } from './SpielTitel'
 import { Zurueck } from './Zurueck'
 
 const GelaendeFahrt = lazy(() => ladenVerfolgen(import('./Relief')).then((m) => ({ default: m.GelaendeFahrt })))
@@ -60,7 +61,7 @@ export function WoBinIch({ index }: { index: BahnhofIndex | null }) {
   return (
     <div className="px-4 pb-4">
       <Zurueck onClick={() => { window.location.hash = '#/spiele' }} text="Alle Spiele" />
-      <h1 className="mt-4 text-2xl font-bold tracking-tight">Wo fahre ich?</h1>
+      <SpielTitel titel="Wo fahre ich?">
       <p className="mt-2 leading-relaxed">
         Du sitzt im Führerstand, irgendwo auf einer Strecke in der Schweiz, ohne Ortstafeln und ohne Namen. Fahr ein Stück
         mit, schau dich um und tippe dann auf der Karte, wo du warst: je näher, desto mehr Punkte.
@@ -74,6 +75,7 @@ export function WoBinIch({ index }: { index: BahnhofIndex | null }) {
       <p className="mt-2 text-sm text-sbb-metal dark:text-sbb-storm">
         Auf der Karte helfen dir {HILFEN.map((h) => h.name).join(', ').replace(/, ([^,]*)$/, ' und $1')}.
       </p>
+      </SpielTitel>
       <button type="button" disabled={!index} onClick={() => { setFehler(null); setLaeuft(true) }}
               className={`mt-6 ${SPIELEN_KNOPF}`}>
         {laeuft ? 'Wird geladen …' : 'Spielen'}

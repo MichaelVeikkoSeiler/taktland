@@ -16,6 +16,7 @@ import { type Box, KartenPlatz, lage, Netzkarte, pfad, type Stueck, useKarte } f
 import { type Mitspieler, type RaumSpiel, useRaumSeite } from './Raum'
 import { raumEroeffnen, teilnahmeMerken } from '../spielraum'
 import { Klappe } from './Klappe'
+import { SpielTitel } from './SpielTitel'
 import { Zurueck } from './Zurueck'
 
 const ROT = 'min-h-12 rounded-lg bg-sbb-red px-6 font-bold text-white hover:bg-sbb-red125 disabled:opacity-40'
@@ -48,8 +49,7 @@ function Kopf({ titel, text, best }: { titel: string; text: string; best: number
   return (
     <>
       <Zurueck onClick={() => { window.location.hash = '#/spiele' }} text="Alle Spiele" />
-      <h1 className="mt-4 text-2xl font-bold tracking-tight">{titel}</h1>
-      <p className="mt-2 leading-relaxed">{text}</p>
+      <SpielTitel titel={titel}><p className="mt-2 leading-relaxed">{text}</p></SpielTitel>
       {best !== null && <p className={`mt-1 ${LEISE}`}>Dein Bestwert: {best} Punkte</p>}
     </>
   )

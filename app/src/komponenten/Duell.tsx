@@ -10,6 +10,7 @@ import { kantoneText } from '../kanton'
 import { Ladefehler } from './Ladefehler'
 import { Auswahl } from './Auswahl'
 import { Klappe } from './Klappe'
+import { SpielTitel } from './SpielTitel'
 import { antwortTon, reiterTon } from '../audio'
 
 /**
@@ -338,22 +339,19 @@ export function Duell(_: { index: BahnhofIndex | null }) {
 
   return (
     <div className="px-4 pb-4">
-      <div className="mt-6 flex items-baseline justify-between border-b border-sbb-cloud
-                      pb-3 dark:border-sbb-iron">
-        <h1 className="text-2xl font-bold tracking-tight">Duell</h1>
-        <p className="text-sm text-sbb-metal dark:text-sbb-storm">
-          Serie <span className="font-bold tabular-nums text-sbb-black dark:text-sbb-white">{serie}</span>
-          {rekord > 0 && <> · Bestwert {rekord}</>}
-          {quote !== null && <> · {quote}% richtig</>}
-        </p>
-      </div>
-
+      <SpielTitel titel="Duell" className="mt-6">
       {/* die Regel in einem Satz (Michael, 2026-12-03: «Lassen wir es endlos aber die Methodik evtl klarer erklären. Aha ok ich muss mehr nacheinander
           richtig haben. Sollen User denken»; der Satz zum Taktfahrplan: «Vermerken dass die Bahn auch Endlos ist. Irgendeinen Kontext zur Bahn finden») */}
       <p className="mt-3 text-[15px] leading-snug">
         Wie viele schaffst du <b>hintereinander</b>? Jede richtige Antwort verlängert deine Serie, eine falsche beginnt sie von vorn.
         Je länger die Serie, desto knapper liegen die Zahlen. Ein Ende gibt es nicht, wie beim Taktfahrplan: Ist eine Serie vorbei, fährt gleich die
         nächste ab.
+      </p>
+      </SpielTitel>
+      <p className="mt-3 border-b border-sbb-cloud pb-3 text-sm text-sbb-metal dark:border-sbb-iron dark:text-sbb-storm">
+        Serie <span className="font-bold tabular-nums text-sbb-black dark:text-sbb-white">{serie}</span>
+        {rekord > 0 && <> · Bestwert {rekord}</>}
+        {quote !== null && <> · {quote}% richtig</>}
       </p>
 
       {/* Die Auswahl steht ausserhalb des Frageteils: Beim Wechsel wird die

@@ -11,6 +11,7 @@ import {
 } from '../quartett'
 import { Klappe } from './Klappe'
 import { Ladefehler } from './Ladefehler'
+import { SpielTitel } from './SpielTitel'
 import { Zurueck } from './Zurueck'
 
 const ROT = 'min-h-12 rounded-lg bg-sbb-red px-6 font-bold text-white hover:bg-sbb-red125 disabled:opacity-40'
@@ -153,14 +154,15 @@ export function Quartett() {
   return (
     <div className="px-4 py-6">
       <Zurueck onClick={() => { window.location.hash = '#/spiele' }} text="Alle Spiele" />
-      <h1 className="mt-4 text-2xl font-bold tracking-tight">Quartett</h1>
-      {!stand && (
-        <>
+      <SpielTitel titel="Quartett">{!stand && (
           <p className="mt-1 leading-relaxed">
             {KARTEN_JE_SPIEL} Bahnhöfe, gemischt und verteilt. Wer dran ist, sagt «Höher gewinnt» oder «Tiefer gewinnt» und wählt auf seiner obersten
             Karte eine Zahl. Wer gewinnt, bekommt beide Karten. Gewählt wird abwechselnd. Sind die Zahlen genau gleich, ist es unentschieden, die
             Karten kommen in die Mitte. Wer alle Karten hat, gewinnt, sonst nach {RUNDEN_HOECHSTENS} Stichen, wer mehr hat.
-          </p>
+          </p>)}
+      </SpielTitel>
+      {!stand && (
+        <>
           <p className={`mt-5 ${LEISE}`}>Wer spielt</p>
           {/* wie bei Geo und Bahnhofsuche: gewählt dunkelgrau (seit 2026-12-06, Michael: «Ja, alle fünf umsetzen bitte»; vorher gewählt weiss) */}
           <div className="segmente mt-1.5 grid max-w-md grid-cols-2">

@@ -8,6 +8,7 @@ import type { StreckenWahl } from './Strecke'
 import { Probefahrten, RichtungKnoepfe } from './Probefahrten'
 import { ModellHinweis } from './ModellHinweis'
 import { Klappe } from './Klappe'
+import { SpielTitel } from './SpielTitel'
 import { KartenWahl } from './KartenWahl'
 
 /**
@@ -32,7 +33,7 @@ export function Modellbahn({ index }: { index: BahnhofIndex | null }) {
   return (
     <div className="px-4 pb-4">
       <Zurueck onClick={() => { window.location.hash = '#/spiele' }} text="Alle Spiele" />
-      <h1 className="mt-4 text-2xl font-bold tracking-tight">Probefahren</h1>
+      <SpielTitel titel="Probefahren">
       <p className="mt-2 leading-relaxed">
         Eine Strecke in 3D im Gelände: «Probefahren» fährt den Zug von A nach B, bis etwa 200 km mit der ganzen Strecke als Modell zum
         Drehen und Zoomen. Mit einer Brille wie der Meta Quest steht das Modell vor dir auf dem Tisch.
@@ -41,6 +42,7 @@ export function Modellbahn({ index }: { index: BahnhofIndex | null }) {
         «Führerstand» setzt dich vorne in den Zug, die Leuchtknöpfe am Pult schalten Zuggeräusch, Stirnlicht, Signalhorn, Dämmerung und was
         gemeldet wird. Zu sehen ist das echte Wetter der nächsten Station von MeteoSchweiz; leuchtet der Sonnenschalter, ist Schönwetter.
       </p>
+      </SpielTitel>
 
       {/* die Strecke auf der Karte wählen, als Alternative zu «Eigene Strecke» (Michael, 2026-12-01) */}
       <h2 className="mt-6 text-xl font-bold tracking-tight">Auf der Karte wählen</h2>

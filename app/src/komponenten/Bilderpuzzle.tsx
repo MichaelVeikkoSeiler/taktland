@@ -4,6 +4,7 @@ import {
   BILDER, Bilderpuzzle as Spielfeld, bildLaden, eigeneLaden, eigenesHinzufuegen, eigenesLoeschen, type Form, type PuzzleBild, type PuzzleStand, TEILE,
 } from '../bilderpuzzle'
 import { karteZeichnen } from '../puzzlekarte'
+import { SpielTitel } from './SpielTitel'
 import { Zurueck } from './Zurueck'
 
 /** die Schweizer Karte mit Bahnhöfen hat keine Datei, sie wird je Zahl der Teile gezeichnet */
@@ -127,11 +128,12 @@ export function Bilderpuzzle() {
   return (
     <div className="px-4 pb-6">
       <Zurueck onClick={() => { window.location.hash = '#/spiele' }} text="Alle Spiele" />
-      <h1 className="mt-4 text-2xl font-bold tracking-tight">Puzzle</h1>
+      <SpielTitel titel="Puzzle">
       <p className="mt-2 max-w-3xl leading-relaxed">
         Wähle, wie viele Teile es sein sollen, und tippe auf ein Bild. Die Teile liegen rund um den Rahmen. Zieh jedes an seinen Platz:
         Stimmt er, rastet es ein. Zum Puzzeln gibt es alle Bilder von Taktland, am Tag und in der Nacht, oder ein eigenes Foto.
       </p>
+      </SpielTitel>
 
       <div className="mt-5 grid gap-5">
         <fieldset>

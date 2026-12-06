@@ -13,6 +13,7 @@ import { partieMerken } from '../spielverlauf'
 import { SpielVerlauf } from './SpielVerlauf'
 
 import MASSE_SEITE from '../assets/gleisbau/zug/masse_seite.json'
+import { SpielTitel } from './SpielTitel'
 import MASSE_OBEN from '../assets/gleisbau/zug/masse.json'
 const SEITE = import.meta.glob<string>('../assets/gleisbau/zug/seite_*.webp', { eager: true, import: 'default' })
 const OBEN = import.meta.glob<string>('../assets/gleisbau/zug/{lok,wagen}_*.webp', { eager: true, import: 'default' })
@@ -255,10 +256,9 @@ export default function ZugMemory() {
   return (
     <div className="px-4 pb-8">
       <Zurueck onClick={() => { window.location.hash = '#/spiele' }} text="Alle Spiele" />
-      <h1 className="mt-4 text-2xl font-bold tracking-tight">Memory</h1>
+      <SpielTitel titel="Memory">{paare === null && <p className="mt-1 leading-relaxed">Finde zwei gleiche Bilder. Tippe zwei Karten an. Sind sie gleich, bleiben sie offen.</p>}</SpielTitel>
       {paare === null ? (
         <>
-          <p className="mt-1 leading-relaxed">Finde zwei gleiche Bilder. Tippe zwei Karten an. Sind sie gleich, bleiben sie offen.</p>
           {/* wie beim Puzzle: leise Überschrift, Zahlen als weisse Knöpfe mit Rand (seit 2026-12-06, Michael: «Vergleiche? Einheitlich?»; vorher grosse Kacheln) */}
           <p className="mt-4 text-sm text-sbb-metal dark:text-sbb-storm">Wie viele Karten?</p>
           <div className="mt-1.5 flex flex-wrap gap-2">

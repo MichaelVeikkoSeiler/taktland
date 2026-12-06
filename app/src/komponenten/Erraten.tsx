@@ -16,6 +16,7 @@ import { Zurueck } from './Zurueck'
 import { genau } from './Objekte'
 import { raenge } from '../schweiz11'
 import { Klappe } from './Klappe'
+import { SpielTitel } from './SpielTitel'
 import { antwortTon, reiterTon } from '../audio'
 
 const KANTONSNAME: Record<string, string> = {
@@ -114,11 +115,12 @@ export function Erraten({ index }: { index: BahnhofIndex | null }) {
   return (
     <div className="px-4 pb-4">
       <Zurueck onClick={() => { window.location.hash = '#/spiele' }} text="Alle Spiele" />
-      <h1 className="mt-4 text-2xl font-bold tracking-tight">Bahnhofsuche</h1>
+      <SpielTitel titel="Bahnhofsuche">
       <p className="mt-2 leading-relaxed">
         Taktland denkt an einen Bahnhof. Sechs Hinweiskarten liegen verdeckt; du siehst nur, worum es geht. Decke auf, was
         dir am meisten hilft, und rate: Je weniger Karten offen sind, desto mehr Punkte.
       </p>
+      </SpielTitel>
       {fehler && <Ladefehler className="mt-6" was="Das Spiel konnte nicht geladen werden." fehler={fehler} />}
       {!pool && !fehler && <p className="mt-6 text-sbb-metal">Wird geladen …</p>}
       {pool && (

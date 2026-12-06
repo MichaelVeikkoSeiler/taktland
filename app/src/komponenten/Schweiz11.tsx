@@ -17,6 +17,7 @@ import { genau } from './Objekte'
 import { gerundetM } from '../fahrt'
 import { antwortTon, reiterTon } from '../audio'
 import { raumEroeffnen, teilnahmeMerken } from '../spielraum'
+import { SpielTitel } from './SpielTitel'
 import { Klappe } from './Klappe'
 
 const KANTONSNAME: Record<string, string> = {
@@ -108,11 +109,12 @@ export function Schweiz11({ index }: { index: BahnhofIndex | null }) {
   return (
     <div className="px-4 pb-4">
       <Zurueck onClick={() => { window.location.hash = '#/spiele' }} text="Alle Spiele" />
-      <h1 className="mt-4 text-2xl font-bold tracking-tight">Geo</h1>
+      <SpielTitel titel="Geo">
       <p className="mt-2 leading-relaxed">
         Ein Bahnhof, ein Tunnel oder eine Brücke wird genannt. Setze den Pin dorthin, wo er liegt: Je näher,
         desto mehr Punkte. Hilfen auf der Karte zeigen mehr, kosten aber Punkte.
       </p>
+      </SpielTitel>
       {fehler && <Ladefehler className="mt-6" was="Das Spiel konnte nicht geladen werden." fehler={fehler} />}
       {!pool && !fehler && <p className="mt-6 text-sbb-metal">Wird geladen …</p>}
       {pool && (

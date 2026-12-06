@@ -18,6 +18,7 @@ import { wegSuchen } from '../wegsuche'
 import { abschnittVerlauf } from './Fahrplanspiele'
 import { type Box, KartenPlatz, lage, Netzkarte, pfad, SEITENVERHAELTNIS, useKarte } from './Netzkarte'
 import { Klappe } from './Klappe'
+import { SpielTitel } from './SpielTitel'
 import { Zurueck } from './Zurueck'
 
 const ROT = 'min-h-12 rounded-lg bg-sbb-red px-6 font-bold text-white hover:bg-sbb-red125 disabled:opacity-40'
@@ -234,12 +235,13 @@ export function Domino() {
   return (
     <div className="px-4 py-6">
       <Zurueck onClick={() => { window.location.hash = '#/spiele' }} text="Alle Spiele" />
-      <h1 className="mt-4 text-2xl font-bold tracking-tight">Linien-Domino</h1>
-      {!runden && <>
+      <SpielTitel titel="Linien-Domino">{!runden && (
         <p className="mt-1 max-w-xl leading-relaxed">
           Von A nach B, Stein an Stein: Jeder Stein ist ein Stück eines Wegs durchs Netz zwischen zwei grossen Bahnhöfen. Lege ihn an das Ende der
           Kette, wo einer seiner Bahnhöfe passt. Manche Steine führen in eine Sackgasse.
-        </p>
+        </p>)}
+      </SpielTitel>
+      {!runden && <>
         {best !== null && <p className={`mt-1 ${LEISE}`}>Dein Bestwert: {best} Punkte</p>}
         <button type="button" disabled={!vorrat} onClick={starten} className={`mt-4 ${SPIELEN_KNOPF}`}>{vorrat ? 'Spielen' : 'Netz wird geladen …'}</button>
       </>}
