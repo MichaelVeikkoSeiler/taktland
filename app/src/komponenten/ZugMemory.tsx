@@ -147,7 +147,7 @@ function FahrzeugFeld({ m, feld }: { m: Motiv; feld: Feld }) {
         <image href={m.url} x={200 - (m.l ?? 360) / 2} y={196 - (m.h ?? 106)} width={m.l ?? 360} height={m.h ?? 106} preserveAspectRatio="xMidYMax meet" />
         {/* über Elektroloks die Fahrleitung: Masten an den Rändern, Tragseil, Hänger und der Fahrdraht auf der Höhe des Stromabnehmers (seit 2026-12-06, Michael:
             «Eigentlich bräuchte es bei den Elektroloks noch Fahrleitungen also Fahrdraht oder?»); die Bilder füllen die Höhe, der Stromabnehmer reicht bis etwa y 93 (Rand des Bilds); Masse gewählt */}
-        {/seite_lok_(libelle|steinbock|adler|blitz)/.test(m.url) && (
+        {/seite_(lok_(libelle|steinbock|adler|blitz)|wagen_steuer)\./.test(m.url) && (
           <g stroke="#3a3a3a" fill="none">
             {[6, 394].map((x) => <g key={x}><path d={`M${x} 199V${draht - 30}`} strokeWidth={6} /><path d={`M${x} ${draht - 18}H${x < 200 ? x + 26 : x - 26}`} strokeWidth={3} /></g>)}
             <path d={`M0 ${draht - 18}H400`} strokeWidth={1.5} />

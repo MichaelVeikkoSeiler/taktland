@@ -2093,3 +2093,4 @@ lassen»): Auftaktbilder, Bildmarke von 3D-Land und Führerstand mit ChatGPT; so
 - 2026-12-06: «Wo fahre ich?»: alle Hilfen der Karte immer an, ohne Abzug, keine Wahl mehr (Michael: «Die Hinweise müssen alle aktiviert sein, und zwar automatisch. Es gibt somit keine Abzüge»).
 - 2026-12-06: «Mehr über Taktland» unter Info zugeklappt, auch wenn man über die Kachel der Startseite kommt (Michael: «Mehr über Taktland soll defaultmässig zugeklappt sein danke»).
 - 2026-12-06: Zähler (server/zaehler/liste/index.php) mit dem neuen Zeichen von Taktland (Michael: «Auch hier das Logo aktualisieren»); von Hand auf cyon hochzuladen.
+- 2026-12-06: Memory: Fahrleitung auch über dem Steuerwagen mit Stromabnehmer (Michael: «Zum Teil haben sie noch keine Fahrleitung»).
