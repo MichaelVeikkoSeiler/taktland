@@ -375,11 +375,15 @@ auffällt, wird zur Regel im Baukasten, zur Prüfregel oder zum Abschnitt in
 - Kein Logo der SBB; Fusszeile sagt ohne Namen, dass Taktland kein Angebot einer Bahn ist.
 
 ### Startseite und «Über Taktland»
-- Start.tsx beginnt mit «Taktland ist Lernspiel und Reisebegleiter zugleich. Und auch ein bisschen ein Nachschlagewerk. …» (Reisebegleiter, nicht Reiseplaner).
+- Seit 2026-12-06 steht der Text «Mehr über Taktland» in komponenten/MehrUeber.tsx, zuoberst unter Info (Anleitung.tsx, #/anleitung/mehr öffnet ihn); auf der Startseite die dritte Kachel unter «Ausserdem» (Michael: «Mehr über Taktland soll grundsätzlich bei Info weit oben abgelegt werden»).
+- Der Text beginnt mit «Taktland ist Lernspiel und Reisebegleiter zugleich. Und auch ein bisschen ein Nachschlagewerk. …» (Reisebegleiter, nicht Reiseplaner).
 - Unter «Lernen»: «Bald kommt das Unterhaltungsspiel «Gleisbau» dazu …»; bei Freigabe von Gleisbau anpassen.
 - Porträt in «Über Taktland» (Anleitung.tsx): Abstand zum Namen am Desktop 30 px, Handy/Tablet 16 px; darunter «Idee und Umsetzung».
 
 ## Spiele
+
+### Einheitlich (Michael, 2026-12-06)
+- Startknopf überall «Spielen» (SPIELEN_KNOPF in komponenten/SpielKnopf.ts), Wahlen als Knöpfe (segmente) mit kleiner grauer Überschrift, Listen nur für Kantone, Quellen und Hinweise unter jedem Spiel in der Klappe; Duell, Memory und Puzzle beginnen ohne Knopf.
 
 ### Reihenfolge (SPIELE in spiele.ts, ebenso Anleitung)
 - Virtuelle Schweiz, Probefahren, Fahrplan-Puzzle, Wo fahre ich?, Bahnhofsuche, Reisedauer, Duell, Geo, Puzzle, Gleisbau (seit 2026-12-04 Fahrplan-Puzzle und Bahnhofsuche getauscht, «Bilderpuzzle» heisst «Puzzle», Adresse weiter #/bilderpuzzle).
@@ -510,7 +514,7 @@ Eigene Aufträge
 - Grund als eigenes SVG (will-change); bei Bedarf Filter mit feMorphology prüfen.
 - Idee, nicht beschlossen: Gleisbau zu mehreren, je Spieler ein Viertel, über raum.php.
 ### Startseite, Desktop, Tablet
-- Startseite (Start.tsx): Satz, Kacheln Virtuelle Schweiz, Mitfahren, Spielen; «Ausserdem» (Bahnhöfe und Strecken, auf Handy und Tablet seit 2026-12-03 an erster Stelle «Gleisbau» (2026-12-03 kurz «Weichenwerk», seit 2026-12-04 nirgends mehr; Michael: «Wir bleiben bei Gleisbau») mit rotem «Bald» statt «In deiner Nähe», seit 2026-12-04 auch am Desktop, ohne Link ausser auf den eigenen Geräten; die Reisetasche seit 2026-12-04 nicht mehr unter «Ausserdem»); Klappe «Mehr über Taktland», ab 1024 px zweispaltig ab «Kein Reiseplaner». Desktop: oben Probefahren statt Mitfahren, Mitfahren statt «In deiner Nähe» (NUR_KLEIN, NUR_DESKTOP).
+- Startseite (Start.tsx): Satz, Kacheln Virtuelle Schweiz, Mitfahren, Spielen; «Ausserdem» (Bahnhöfe und Strecken, auf Handy und Tablet seit 2026-12-03 an erster Stelle «Gleisbau» (2026-12-03 kurz «Weichenwerk», seit 2026-12-04 nirgends mehr; Michael: «Wir bleiben bei Gleisbau») mit rotem «Bald» statt «In deiner Nähe», seit 2026-12-04 auch am Desktop, ohne Link ausser auf den eigenen Geräten; die Reisetasche seit 2026-12-04 nicht mehr unter «Ausserdem»; dritte Kachel «Mehr über Taktland» zu Info, am Desktop vier Spalten); der Text ab 1024 px zweispaltig ab «Kein Reiseplaner». Desktop: oben Probefahren statt Mitfahren, Mitfahren statt «In deiner Nähe» (NUR_KLEIN, NUR_DESKTOP).
 - Virtuelle Schweiz nicht unter Spiele (Spiel.nichtInUebersicht), «Zurück» zur Startseite; kein Knopf «Fahren» im Kopf; Reiter Anthracite, gewählter mit karminrotem Strich.
 - Desktop (xl): Spalte 1152 px, Fliesstext 48rem, Auftaktbild 400 px, Modelle links 2/3 (ZWEI_SPALTEN), Seiten zweigeteilt (KapitelBlock). Tablet: Spalte 70vw + 230 px (auch 3dland.ch). Handy/Tablet: Auftaktbilder im Format 1344 × 664 (Auftakt.tsx).
 - Vollbild beim Fahren quer zweispaltig (FahrtKarte, vollbildLeiste); Drehen erlaubt (orientation: any, screen.orientation.lock).
