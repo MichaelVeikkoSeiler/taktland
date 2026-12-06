@@ -1,74 +1,49 @@
-"""Puzzlebild «Loks und Wagen»: Montage aus Michaels Seitenansichten des Rollmaterials (app/src/assets/gleisbau/zug/seite_*.webp)
-auf dem Wiesengrund des Gleisbaus, sechs Gleise, über den elektrischen Zügen die Fahrleitung (Michael, 2026-12-06: «Erstelle noch ein Putzlebild als
-Montage des Rollmaterials»). Anordnung, Massstab und Farben gewählt. Aufruf: python entwuerfe/puzzle/rollmaterial_montage.py (braucht Pillow)."""
+"""Puzzlebild «Loks und Wagen»: eine freie Collage aus Michaels Seitenansichten des Rollmaterials (app/src/assets/gleisbau/zug/seite_*.webp),
+schräg, übereinander, mit weichem Schatten (Michael, 2026-12-06: «Erstelle noch ein Putzlebild als Montage des Rollmaterials», dann «mehr mit den
+Zügen und Wagen übereinander schräg einfach als Kreativbild …, nicht so gerade starr auf den Gleisen»). Anordnung, Winkel, Grössen und Farben gewählt,
+mit festem Zufall, so entsteht bei jedem Aufruf dasselbe Bild. Aufruf: python entwuerfe/puzzle/rollmaterial_montage.py (braucht Pillow)."""
+import random
 from pathlib import Path
-from PIL import Image, ImageDraw, ImageOps
+from PIL import Image, ImageFilter, ImageOps
 
 WURZEL = Path(__file__).resolve().parents[2]
 ZUG = WURZEL / 'app/src/assets/gleisbau/zug'
-GRUND = WURZEL / 'app/src/assets/gleisbau/gb_grund_wiese_01.webp'
 ZIEL = WURZEL / 'app/src/assets/bilderpuzzle/loks-und-wagen.webp'
 
-K = 2                      # doppelt gross zeichnen, dann verkleinern
-B, H = 1536 * K, 1024 * K
-S = 0.7 * K                # Massstab der Seitenbilder (gewählt)
-LUECKE = 5 * K
-SCHOTTER, SCHWELLE, SCHIENE = (194, 187, 176), (139, 128, 116), (74, 74, 74)
-DRAHT = (40, 40, 40)
-
-# je Gleis: Fahrzeuge von links nach rechts, «<» gespiegelt (schaut nach links), Abstand vom linken Rand, Fahrleitung
-GLEISE = [
-    ([('lok_libelle', '<'), ('wagen_person', ''), ('wagen_person', ''), ('wagen_steuer', '')], 120, True),
-    ([('wagen_blitz_steuer', ''), ('wagen_blitz', ''), ('wagen_blitz', ''), ('lok_blitz', '')], 360, True),
-    ([('wagen_gedeckt', ''), ('wagen_auto_beladen', ''), ('wagen_container_beladen', ''), ('lok_adler', '')], 60, True),
-    ([('wagen_kessel', ''), ('wagen_schuett_beladen', ''), ('wagen_rungen_beladen', ''), ('lok_steinbock', '')], 30, True),
-    ([('lok_murmeli', ''), ('wagen_milch', ''), ('wagen_gedeckt', ''), ('lok_tender', ''), ('lok_dampf', '')], 40, False),
-    ([('wagen_container_leer', ''), ('wagen_auto_leer', ''), ('wagen_rungen_leer', ''), ('lok_baer', '')], 150, False),
-]
-
-
-def bild(name: str, richtung: str) -> Image.Image:
-    im = Image.open(ZUG / f'seite_{name}.webp').convert('RGBA')
-    im = im.resize((round(im.width * S), round(im.height * S)), Image.LANCZOS)
-    return ImageOps.mirror(im) if richtung == '<' else im
-
+B, H = 1536, 1024
+GRUND = (246, 241, 230)            # warmes Papierweiss (gewählt)
+SPALTEN, ZEILEN = 7, 7             # Raster, in dem die Fahrzeuge gestreut liegen
+MASS = 0.78                        # Grundgrösse der Seitenbilder (gewählt)
 
 def main():
-    grund = Image.open(GRUND).convert('RGBA')
-    flaeche = Image.new('RGBA', (B, H))
-    g = grund.resize((grund.width * K // 2, grund.height * K // 2))
-    for x in range(0, B, g.width):
-        for y in range(0, H, g.height):
-            flaeche.paste(g, (x, y))
-    d = ImageDraw.Draw(flaeche)
-    abstand = H / len(GLEISE)
-    hoch = round(186 * S)                     # die höchste Lok bis zum Stromabnehmer
-    for i, (fahrzeuge, x0, strom) in enumerate(GLEISE):
-        oben, unten = 30 * K + hoch, H - 22 * K
-        schiene = round(oben + (unten - oben) * i / (len(GLEISE) - 1))
-        # Schotter, Schwellen, Schiene
-        d.rectangle([0, schiene - 2 * K, B, schiene + 12 * K], fill=SCHOTTER)
-        for x in range(0, B, 22 * K):
-            d.rectangle([x, schiene + 1 * K, x + 12 * K, schiene + 9 * K], fill=SCHWELLE)
-        d.rectangle([0, schiene - 3 * K, B, schiene + 1 * K], fill=SCHIENE)
-        if strom:
-            draht = schiene - hoch + 2 * K
-            for mx in range(70 * K, B, 380 * K):
-                d.line([mx, schiene + 4 * K, mx, draht - 30 * K], fill=DRAHT, width=5 * K)
-                d.line([mx, draht - 18 * K, mx + 28 * K, draht - 18 * K], fill=DRAHT, width=3 * K)
-            d.line([0, draht - 18 * K, B, draht - 18 * K], fill=DRAHT, width=round(1.5 * K))
-            for hx in range(30 * K, B, 60 * K):
-                d.line([hx, draht - 18 * K, hx, draht], fill=DRAHT, width=K)
-            d.line([0, draht, B, draht], fill=DRAHT, width=2 * K)
-        x = x0 * K
-        for name, richtung in fahrzeuge:
-            im = bild(name, richtung)
-            flaeche.alpha_composite(im, (x, schiene - im.height + 1 * K))
-            x += im.width + LUECKE
-    flaeche = flaeche.convert('RGB').resize((B // K, H // K), Image.LANCZOS)
+    zufall = random.Random(20261206)
+    namen = sorted(p.stem.replace('seite_', '') for p in ZUG.glob('seite_*.webp') if 'tender' not in p.stem)
+    flaeche = Image.new('RGBA', (B, H), GRUND + (255,))
+    # ein Feld des Rasters je Fahrzeug, die Liste so oft wiederholt, bis alle Felder belegt sind, dann gemischt
+    stellen = [(i, j) for j in range(ZEILEN) for i in range(SPALTEN)]
+    liste = (namen * 3)[:len(stellen)]
+    zufall.shuffle(liste)
+    zufall.shuffle(stellen)
+    fw, fh = B / (SPALTEN - 1), H / (ZEILEN - 1)
+    for name, (i, j) in zip(liste, stellen):
+        im = Image.open(ZUG / f'seite_{name}.webp').convert('RGBA')
+        f = MASS * zufall.uniform(0.85, 1.2)
+        im = im.resize((round(im.width * f), round(im.height * f)), Image.LANCZOS)
+        if zufall.random() < 0.5:
+            im = ImageOps.mirror(im)
+        winkel = zufall.uniform(-38, 38)
+        im = im.rotate(winkel, resample=Image.BICUBIC, expand=True)
+        # weicher Schatten nach rechts unten
+        schatten = Image.new('RGBA', im.size, (0, 0, 0, 0))
+        schatten.putalpha(im.getchannel('A').point(lambda a: a * 0.32))
+        schatten = schatten.filter(ImageFilter.GaussianBlur(9))
+        x = round(i * fw + zufall.uniform(-0.35, 0.35) * fw - im.width / 2)
+        y = round(j * fh + zufall.uniform(-0.35, 0.35) * fh - im.height / 2)
+        flaeche.alpha_composite(schatten, (max(-schatten.width + 1, min(B - 1, x + 8)), max(-schatten.height + 1, min(H - 1, y + 12))))
+        flaeche.alpha_composite(im, (max(-im.width + 1, min(B - 1, x)), max(-im.height + 1, min(H - 1, y))))
     ZIEL.parent.mkdir(parents=True, exist_ok=True)
-    flaeche.save(ZIEL, quality=86)
-    print(ZIEL, flaeche.size)
+    flaeche.convert('RGB').save(ZIEL, quality=86)
+    print(ZIEL, (B, H), len(liste), 'Fahrzeuge')
 
 
 if __name__ == '__main__':
