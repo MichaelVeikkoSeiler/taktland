@@ -33,8 +33,8 @@ export function Anleitung({ index }: { index: BahnhofIndex | null }) {
       <div className="mt-6 grid gap-2">
       {/* Spiele vor Bahnhöfe, «Bahnhöfe» statt «Bahnhöfe lernen» (Michael, 2026-11-12: «Spiele zuerst und dann Bahnhöfe … lernen streichen») */}
       {/* seit 2026-12-06 hier zuoberst, vorher eine Klappe auf der Startseite (Michael: «Mehr über Taktland soll grundsätzlich bei Info weit oben
-          abgelegt werden»); die Kachel «Mehr über Taktland» der Startseite öffnet es (#/anleitung/mehr) */}
-      <Abschnitt titel="Mehr über Taktland" offen={window.location.hash === '#/anleitung/mehr'}>
+          abgelegt werden»); die Kachel «Mehr über Taktland» der Startseite führt hierher (#/anleitung/mehr), zugeklappt wie alle (Michael, 2026-12-06: «Mehr über Taktland soll defaultmässig zugeklappt sein») */}
+      <Abschnitt titel="Mehr über Taktland">
         <MehrUeberTaktland index={index} />
       </Abschnitt>
       <Abschnitt titel="Spiele">

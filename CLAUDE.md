@@ -376,7 +376,7 @@ auffällt, wird zur Regel im Baukasten, zur Prüfregel oder zum Abschnitt in
 - Kein Logo der SBB; Fusszeile sagt ohne Namen, dass Taktland kein Angebot einer Bahn ist.
 
 ### Startseite und «Über Taktland»
-- Seit 2026-12-06 steht der Text «Mehr über Taktland» in komponenten/MehrUeber.tsx, zuoberst unter Info (Anleitung.tsx, #/anleitung/mehr öffnet ihn); auf der Startseite die dritte Kachel unter «Ausserdem» (Michael: «Mehr über Taktland soll grundsätzlich bei Info weit oben abgelegt werden»).
+- Seit 2026-12-06 steht der Text «Mehr über Taktland» in komponenten/MehrUeber.tsx, zuoberst unter Info (Anleitung.tsx, #/anleitung/mehr führt hin, zugeklappt wie alle Themen); auf der Startseite die dritte Kachel unter «Ausserdem» (Michael: «Mehr über Taktland soll grundsätzlich bei Info weit oben abgelegt werden»).
 - Der Text beginnt mit «Taktland ist Lernspiel und Reisebegleiter zugleich. Und auch ein bisschen ein Nachschlagewerk. …» (Reisebegleiter, nicht Reiseplaner).
 - Unter «Lernen»: «Bald kommt das Unterhaltungsspiel «Gleisbau» dazu …»; bei Freigabe von Gleisbau anpassen.
 - Porträt in «Über Taktland» (Anleitung.tsx): Abstand zum Namen am Desktop 30 px, Handy/Tablet 16 px; darunter «Idee und Umsetzung».
