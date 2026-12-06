@@ -129,6 +129,16 @@ function FahrzeugFeld({ m, feld }: { m: Motiv; feld: Feld }) {
         <rect x={0} y={196} width={400} height={14} fill={F.schotter} />
         <rect x={0} y={194} width={400} height={5} fill={F.schiene} />
         <image href={m.url} x={20} y={90} width={360} height={106} preserveAspectRatio="xMidYMax meet" />
+        {/* über Elektroloks die Fahrleitung: Masten an den Rändern, Tragseil, Hänger und der Fahrdraht auf der Höhe des Stromabnehmers (seit 2026-12-06, Michael:
+            «Eigentlich bräuchte es bei den Elektroloks noch Fahrleitungen also Fahrdraht oder?»); die Bilder füllen die Höhe, der Stromabnehmer reicht bis etwa y 93 (Rand des Bilds); Masse gewählt */}
+        {/seite_lok_(libelle|steinbock|adler|blitz)/.test(m.url) && (
+          <g stroke="#3a3a3a" fill="none">
+            {[6, 394].map((x) => <g key={x}><path d={`M${x} 199V58`} strokeWidth={6} /><path d={`M${x} 70H${x < 200 ? x + 26 : x - 26}`} strokeWidth={3} /></g>)}
+            <path d="M0 70H400" strokeWidth={1.5} />
+            {[60, 120, 180, 240, 300, 360].map((x) => <path key={x} d={`M${x} 70V93`} strokeWidth={1} />)}
+            <path d="M0 93H400" strokeWidth={2.2} />
+          </g>
+        )}
       </> : <>
         {/* von oben: das Fahrzeug auf dem geraden Gleis in der Mitte, Weichen und Kurven daneben */}
         {feld.extra.map((d, i) => <GleisPfad key={i} d={d} id={`${id}e${i}`} />)}
