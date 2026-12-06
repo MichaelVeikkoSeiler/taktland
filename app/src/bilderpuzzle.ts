@@ -53,7 +53,8 @@ const PUZZLE_NAMEN: Record<string, string> = {
   'betriebszentrale-nacht': 'Betriebszentrale bei Nacht', 'fuehrerstand-am-see': 'Führerstand am See',
   'kontrolle-in-der-werkstatt': 'Kontrolle in der Werkstatt', 'abfahrt-am-abend': 'Abfahrt am Abend', 'gleisbau-im-tunnel': 'Gleisbau im Tunnel',
   // seit 2026-12-06 eine Montage aus den Seitenansichten der Loks und Wagen (entwuerfe/puzzle/rollmaterial_montage.py; Michael: «Erstelle noch ein Putzlebild als Montage des Rollmaterials»)
-  'loks-und-wagen': 'Loks und Wagen',
+  // seit 2026-12-06 Michaels Bilder einer Spielzeugschachtel voller Züge, Tag und Nacht (mit seinem ChatGPT-Abo; Michael: «Verwende diese Bilder beim Putzle»)
+  'loks-und-wagen': 'Loks und Wagen', 'loks-und-wagen-nacht': 'Loks und Wagen, Nacht',
 }
 const PUZZLE_REIHE = Object.keys(PUZZLE_NAMEN)
 BILDER.push(...Object.entries(PUZZLE_DATEIEN)
