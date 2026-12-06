@@ -14,28 +14,29 @@ export type Belag = 'perron' | 'weg'
 export type Moebel = 'automat' | 'kiosk' | 'velo' | 'bank'
 export type Zugang = 'treppe' | 'rampe' | 'lift'
 /** was auf einem Feld gebaut ist: Belag, Möbel, Unterführung darunter (u), Passerelle darüber (p), Zugang zwischen den Ebenen (z) */
-export interface Bau { b?: Belag; m?: Moebel; u?: 1; p?: 1; z?: Zugang }
-export type Werkzeug = Belag | Moebel | Zugang | 'unterfuehrung' | 'passerelle' | 'abriss'
+/** d: Perrondach über dem Perron (seit der zweiten Runde) */
+export interface Bau { b?: Belag; m?: Moebel; u?: 1; p?: 1; z?: Zugang; d?: 1 }
+export type Werkzeug = Belag | Moebel | Zugang | 'unterfuehrung' | 'passerelle' | 'dach' | 'abriss'
 
 /** Preise in Franken, fürs Spiel gewählt */
 export const PREIS: Record<Exclude<Werkzeug, 'abriss'>, number> = {
-  perron: 200, weg: 40, unterfuehrung: 500, passerelle: 400, treppe: 300, rampe: 600, lift: 1500,
+  perron: 200, weg: 40, dach: 150, unterfuehrung: 500, passerelle: 400, treppe: 300, rampe: 600, lift: 1500,
   automat: 400, kiosk: 900, velo: 500, bank: 80,
 }
 export const WERKZEUG_NAME: Record<Werkzeug, string> = {
-  perron: 'Perron', weg: 'Wegplatten', unterfuehrung: 'Unterführung', passerelle: 'Passerelle', treppe: 'Treppe', rampe: 'Rampe', lift: 'Lift',
+  perron: 'Perron', weg: 'Wegplatten', dach: 'Perrondach', unterfuehrung: 'Unterführung', passerelle: 'Passerelle', treppe: 'Treppe', rampe: 'Rampe', lift: 'Lift',
   automat: 'Billettautomat', kiosk: 'Kiosk', velo: 'Velostation', bank: 'Sitzbank', abriss: 'Abreissen',
 }
 export const WERKZEUG_KURZ: Record<Werkzeug, string> = {
-  perron: 'Perron', weg: 'Weg', unterfuehrung: 'Unterführung', passerelle: 'Passerelle', treppe: 'Treppe', rampe: 'Rampe', lift: 'Lift',
+  perron: 'Perron', weg: 'Weg', dach: 'Dach', unterfuehrung: 'Unterführung', passerelle: 'Passerelle', treppe: 'Treppe', rampe: 'Rampe', lift: 'Lift',
   automat: 'Automat', kiosk: 'Kiosk', velo: 'Velo', bank: 'Bank', abriss: 'Abreissen',
 }
 /** Linien zum Ziehen: diese Werkzeuge malen über mehrere Felder */
-export const ZIEHBAR: Werkzeug[] = ['perron', 'weg', 'unterfuehrung', 'passerelle', 'abriss']
+export const ZIEHBAR: Werkzeug[] = ['perron', 'weg', 'dach', 'unterfuehrung', 'passerelle', 'abriss']
 
 export function kostenVon(b: Bau | undefined): number {
   if (!b) return 0
-  return (b.b ? PREIS[b.b] : 0) + (b.m ? PREIS[b.m] : 0) + (b.u ? PREIS.unterfuehrung : 0) + (b.p ? PREIS.passerelle : 0) + (b.z ? PREIS[b.z] : 0)
+  return (b.b ? PREIS[b.b] : 0) + (b.m ? PREIS[b.m] : 0) + (b.u ? PREIS.unterfuehrung : 0) + (b.p ? PREIS.passerelle : 0) + (b.z ? PREIS[b.z] : 0) + (b.d ? PREIS.dach : 0)
 }
 export const gesamtKosten = (bau: Bau[]) => bau.reduce((s, b) => s + kostenVon(b), 0)
 
@@ -59,6 +60,8 @@ export interface Level {
   billett: number
   /** Anteil, der mit dem Velo von der Stadt kommt oder in die Stadt fährt */
   velo: number
+  /** es regnet: Wartende ohne Dach werden unzufrieden */
+  regen?: boolean
   werkzeuge: Werkzeug[]
   seed: number
 }
@@ -66,7 +69,7 @@ export interface Level {
 const GRUND_W: Werkzeug[] = ['perron', 'weg', 'unterfuehrung', 'treppe', 'bank']
 const MIT_PASS: Werkzeug[] = [...GRUND_W, 'passerelle', 'automat', 'kiosk']
 const MIT_LIFT: Werkzeug[] = [...MIT_PASS, 'rampe', 'lift']
-const ALLE_W: Werkzeug[] = ['perron', 'weg', 'unterfuehrung', 'passerelle', 'treppe', 'rampe', 'lift', 'automat', 'kiosk', 'velo', 'bank']
+const ALLE_W: Werkzeug[] = ['perron', 'weg', 'dach', 'unterfuehrung', 'passerelle', 'treppe', 'rampe', 'lift', 'automat', 'kiosk', 'velo', 'bank']
 
 /** Zeit in Sekunden ab Beginn des Betriebs */
 const m = (min: number, s = 0) => min * 60 + s
@@ -168,8 +171,8 @@ export const LEVELS: Level[] = [
     stufenlos: 0.2, billett: 0.25, velo: 0, werkzeuge: MIT_LIFT,
   },
   {
-    nr: 4, titel: 'Stosszeit', seed: 41, start: '07:30', dauer: m(30), budget: 18000,
-    ziel: 'Morgens um halb acht: viermal so viele Fahrgäste. Breite Perrons, mehrere Abgänge und kurze Wege verhindern Gedränge.',
+    nr: 4, titel: 'Stosszeit', seed: 41, start: '07:30', dauer: m(30), budget: 22000, regen: true,
+    ziel: 'Morgens um halb acht, und es regnet: viermal so viele Fahrgäste. Breite Perrons, mehrere Abgänge und Perrondächer helfen.',
     karte: [
       'HHHHHHSHHHHHHH',
       '...........BB.',
@@ -304,6 +307,10 @@ export function bauenPruefen(p: Plan, bau: Bau[], k: number, w: Werkzeug): strin
   const g = p.grund[k], b = bau[k]
   switch (w) {
     case 'abriss': return null
+    case 'dach':
+      if (b.b !== 'perron') return 'Ein Dach gehört über einen Perron.'
+      if (b.d) return ''
+      return null
     case 'perron': case 'weg':
       if (g !== 'boden') return g === 'gleis' ? 'Auf dem Gleis geht das nicht.' : 'Hier ist kein Bauplatz.'
       if (b.m) return 'Hier steht schon etwas.'
@@ -331,7 +338,8 @@ export function bauenPruefen(p: Plan, bau: Bau[], k: number, w: Werkzeug): strin
 export function bauen(bau: Bau[], k: number, w: Werkzeug): Bau[] {
   const neu = bau.slice(), b = { ...bau[k] }
   if (w === 'abriss') { neu[k] = {}; return neu }
-  if (w === 'perron' || w === 'weg') b.b = w
+  if (w === 'dach') b.d = 1
+  else if (w === 'perron' || w === 'weg') { b.b = w; if (w === 'weg') delete b.d }
   else if (w === 'unterfuehrung') b.u = 1
   else if (w === 'passerelle') b.p = 1
   else if (w === 'treppe' || w === 'rampe' || w === 'lift') b.z = w
@@ -433,6 +441,8 @@ export interface Fahrgast {
   zufr: number
   wandern: number
   kiosk: boolean; bank: boolean; ohneBillett: boolean; ohneVelo: boolean
+  /** hat im Regen ohne Dach gewartet */
+  nass: boolean
   /** Zeile des Felds für die Wegsuche */
   feldKey: string
 }
@@ -441,7 +451,7 @@ export interface Ergebnis {
   total: number; erreicht: number; verpasst: number
   fehler: Record<Grundfehler, number>
   zufr: number; kosten: number; einnahmen: number; punkte: number; sterne: number
-  ohneBillett: number; ohneVelo: number
+  ohneBillett: number; ohneVelo: number; nass: number
   hitze: Float32Array
   /** Gleise ohne Perron */
   ohnePerron: number[]
@@ -516,7 +526,7 @@ export class Betrieb {
         this.gaeste.push({
           id: id++, von: s.von, nach: s.nach, stufenlos, billett, velo, start, halte, status: 'neu',
           knoten: -1, nachK: -1, t0: 0, t1: 0, zugang: null, seit: 0, ende: 0, gehzeit: 0, ideal: 0, zufr: 100, wandern: 0,
-          kiosk: false, bank: false, ohneBillett: false, ohneVelo: false, feldKey: '',
+          kiosk: false, bank: false, ohneBillett: false, ohneVelo: false, nass: false, feldKey: '',
         })
       }
     }
@@ -739,14 +749,37 @@ export class Betrieb {
 
   fertigMachen(g: Fahrgast) {
     this.besetzt[g.knoten] = Math.max(0, this.besetzt[g.knoten] - (g.status === 'wartet' ? 0.5 : 1))
+    const wartete = g.status === 'wartet' ? this.t - g.seit : 0
     g.status = 'ok'; g.seit = this.t; g.ende = this.t
     // Zufriedenheit: Umwege durch Gedränge, Wartestellen, fehlender Automat oder Veloplatz, Bank
     let z = g.zufr
     if (g.ideal > 0) z -= Math.min(35, 45 * Math.max(0, g.gehzeit / g.ideal - 1))
     if (g.ohneBillett) z -= 25
     if (g.ohneVelo) z -= 25
+    // im Regen ohne Dach gewartet (mehr als 20 s, am Feld, wo er einsteigt; gewählt)
+    if (this.p.level.regen && g.nach.art !== 'stadt' && wartete > 20 && !this.bau[Math.floor(g.knoten / E)]?.d && g.knoten % E === 0) { g.nass = true; z -= 35 }
     if (g.bank) z += 8
     g.zufr = Math.max(0, Math.min(100, z))
+  }
+
+  /** der restliche Weg eines Fahrgasts zu seinem nächsten Ziel (Knoten) und die Felder seines Ziels, für die Anzeige */
+  wegVon(g: Fahrgast): { knoten: number[]; ziel: number[] } {
+    const raus: number[] = []
+    const { felder } = this.ziele(g)
+    if (g.status === 'ok') return { knoten: raus, ziel: [] }
+    if (g.status === 'weg' || g.knoten < 0) return { knoten: raus, ziel: felder }
+    const f = this.felder.get(g.feldKey)
+    let k = g.nachK >= 0 ? g.nachK : g.knoten
+    raus.push(g.knoten)
+    if (g.nachK >= 0) raus.push(g.nachK)
+    if (!f) return { knoten: raus, ziel: felder }
+    for (let n = 0; n < 400 && f[k] > 0; n++) {
+      let best = -1
+      nachbarn(this.nz, k, g.stufenlos, (b) => { if (f[b] < f[k] && (best < 0 || f[b] < f[best])) best = b })
+      if (best < 0) break
+      raus.push(best); k = best
+    }
+    return { knoten: raus, ziel: felder }
   }
 
   /** Lage zum Zeichnen: x, y in Feldern, Ebene (0, 1, 2 auch gemischt) */
@@ -773,13 +806,14 @@ export class Betrieb {
 
   ergebnis(): Ergebnis {
     const fehler: Record<Grundfehler, number> = { perron: 0, weg: 0, stufen: 0, spaet: 0 }
-    let erreicht = 0, summe = 0, ohneBillett = 0, ohneVelo = 0
+    let erreicht = 0, summe = 0, ohneBillett = 0, ohneVelo = 0, nass = 0
     for (const g of this.gaeste) {
       if (g.status === 'ok') erreicht++
       else if (g.fehler) fehler[g.fehler]++
       summe += g.status === 'ok' ? g.zufr : 0
       if (g.ohneBillett) ohneBillett++
       if (g.ohneVelo) ohneVelo++
+      if (g.nass) nass++
     }
     const total = this.gaeste.length
     const zufr = total ? summe / total : 0
@@ -789,7 +823,7 @@ export class Betrieb {
     const punkte = Math.round(60 * anteil + 30 * (zufr / 100) + 10 * rest * anteil)
     const sterne = anteil >= 0.98 && zufr >= 75 ? 3 : anteil >= 0.9 && zufr >= 55 ? 2 : anteil >= 0.7 ? 1 : 0
     const ohnePerron = this.p.level.zuege.filter((z) => !this.zugFelderVon.get(z.id)?.length).map((z) => z.gleis)
-    return { total, erreicht, verpasst: total - erreicht, fehler, zufr, kosten, einnahmen: this.einnahmen, punkte, sterne, ohneBillett, ohneVelo, hitze: this.hitze, ohnePerron: [...new Set(ohnePerron)] }
+    return { total, erreicht, verpasst: total - erreicht, fehler, zufr, kosten, einnahmen: this.einnahmen, punkte, sterne, ohneBillett, ohneVelo, nass, hitze: this.hitze, ohnePerron: [...new Set(ohnePerron)] }
   }
 }
 
@@ -801,6 +835,9 @@ export function uhr(level: Level, t: number): string {
   return `${String(Math.floor(s / 3600) % 24).padStart(2, '0')}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}`
 }
 /** Zahlen ab 1000 mit Apostroph */
+/** Ebene eines Knotens (0 oben, 1 unten, 2 darüber) und sein Feld */
+export const knotenFeld = (k: number) => Math.floor(k / E)
+export const knotenEbene = (k: number) => k % E
 export const zahl = (n: number) => Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, "'")
 
 export const fahrgaesteVon = (l: Level) => l.stroeme.reduce((s, x) => s + x.n, 0)
@@ -819,6 +856,9 @@ export function speicherLesen(): Gespeichert {
 export function speicherSchreiben(neu: Partial<Gespeichert>) {
   try { localStorage.setItem(SPEICHER, JSON.stringify({ ...speicherLesen(), ...neu })) } catch { /* ohne Speicher geht es weiter */ }
 }
+/** Level n ist frei, wenn das vorige mindestens einen Stern hat */
+export const istFrei = (nr: number, sterne: Record<number, number>) => nr <= 1 || (sterne[nr - 1] ?? 0) >= 1
+
 export function bauLesen(nr: number, p: Plan): Bau[] {
   const b = speicherLesen().bau[nr]
   return Array.isArray(b) && b.length === p.w * p.h ? b.map((x) => ({ ...(x ?? {}) })) : leererBau(p)

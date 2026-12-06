@@ -120,6 +120,9 @@ export function BankBild({ x, y }: { x: number; y: number }) {
     </g>
   )
 }
+export function DachBild({ x, y }: { x: number; y: number }) {
+  return <g><rect x={x} y={y + 0.15} width={1} height={0.7} fill={F.perron} /><rect x={x + 0.06} y={y + 0.22} width={0.88} height={0.56} fill="#6a6f75" /><rect x={x + 0.06} y={y + 0.22} width={0.88} height={0.26} fill="#7d838a" /></g>
+}
 export function PerronBild({ x, y }: { x: number; y: number }) {
   return <g><rect x={x} y={y + 0.15} width={1} height={0.7} fill={F.perron} /><line x1={x} x2={x + 1} y1={y + 0.27} y2={y + 0.27} stroke="#fff" strokeWidth={0.05} /></g>
 }
@@ -146,9 +149,13 @@ interface Props {
   hitze?: Float32Array | null
   /** im Bauen: wo die Züge halten */
   geister?: boolean
+  /** ohne Werkzeug: ein Tipp aufs Brett (Lage in Feldern), um einen Fahrgast zu wählen */
+  onWahl?: (x: number, y: number) => void
+  /** der gewählte Fahrgast: sein restlicher Weg (Knoten) und die Felder seines Ziels */
+  auswahl?: { id: number; knoten: number[]; ziel: number[]; farbe: string } | null
 }
 
-export function BahnhofBauBrett({ plan, bau, nacht, betrieb, tick, werkzeug, onBauen, hitze, geister }: Props) {
+export function BahnhofBauBrett({ plan, bau, nacht, betrieb, tick, werkzeug, onBauen, hitze, geister, onWahl, auswahl }: Props) {
   const svg = useRef<SVGSVGElement>(null)
   const druck = useRef<{ letzt: number } | null>(null)
   const { w, h } = plan
@@ -160,6 +167,12 @@ export function BahnhofBauBrett({ plan, bau, nacht, betrieb, tick, werkzeug, onB
     const i = Math.floor(pt.x), j = Math.floor(pt.y)
     if (i < 0 || j < 0 || i >= w || j >= h) return null
     return j * w + i
+  }
+  const tipp = (e: { clientX: number; clientY: number }) => {
+    const s = svg.current, m = s?.getScreenCTM()
+    if (!s || !m || !onWahl) return
+    const pt = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse())
+    onWahl(pt.x, pt.y)
   }
   const runter = (e: RPointerEvent) => {
     if (!onBauen || !werkzeug) return
@@ -180,9 +193,9 @@ export function BahnhofBauBrett({ plan, bau, nacht, betrieb, tick, werkzeug, onB
 
   const vb = `${-RAND} ${-OBEN} ${w + 2 * RAND} ${h + OBEN + RAND}`
   return (
-    <svg ref={svg} viewBox={vb} className={`block w-full select-none ${onBauen ? 'cursor-pointer touch-none' : ''}`} role="img"
+    <svg ref={svg} viewBox={vb} className={`block w-full select-none ${onBauen || onWahl ? 'cursor-pointer' : ''}`} role="img"
          aria-label={`Bahnhof mit ${plan.gleisZeile.length} Gleisen, ${w} × ${h} Felder`}
-         onPointerDown={runter} onPointerMove={bewegen} onPointerUp={los} onPointerCancel={los} onContextMenu={(e) => e.preventDefault()}>
+         onPointerDown={runter} onClick={onWahl ? tipp : undefined} onPointerMove={bewegen} onPointerUp={los} onPointerCancel={los} onContextMenu={(e) => e.preventDefault()}>
       <Grund plan={plan} />
       <Bauten plan={plan} bau={bau} />
       {geister && <Geister plan={plan} />}
@@ -194,7 +207,9 @@ export function BahnhofBauBrett({ plan, bau, nacht, betrieb, tick, werkzeug, onB
       {betrieb && nacht && <ZugLicht betrieb={betrieb} plan={plan} tick={tick} />}
       {hitze && <Hitze plan={plan} hitze={hitze} />}
       {betrieb && !hitze && <Gedraenge betrieb={betrieb} tick={tick} />}
-      {betrieb && <Gaeste betrieb={betrieb} tick={tick} schluss={!!hitze} />}
+      {plan.level.regen && <Regen plan={plan} t={betrieb?.t ?? 0} />}
+      {auswahl && <Auswahl plan={plan} a={auswahl} />}
+      {betrieb && <Gaeste betrieb={betrieb} tick={tick} schluss={!!hitze} gewaehlt={auswahl?.id ?? -1} />}
       {onBauen && werkzeug && <Raster plan={plan} bau={bau} werkzeug={werkzeug} />}
     </svg>
   )
@@ -286,6 +301,18 @@ const Bauten = memo(function Bauten({ plan, bau }: { plan: Plan; bau: Bau[] }) {
 const Oben = memo(function Oben({ plan, bau }: { plan: Plan; bau: Bau[] }) {
   const { w, h } = plan, raus: ReactElement[] = []
   const hat = (i: number, j: number) => i >= 0 && j >= 0 && i < w && j < h && !!bau[j * w + i].p
+  const dach = (i: number, j: number) => i >= 0 && j >= 0 && i < w && j < h && !!bau[j * w + i].d
+  // Perrondächer: ein dunkles Band mit First über zusammenhängenden Feldern, Stützen alle zwei Felder (gezeichnet, gewählt)
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    if (!dach(i, j)) continue
+    const l = dach(i - 1, j), r = dach(i + 1, j)
+    raus.push(<g key={`d${i},${j}`} opacity={0.82}>
+      <rect x={i + (l ? 0 : 0.06)} y={j + 0.18} width={1 - (l ? 0 : 0.06) - (r ? 0 : 0.06)} height={0.64} rx={l || r ? 0 : 0.06} fill="#000" opacity={0.18} transform="translate(0.05 0.07)" />
+      <rect x={i + (l ? 0 : 0.06)} y={j + 0.18} width={1.002 - (l ? 0 : 0.06) - (r ? 0 : 0.06)} height={0.64} fill="#6a6f75" />
+      <rect x={i + (l ? 0 : 0.06)} y={j + 0.18} width={1.002 - (l ? 0 : 0.06) - (r ? 0 : 0.06)} height={0.3} fill="#7d838a" />
+      <line x1={i + (l ? 0 : 0.06)} x2={i + 1 - (r ? 0 : 0.06)} y1={j + 0.48} y2={j + 0.48} stroke="#4c5156" strokeWidth={0.03} />
+    </g>)
+  }
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
     if (!bau[j * w + i].p) continue
     const senk = hat(i, j - 1) || hat(i, j + 1) || !(hat(i - 1, j) || hat(i + 1, j))
@@ -431,10 +458,14 @@ function Hitze({ plan, hitze }: { plan: Plan; hitze: Float32Array }) {
   return <g pointerEvents="none">{raus}</g>
 }
 
-function Gast({ g, x, y, e, t, schluss }: { g: Fahrgast; x: number; y: number; e: number; t: number; schluss: boolean }) {
+/** wo ein Fahrgast gezeichnet wird: leicht versetzt, damit Gruppen nicht auf einem Punkt liegen */
+export function gastPunkt(id: number, x: number, y: number) {
+  return { x: x + (((id * 37) % 11) / 11 - 0.5) * 0.42, y: y + (((id * 53) % 13) / 13 - 0.5) * 0.42 }
+}
+
+function Gast({ g, x, y, e, t, schluss, gewaehlt }: { g: Fahrgast; x: number; y: number; e: number; t: number; schluss: boolean; gewaehlt: boolean }) {
   const ziel = ZIEL_FARBE[g.nach.art]
-  const jitter = ((g.id * 37) % 11) / 11 - 0.5, jy = ((g.id * 53) % 13) / 13 - 0.5
-  const cx = x + jitter * 0.42, cy = y + jy * 0.42
+  const { x: cx, y: cy } = gastPunkt(g.id, x, y)
   if (g.status === 'ok') {
     const alt = t - g.seit
     if (alt > 25 || schluss) return null
@@ -443,22 +474,56 @@ function Gast({ g, x, y, e, t, schluss }: { g: Fahrgast; x: number; y: number; e
   if (g.status === 'weg') return <g><circle cx={cx} cy={cy} r={0.14} fill={WEG_FARBE} stroke="#fff" strokeWidth={0.04} /><path d={`M${cx - 0.06},${cy - 0.06} l0.12,0.12 M${cx + 0.06},${cy - 0.06} l-0.12,0.12`} stroke="#fff" strokeWidth={0.035} /></g>
   const unten = Math.max(0, 1 - Math.abs(e - 1)) // Anteil in der Unterführung
   return (
-    <g opacity={1 - 0.55 * unten}>
-      <circle cx={cx} cy={cy} r={0.13} fill={ziel} stroke="#fff" strokeWidth={0.035} />
+    <g opacity={gewaehlt ? 1 : 1 - 0.55 * unten}>
+      {gewaehlt && <circle cx={cx} cy={cy} r={0.3} fill="none" stroke="#a8102e" strokeWidth={0.07} />}
+      <circle cx={cx} cy={cy} r={gewaehlt ? 0.17 : 0.13} fill={ziel} stroke="#fff" strokeWidth={0.035} />
       {g.stufenlos && <circle cx={cx} cy={cy} r={0.055} fill="#fff" />}
     </g>
   )
 }
 
-function Gaeste({ betrieb, schluss }: { betrieb: Betrieb; tick: number; schluss: boolean }) {
+function Gaeste({ betrieb, schluss, gewaehlt }: { betrieb: Betrieb; tick: number; schluss: boolean; gewaehlt: number }) {
   const raus: ReactElement[] = []
+  let letzt: ReactElement | null = null
   for (const g of betrieb.gaeste) {
     if (g.status === 'neu') continue
     const l = betrieb.lage(g)
     if (!l) continue
-    raus.push(<Gast key={g.id} g={g} x={l.x} y={l.y} e={l.e} t={betrieb.t} schluss={schluss} />)
+    if (g.id !== gewaehlt) raus.push(<Gast key={g.id} g={g} x={l.x} y={l.y} e={l.e} t={betrieb.t} schluss={schluss} gewaehlt={false} />)
+    else letzt = <Gast key={g.id} g={g} x={l.x} y={l.y} e={l.e} t={betrieb.t} schluss={false} gewaehlt />
   }
-  return <g pointerEvents="none">{raus}</g>
+  return <g pointerEvents="none">{raus}{letzt}</g>
+}
+
+/** der Weg des gewählten Fahrgasts: gestrichelte Linie, unten blasser; sein Ziel umrandet */
+function Auswahl({ plan, a }: { plan: Plan; a: { knoten: number[]; ziel: number[]; farbe: string } }) {
+  const pt = (k: number) => { const f = Math.floor(k / 3); return [(f % plan.w) + 0.5, Math.floor(f / plan.w) + 0.5] }
+  const d = a.knoten.map((k, n) => { const [x, y] = pt(k); return `${n ? 'L' : 'M'}${x},${y}` }).join(' ')
+  return (
+    <g pointerEvents="none">
+      {a.ziel.map((k) => <rect key={k} x={(k % plan.w) + 0.06} y={Math.floor(k / plan.w) + 0.06} width={0.88} height={0.88} rx={0.1} fill={a.farbe} fillOpacity={0.18} stroke={a.farbe} strokeWidth={0.06} />)}
+      {a.knoten.length > 1 && <>
+        <path d={d} fill="none" stroke="#fff" strokeWidth={0.16} strokeLinecap="round" strokeLinejoin="round" opacity={0.85} />
+        <path d={d} fill="none" stroke="#a8102e" strokeWidth={0.08} strokeDasharray="0.18 0.1" strokeLinecap="round" strokeLinejoin="round" />
+      </>}
+    </g>
+  )
+}
+
+/** Regen über dem Brett (Level mit Regen): schräge Striche, die im Betrieb fallen (gezeichnet, gewählt) */
+function Regen({ plan, t }: { plan: Plan; t: number }) {
+  const n = Math.round(plan.w * plan.h * 0.9), raus: ReactElement[] = []
+  for (let k = 0; k < n; k++) {
+    const x0 = zufall(k, 1) * (plan.w + 1) - 0.5, y0 = zufall(k, 2) * (plan.h + OBEN) - OBEN
+    const v = 0.8 + zufall(k, 3) * 0.6, y = ((y0 + OBEN + t * v * 0.6) % (plan.h + OBEN)) - OBEN, x = x0 - ((t * v * 0.15) % 1)
+    raus.push(<line key={k} x1={x} y1={y} x2={x - 0.08} y2={y + 0.3} />)
+  }
+  return (
+    <g pointerEvents="none">
+      <clipPath id="bb-regen"><rect x={0} y={-0.4} width={plan.w} height={plan.h + 0.4} /></clipPath>
+      <g clipPath="url(#bb-regen)" stroke="#9cc4e8" strokeWidth={0.025} strokeLinecap="round" opacity={0.7}>{raus}</g>
+    </g>
+  )
 }
 
 // ---------- Nacht ----------

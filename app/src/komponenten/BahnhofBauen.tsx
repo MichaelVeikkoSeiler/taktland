@@ -7,12 +7,14 @@ import { SpielVerlauf } from './SpielVerlauf'
 import { partieMerken } from '../spielverlauf'
 import { antwortTon, knopfTon, reiterTon, tonSpielen } from '../audio'
 import { useDunkel } from '../einstellungen'
+import { BahnhofBauZoom } from './BahnhofBauZoom'
+import { useEchtesVollbild } from './Netzkarte'
 import {
-  Betrieb, bauen, bauenPruefen, bauLesen, type Bau, type Ergebnis, fahrgaesteVon, gesamtKosten, LEVELS, leererBau, planVon, PREIS,
+  Betrieb, bauen, bauenPruefen, bauLesen, istFrei, type Bau, type Ergebnis, fahrgaesteVon, gesamtKosten, LEVELS, leererBau, planVon, PREIS,
   speicherLesen, speicherSchreiben, uhr, type Werkzeug, WERKZEUG_KURZ, WERKZEUG_NAME, zahl,
 } from '../bahnhofbau'
 import {
-  AutomatBild, BahnhofBauBrett, BankBild, KioskBild, LiftBild, OK_FARBE, PassBild, PerronBild, RampeBild, TreppeBild, UnterBild, VeloBild, WEG_FARBE, WegBild, ZIEL_FARBE,
+  AutomatBild, BahnhofBauBrett, BankBild, DachBild, gastPunkt, KioskBild, LiftBild, OK_FARBE, PassBild, PerronBild, RampeBild, TreppeBild, UnterBild, VeloBild, WEG_FARBE, WegBild, ZIEL_FARBE,
 } from './BahnhofBauBrett'
 
 /** «1 Fahrgast kam», «3 Fahrgäste kamen» */
@@ -25,7 +27,7 @@ type Phase = 'wahl' | 'bauen' | 'betrieb' | 'fertig'
 
 function WerkzeugZeichen({ w }: { w: Werkzeug }) {
   const inhalt: Record<Werkzeug, ReactNode> = {
-    perron: <PerronBild x={0} y={0} />, weg: <WegBild x={0} y={0} />, unterfuehrung: <UnterBild x={0} y={0} />,
+    perron: <PerronBild x={0} y={0} />, dach: <DachBild x={0} y={0} />, weg: <WegBild x={0} y={0} />, unterfuehrung: <UnterBild x={0} y={0} />,
     passerelle: <PassBild x={0} y={0} />, treppe: <TreppeBild x={0} y={0} />, rampe: <RampeBild x={0} y={0} />, lift: <LiftBild x={0} y={0} />,
     automat: <AutomatBild x={0} y={0} />, kiosk: <KioskBild x={0} y={0} />, velo: <VeloBild x={0} y={0} />, bank: <BankBild x={0} y={0} />,
     abriss: <path d="M0.25,0.25 L0.75,0.75 M0.75,0.25 L0.25,0.75" stroke="currentColor" strokeWidth={0.09} strokeLinecap="round" />,
@@ -57,6 +59,14 @@ function Punkt({ farbe, innen = false, kreuz = false, ring = false }: { farbe: s
   )
 }
 
+function Schloss() {
+  return (
+    <svg viewBox="0 0 16 16" className="inline-block size-3.5 align-[-2px]" fill="none" stroke="currentColor" strokeWidth={1.6} aria-label="gesperrt" role="img">
+      <rect x={3} y={7} width={10} height={7} rx={1.5} fill="currentColor" stroke="none" /><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" />
+    </svg>
+  )
+}
+
 /** Bahnhof gestalten: Aufbauspiel um den Bahnhof (Michael, 2026-12-06: «hammermässig spannend»); Logik in src/bahnhofbau.ts */
 export function BahnhofBauen() {
   const nacht = useDunkel()
@@ -74,6 +84,13 @@ export function BahnhofBauen() {
   const [ergebnis, setErgebnis] = useState<Ergebnis | null>(null)
   const betrieb = useRef<Betrieb | null>(null)
   const oben = useRef<HTMLParagraphElement>(null)
+  const [voll, setVoll] = useState(false)
+  useEchtesVollbild(voll, setVoll)
+  /** der gewählte Fahrgast (Tipp aufs Brett im Betrieb und danach) */
+  const [gewaehlt, setGewaehlt] = useState<number | null>(null)
+  /** der Bau vor dem laufenden Strich: kommt ein zweiter Finger (Zoom), wird er zurückgenommen */
+  const vorStrich = useRef<Bau[] | null>(null)
+  const gesperrt = useRef(false)
 
   // ein anderes Level: sein Bau
   const levelWechseln = (n: number) => { setNr(n); setBau(bauLesen(n, planVon(LEVELS[n - 1]))); speicherSchreiben({ level: n }) }
@@ -82,6 +99,7 @@ export function BahnhofBauen() {
   const kosten = gesamtKosten(bau), frei = level.budget - kosten
 
   const bauenAn = (k: number, neu: boolean) => {
+    if (neu) { vorStrich.current = bau; gesperrt.current = false } else if (gesperrt.current) return
     const r = bauenPruefen(plan, bau, k, werkzeug)
     if (r === '') return
     if (r) { if (neu) setMeldung(r); return }
@@ -125,12 +143,13 @@ export function BahnhofBauen() {
   }, [phase, tempo, level])
 
   const starten = () => {
+    setGewaehlt(null)
     betrieb.current = new Betrieb(plan, bau)
     setErgebnis(null)
     setPhase('betrieb')
     oben.current?.scrollIntoView({ block: 'start', behavior: 'smooth' })
   }
-  const zumBauen = () => { betrieb.current = null; setErgebnis(null); setPhase('bauen') }
+  const zumBauen = () => { setGewaehlt(null); betrieb.current = null; setErgebnis(null); setPhase('bauen') }
 
   const s = betrieb.current
   const zaehler = s ? s.gaeste.reduce((a, g) => { if (g.status === 'ok') a.ok++; else if (g.status === 'weg') a.weg++; else if (g.status !== 'neu') a.unterwegs++; return a }, { ok: 0, weg: 0, unterwegs: 0 }) : null
@@ -191,6 +210,7 @@ export function BahnhofBauen() {
     if (e.fehler.stufen) h.push(`${fg(e.fehler.stufen, 'mit Rollstuhl oder Kinderwagen kam', 'mit Rollstuhl oder Kinderwagen kamen')} nicht über die Treppen. Eine Rampe oder ein Lift hilft.`)
     if (e.fehler.spaet) h.push(`${fg(e.fehler.spaet, 'kam', 'kamen')} zu spät. Kürzere Wege, breitere Perrons und mehr Abgänge helfen.`)
     if (e.ohneBillett) h.push(`${fg(e.ohneBillett, 'suchte', 'suchten')} einen Billettautomaten.`)
+    if (e.nass) h.push(`${fg(e.nass, 'wartete', 'warteten')} im Regen ohne Perrondach.`)
     if (e.ohneVelo) h.push(`${fg(e.ohneVelo, 'suchte', 'suchten')} einen Platz fürs Velo.`)
     if (e.hitze.some((v) => v > 30)) h.push('Rot und orange: Dort war es eng. Mehr Platz oder ein zweiter Weg verteilt die Leute.')
     if (!h.length) h.push('Alles lief rund. Geht es noch günstiger oder mit kürzeren Wegen?')
@@ -206,12 +226,14 @@ export function BahnhofBauen() {
         <li><b>Perron</b> neben dem Gleis: Nur dort steigt man ein und aus.</li>
         <li><b>Unterführung</b> oder <b>Passerelle</b> führt über die Gleise. Sie muss bis unter oder über die Perrons reichen.</li>
         <li><b>Treppe</b>, <b>Rampe</b> oder <b>Lift</b> auf dem Perron verbindet ihn mit der Unterführung oder Passerelle. Treppen sind schnell, aber nicht stufenlos.</li>
+        <li><b>Perrondach</b> über dem Perron: Wer im Regen wartet, bleibt trocken.</li>
         <li><b>Wegplatten</b> machen Wege über die Wiese schneller. <b>Billettautomat</b>, <b>Velostation</b>, <b>Kiosk</b> (bringt Einnahmen) und <b>Sitzbank</b> machen Fahrgäste zufrieden.</li>
       </ul>
       <p><b>Betrieb:</b> Mit «Betrieb starten» läuft eine halbe Stunde im Zeitraffer. Die Punkte gehen zum Zug (blau), zum Bus (gelb) oder in die Stadt (grau).
-        Grün heisst erreicht, rot verpasst. Orange und rot eingefärbte Felder zeigen Gedränge.</p>
+        Grün heisst erreicht, rot verpasst. Orange und rot eingefärbte Felder zeigen Gedränge. Tippe auf einen Fahrgast: Sein Weg und sein Ziel erscheinen.</p>
+      <p><b>Zoomen:</b> mit zwei Fingern oder mit + und − unten rechts im Brett; daneben das Vollbild.</p>
       <p><b>Auswertung:</b> bis 60 Punkte für erreichte Ziele, 30 für zufriedene Fahrgäste, 10 für gespartes Geld. Drei Sterne gibt es, wenn fast alle ihr Ziel
-        erreichen und zufrieden sind. Dein Bau bleibt auf diesem Gerät gespeichert.</p>
+        erreichen und zufrieden sind. Ein Stern schaltet das nächste Level frei. Dein Bau bleibt auf diesem Gerät gespeichert.</p>
       <p className={LEISE}><b>Erläuterung</b> (allgemein, nicht zu einem bestimmten Bahnhof): Ein Perron ist die erhöhte Fläche neben dem Gleis, von der man in den Zug steigt.
         Ist seine Kante etwa so hoch wie der Boden im Zug, kommt man ohne Stufe hinein; 55 cm über der Schiene ist eine solche Höhe für viele Züge mit tiefem Einstieg.
         Stufenlos heisst: ohne Treppe erreichbar, mit Rampe oder Lift. Das brauchen Menschen im Rollstuhl, mit Kinderwagen, Rollator oder schwerem Gepäck.</p>
@@ -230,11 +252,12 @@ export function BahnhofBauen() {
 
   // ---------- Wahl ----------
   if (phase === 'wahl') {
+    const frei1 = istFrei(level.nr, sterne)
     return (
       <div className="px-4 pb-8">
         <Zurueck onClick={() => { window.location.hash = '#/spiele' }} text="Alle Spiele" />
         <SpielTitel titel="Bahnhof gestalten">{anleitung}</SpielTitel>
-        {wahl('Level', nr, LEVELS.map((l) => [l.nr, <span key={l.nr} className="block">{l.nr}<span className="block text-xs">{sterne[l.nr] ? '★'.repeat(sterne[l.nr]) : ' '}</span></span>]), (w) => levelWechseln(w))}
+        {wahl('Level', nr, LEVELS.map((l) => [l.nr, <span key={l.nr} className="block">{l.nr}<span className="block text-xs">{sterne[l.nr] ? '★'.repeat(sterne[l.nr]) : istFrei(l.nr, sterne) ? ' ' : <Schloss />}</span></span>]), (w) => levelWechseln(w))}
         <div className="kachel mt-4 p-4 md:max-w-xl">
           <p className="text-xs font-bold uppercase tracking-wide text-sbb-red">Level {level.nr}</p>
           <h2 className="text-xl font-bold">{level.titel}</h2>
@@ -242,19 +265,59 @@ export function BahnhofBauen() {
           <p className={`mt-2 ${LEISE}`}>{level.zuege.length} Züge, {level.busse.length} Busse, {fahrgaesteVon(level)} Fahrgäste · Budget {zahl(level.budget)} Fr.
             {level.stufenlos > 0 && ' · mit stufenlosem Zugang'}</p>
           {(sterne[level.nr] ?? 0) > 0 && <p className="mt-1"><Sterne n={sterne[level.nr]} /></p>}
+          {!frei1 && <p className="mt-2 flex items-center gap-1.5 text-sm font-medium"><Schloss /> Noch gesperrt: Hol zuerst in Level {level.nr - 1} mindestens einen Stern.</p>}
         </div>
-        <div className="mt-6"><button type="button" className={SPIELEN_KNOPF} onClick={() => { setPhase('bauen'); setMeldung(null) }}>Spielen</button></div>
+        <div className="mt-6"><button type="button" className={SPIELEN_KNOPF} disabled={!frei1} onClick={() => { setPhase('bauen'); setMeldung(null) }}>Spielen</button></div>
         <SpielVerlauf spiel="bahnhofbau" zugeklappt />
         {quellen}
       </div>
     )
   }
 
+  // ein Tipp im Betrieb wählt den nächsten Fahrgast bis 0,6 Felder daneben
+  const waehlen = (x: number, y: number) => {
+    const b = betrieb.current
+    if (!b) return
+    let best: number | null = null, bd = 0.6
+    for (const g of b.gaeste) {
+      if (g.status === 'neu') continue
+      const l = b.lage(g)
+      if (!l) continue
+      const p = gastPunkt(g.id, l.x, l.y), d = Math.hypot(p.x - x, p.y - y)
+      if (d < bd) { bd = d; best = g.id }
+    }
+    if (best !== gewaehlt) reiterTon()
+    setGewaehlt(best)
+  }
+  const gast = gewaehlt !== null ? betrieb.current?.gaeste.find((g) => g.id === gewaehlt) ?? null : null
+  const gastWeg = gast && betrieb.current ? betrieb.current.wegVon(gast) : null
+  const gastText = (() => {
+    if (!gast || !betrieb.current) return null
+    const b = betrieb.current, n = gast.nach
+    const ziel = n.art === 'stadt' ? 'in die Stadt' : n.art === 'bus' ? `zum Bus, ab ${uhr(level, b.bus(n.id).ab)}` : `zum Zug auf Gleis ${b.zug(n.id).gleis}, ab ${uhr(level, b.zug(n.id).ab)}`
+    const von = gast.von.art === 'stadt' ? 'aus der Stadt' : gast.von.art === 'bus' ? 'vom Bus' : `vom Zug auf Gleis ${b.zug(gast.von.id).gleis}`
+    const zuerst = gast.halte.length && gast.status !== 'ok' && gast.status !== 'weg' ? ` Zuerst ${gast.halte[0] === 'automat' ? 'zum Billettautomaten' : 'zur Velostation'}.` : ''
+    const stand = gast.status === 'ok' ? 'Erreicht.' : gast.status === 'weg'
+      ? `Verpasst: ${gast.fehler === 'perron' ? 'kein Perron' : gast.fehler === 'stufen' ? 'kein Weg ohne Stufen' : gast.fehler === 'spaet' ? 'zu spät' : 'kein Weg'}.`
+      : gast.status === 'wartet' ? 'Wartet.' : gast.status === 'dienst' ? (gast.halte[0] === 'automat' ? 'Kauft ein Billett.' : 'Stellt das Velo ab.') : 'Unterwegs.'
+    return `Fahrgast ${von} ${ziel}.${gast.stufenlos ? ' Braucht einen Weg ohne Stufen.' : ''}${zuerst} ${stand}`
+  })()
+
   const brett = (
-    <div className="mt-3 overflow-hidden rounded-lg" style={{ maxWidth: `min(100%, calc((100svh - 190px) * ${((plan.w + 0.36) / (plan.h + 1.43)).toFixed(3)}))` }}>
-      <BahnhofBauBrett plan={plan} bau={bau} nacht={nacht} betrieb={phase === 'bauen' ? null : betrieb.current} tick={tick}
-                       werkzeug={phase === 'bauen' ? werkzeug : null} onBauen={phase === 'bauen' ? bauenAn : undefined}
-                       hitze={phase === 'fertig' ? ergebnis?.hitze : null} geister={phase === 'bauen'} />
+    <div className="mt-3" style={{ maxWidth: `min(100%, calc((100svh - ${voll ? 110 : 190}px) * ${((plan.w + 0.36) / (plan.h + 1.43)).toFixed(3)}))` }}>
+      <BahnhofBauZoom voll={voll} setVoll={setVoll} verschiebenMitEinem={phase !== 'bauen'}
+                      onZweiFinger={() => { if (phase === 'bauen' && vorStrich.current) { gesperrt.current = true; bauSetzen(vorStrich.current); vorStrich.current = null } }}>
+        <BahnhofBauBrett plan={plan} bau={bau} nacht={nacht} betrieb={phase === 'bauen' ? null : betrieb.current} tick={tick}
+                         werkzeug={phase === 'bauen' ? werkzeug : null} onBauen={phase === 'bauen' ? bauenAn : undefined}
+                         hitze={phase === 'fertig' ? ergebnis?.hitze : null} geister={phase === 'bauen'}
+                         onWahl={phase === 'bauen' ? undefined : waehlen}
+                         auswahl={gast && gastWeg ? { id: gast.id, knoten: gastWeg.knoten, ziel: gastWeg.ziel, farbe: ZIEL_FARBE[gast.nach.art] } : null} />
+      </BahnhofBauZoom>
+      {phase !== 'bauen' && (
+        <p className={`mt-1.5 min-h-10 ${gastText ? 'text-sm leading-snug' : LEISE}`} aria-live="polite">
+          {gastText ?? 'Tippe auf einen Fahrgast, um seinen Weg und sein Ziel zu sehen. Zwei Finger oder + und − zoomen.'}
+        </p>
+      )}
     </div>
   )
 
@@ -262,7 +325,8 @@ export function BahnhofBauen() {
     <div className="px-4 pb-8">
       <Zurueck onClick={() => { if (phase === 'bauen') setPhase('wahl'); else zumBauen() }} text={phase === 'bauen' ? 'Levels' : 'Weiter bauen'} />
       <SpielTitel titel="Bahnhof gestalten">{anleitung}</SpielTitel>
-      <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_22rem] xl:gap-8">
+      <div className={voll ? 'fixed inset-0 z-[60] overflow-y-auto bg-white px-3 pb-6 pt-[max(8px,env(safe-area-inset-top))] xl:grid xl:grid-cols-[minmax(0,1fr)_22rem] xl:gap-8 dark:bg-sbb-midnight'
+        : 'xl:grid xl:grid-cols-[minmax(0,1fr)_22rem] xl:gap-8'}>
         <div className="min-w-0">
           <p ref={oben} className="mt-3 scroll-mt-2 text-xs font-bold uppercase tracking-wide text-sbb-red">Level {level.nr} · {level.titel}</p>
           {phase === 'bauen' && (
