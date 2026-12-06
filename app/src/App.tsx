@@ -116,7 +116,7 @@ function seiteAusAdresse(): Seite {
   if (h === '#/favoriten') return { art: 'favoriten' }
   // #/audio: früher ein eigener Reiter, heute ein Teil der Einstellungen
   if (h === '#/einstellungen' || h === '#/audio') return { art: 'einstellungen' }
-  if (h === '#/anleitung') return { art: 'anleitung' }
+  if (h === '#/anleitung' || h === '#/anleitung/mehr') return { art: 'anleitung' }
   // #/linien: die frühere Adresse, damit alte Lesezeichen weiter gehen
   if (h === '#/strecken' || h === '#/linien') return { art: 'linien' }
   const blatt = /^#\/fahrtblatt(?:\?(.*))?$/.exec(h)

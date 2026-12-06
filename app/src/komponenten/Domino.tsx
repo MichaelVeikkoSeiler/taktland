@@ -2,6 +2,7 @@
  * «Linien-Domino» (Michael, 2026-11-29): von A nach B Stein an Stein legen, Logik in src/domino.ts. Ein Stein passt, wenn eines seiner Enden der
  * Bahnhof am Ende der Kette ist; er dreht sich dann von selbst. Ein falscher Stein führt in eine Sackgasse: zurücknehmen kostet Punkte.
  */
+import { SPIELEN_KNOPF } from './SpielKnopf'
 import { partieMerken } from '../spielverlauf'
 import { SpielVerlauf } from './SpielVerlauf'
 import { forwardRef, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
@@ -16,6 +17,7 @@ import type { StreckenNetz } from '../typen'
 import { wegSuchen } from '../wegsuche'
 import { abschnittVerlauf } from './Fahrplanspiele'
 import { type Box, KartenPlatz, lage, Netzkarte, pfad, SEITENVERHAELTNIS, useKarte } from './Netzkarte'
+import { Klappe } from './Klappe'
 import { Zurueck } from './Zurueck'
 
 const ROT = 'min-h-12 rounded-lg bg-sbb-red px-6 font-bold text-white hover:bg-sbb-red125 disabled:opacity-40'
@@ -239,7 +241,7 @@ export function Domino() {
           Kette, wo einer seiner Bahnhöfe passt. Manche Steine führen in eine Sackgasse.
         </p>
         {best !== null && <p className={`mt-1 ${LEISE}`}>Dein Bestwert: {best} Punkte</p>}
-        <button type="button" disabled={!vorrat} onClick={starten} className={`mt-4 ${ROT}`}>{vorrat ? 'Spielen' : 'Netz wird geladen …'}</button>
+        <button type="button" disabled={!vorrat} onClick={starten} className={`mt-4 ${SPIELEN_KNOPF}`}>{vorrat ? 'Spielen' : 'Netz wird geladen …'}</button>
       </>}
       {runden && !runden.length && <p className="mt-4">Es liess sich keine passende Runde finden.</p>}
 
@@ -324,10 +326,12 @@ export function Domino() {
       )}
       {runden && runden.length > 0 && nr >= runden.length ? <SpielVerlauf spiel="domino" /> : <SpielVerlauf spiel="domino" zugeklappt />}
 
-      <p className={`mt-8 max-w-xl ${LEISE}`}>
+      <Klappe className="mt-8">
+      <p className={`max-w-xl ${LEISE}`}>
         Daten: das Netz der Seite «Strecke» (Abschnitte mit Personenzügen laut Zugzahlen der SBB, Strecken anderer Bahnen aus dem Schienennetz
         des BAV), der kürzeste Weg darin; gross sind die Bahnhöfe mit den meisten Ein- und Aussteigenden laut den Daten der SBB.
       </p>
+      </Klappe>
     </div>
   )
 }

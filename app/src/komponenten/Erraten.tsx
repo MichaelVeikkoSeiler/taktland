@@ -1,3 +1,4 @@
+import { SPIELEN_KNOPF } from './SpielKnopf'
 import { useEffect, useMemo, useState } from 'react'
 import { partieMerken as verlaufMerken } from '../spielverlauf'
 import { SpielVerlauf } from './SpielVerlauf'
@@ -14,6 +15,7 @@ import { Ladefehler } from './Ladefehler'
 import { Zurueck } from './Zurueck'
 import { genau } from './Objekte'
 import { raenge } from '../schweiz11'
+import { Klappe } from './Klappe'
 import { antwortTon, reiterTon } from '../audio'
 
 const KANTONSNAME: Record<string, string> = {
@@ -222,17 +224,19 @@ export function Erraten({ index }: { index: BahnhofIndex | null }) {
             </>
           ) : (
             <button type="button" disabled={anzahl < e.fragen || !namenOk} onClick={starten}
-                    className="min-h-12 w-full rounded-lg bg-sbb-red px-6 font-bold text-white hover:bg-sbb-red125 disabled:opacity-40 md:w-auto">
-              Spiel starten
+                    className={SPIELEN_KNOPF}>
+              Spielen
             </button>
           )}
-          <p className="mt-4 text-xs leading-relaxed text-sbb-metal dark:text-sbb-storm">
+          <Klappe className="mt-4">
+          <p className="text-xs leading-relaxed text-sbb-metal dark:text-sbb-storm">
             Die Karten zeigen Kanton und Bezirk, Ein- und Aussteigende pro Werktag (SBB), Höhe, die Bahn der Infrastruktur und
             die Unternehmen, deren Züge dort halten, alles aus den Daten der Bahnhofseiten. Leicht, mittel und schwer ergeben
             sich aus dem Rang bei den Ein- und Aussteigenden: die obersten 20 % leicht, bis 50 % mittel, der Rest schwer.
             Die erste aufgedeckte Karte ist gratis, jede weitere kostet {PUNKTE_JE_HINWEIS} Punkte, der Bezirk {KOSTEN.bezirk}; mit höchstens einer Karte gibt es {PUNKTE_HOECHST}. Ergebnisse bleiben
             auf diesem Gerät.
           </p>
+          </Klappe>
           {!partie && <SpielVerlauf spiel="erraten" zugeklappt />}
         </div>
       )}

@@ -1,3 +1,4 @@
+import { SPIELEN_KNOPF } from './SpielKnopf'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { partieMerken } from '../spielverlauf'
 import { SpielVerlauf } from './SpielVerlauf'
@@ -13,6 +14,7 @@ import type { PultAussen } from './Fuehrerpult'
 import { Ladefehler } from './Ladefehler'
 import { type KartenPin, Schweiz11Karte } from './Schweiz11Karte'
 import { nachKennung } from './Strecke'
+import { Klappe } from './Klappe'
 import { Zurueck } from './Zurueck'
 
 const GelaendeFahrt = lazy(() => ladenVerfolgen(import('./Relief')).then((m) => ({ default: m.GelaendeFahrt })))
@@ -65,9 +67,9 @@ export function WoBinIch({ index }: { index: BahnhofIndex | null }) {
         {RUNDEN} Runden, je {FAHRT_S} Sekunden Fahrt. Am Pult wählst du das Tempo und hältst an. Mit einer VR-Brille geht es auch
         dort.
       </p>
-      <h2 className="mt-6 text-lg font-bold">Hilfen auf der Karte</h2>
-      <p className="mt-1 text-sm text-sbb-metal dark:text-sbb-storm">
-        Jede kostet {Math.round(HILFE_ABZUG * 100)} % der möglichen Punkte. Die Wahl gilt für die ganze Partie.
+      {/* Überschrift klein und grau wie die Einstellungen der anderen Spiele (seit 2026-12-06, Michael: «Ja, alle fünf umsetzen bitte»; vorher fett) */}
+      <p className="mt-5 text-sm text-sbb-metal dark:text-sbb-storm">
+        Hilfen auf der Karte: jede kostet {Math.round(HILFE_ABZUG * 100)} % der möglichen Punkte, die Wahl gilt für die ganze Partie
       </p>
       <div className="mt-2 flex flex-wrap gap-1.5">
         {HILFEN.map((h) => {
@@ -83,14 +85,16 @@ export function WoBinIch({ index }: { index: BahnhofIndex | null }) {
         })}
       </div>
       <button type="button" disabled={!index} onClick={() => { setFehler(null); setLaeuft(true) }}
-              className="mt-6 min-h-12 w-full rounded-lg bg-sbb-red px-4 font-bold text-white hover:bg-sbb-red125 disabled:opacity-40 md:w-auto md:px-10">
+              className={`mt-6 ${SPIELEN_KNOPF}`}>
         {laeuft ? 'Wird geladen …' : 'Spielen'}
       </button>
-      <p className="mt-6 text-sm text-sbb-metal dark:text-sbb-storm">
+      <Klappe className="mt-6">
+      <p className="text-sm text-sbb-metal dark:text-sbb-storm">
         Gewählt werden Stücke des Netzes der Seite «Strecke», höchstens zu einem Viertel im Tunnel. Gelände, Luftbild, Gebäude und
         Bäume wie im Führerstand der Modellbahn (swisstopo); ein Modell, kein Abbild der Wirklichkeit. Fahrzeit und Tempo sind
         fürs Spiel gewählt, kein Fahrplan.
       </p>
+      </Klappe>
     </div>
   )
 }

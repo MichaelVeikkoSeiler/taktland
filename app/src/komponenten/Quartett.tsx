@@ -2,6 +2,7 @@
  * «Quartett» (Michael, 2026-11-29: «Quartett bitte bauen»): ein Supertrumpf mit Bahnhöfen, gegen Taktland oder zu zweit auf diesem Gerät.
  * Logik in src/quartett.ts, Karten aus data/quartett.json (pipeline/build_quartett.py).
  */
+import { SPIELEN_KNOPF } from './SpielKnopf'
 import { useEffect, useState } from 'react'
 import { antwortTon, knopfTon } from '../audio'
 import {
@@ -160,11 +161,12 @@ export function Quartett() {
             Karte eine Zahl. Wer gewinnt, bekommt beide Karten. Gewählt wird abwechselnd. Sind die Zahlen genau gleich, ist es unentschieden, die
             Karten kommen in die Mitte. Wer alle Karten hat, gewinnt, sonst nach {RUNDEN_HOECHSTENS} Stichen, wer mehr hat.
           </p>
-          <p className={`mt-4 ${LEISE}`}>Wer spielt</p>
-          <div className="mt-1 grid max-w-md grid-cols-2 gap-1 rounded-lg bg-sbb-milk p-1 dark:bg-sbb-charcoal">
+          <p className={`mt-5 ${LEISE}`}>Wer spielt</p>
+          {/* wie bei Geo und Bahnhofsuche: gewählt dunkelgrau (seit 2026-12-06, Michael: «Ja, alle fünf umsetzen bitte»; vorher gewählt weiss) */}
+          <div className="segmente mt-1.5 grid max-w-md grid-cols-2">
             {([['allein', 'Gegen Taktland'], ['zuzweit', 'Zu zweit auf diesem Gerät']] as const).map(([a, t]) => (
               <button key={a} type="button" aria-pressed={art === a} onClick={() => setArt(a)}
-                      className={`min-h-12 rounded-lg px-2 text-sm font-medium ${art === a ? 'bg-white shadow dark:bg-sbb-midnight' : 'text-sbb-metal dark:text-sbb-storm'}`}>{t}</button>
+                      className="segment whitespace-normal px-1 py-2 text-sm leading-tight">{t}</button>
             ))}
           </div>
           {art === 'zuzweit' && (
@@ -176,7 +178,7 @@ export function Quartett() {
               ))}
             </div>
           )}
-          <button type="button" disabled={!vorrat} onClick={starten} className={`mt-4 ${ROT}`}>{vorrat ? 'Karten mischen' : 'Karten werden geladen …'}</button>
+          <button type="button" disabled={!vorrat} onClick={starten} className={`mt-4 ${SPIELEN_KNOPF}`}>{vorrat ? 'Spielen' : 'Karten werden geladen …'}</button>
           {bilanz.gespielt > 0 && <p className={`mt-3 ${LEISE}`}>Gegen Taktland: {bilanz.gewonnen} von {bilanz.gespielt} Spielen gewonnen</p>}
         </>
       )}

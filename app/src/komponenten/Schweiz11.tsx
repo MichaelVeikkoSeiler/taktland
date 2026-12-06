@@ -1,3 +1,4 @@
+import { SPIELEN_KNOPF } from './SpielKnopf'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { partieMerken } from '../spielverlauf'
 import { SpielVerlauf } from './SpielVerlauf'
@@ -208,8 +209,8 @@ export function Schweiz11({ index }: { index: BahnhofIndex | null }) {
             </>
           ) : (
             <button type="button" disabled={anzahl < e.fragen || !namenOk} onClick={starten}
-                    className="min-h-12 w-full rounded-lg bg-sbb-red px-6 font-bold text-white hover:bg-sbb-red125 disabled:opacity-40 md:w-auto">
-              Spiel starten
+                    className={SPIELEN_KNOPF}>
+              Spielen
             </button>
           )}
           <Klappe className="mt-4 text-xs leading-relaxed text-sbb-metal dark:text-sbb-storm">

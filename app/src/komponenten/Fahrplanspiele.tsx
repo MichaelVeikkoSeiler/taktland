@@ -1,3 +1,4 @@
+import { SPIELEN_KNOPF } from './SpielKnopf'
 import { type PointerEvent as Zeiger, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { partieMerken, type SpielId } from '../spielverlauf'
 import { SpielVerlauf } from './SpielVerlauf'
@@ -14,6 +15,7 @@ import { Ladefehler } from './Ladefehler'
 import { type Box, KartenPlatz, lage, Netzkarte, pfad, type Stueck, useKarte } from './Netzkarte'
 import { type Mitspieler, type RaumSpiel, useRaumSeite } from './Raum'
 import { raumEroeffnen, teilnahmeMerken } from '../spielraum'
+import { Klappe } from './Klappe'
 import { Zurueck } from './Zurueck'
 
 const ROT = 'min-h-12 rounded-lg bg-sbb-red px-6 font-bold text-white hover:bg-sbb-red125 disabled:opacity-40'
@@ -55,10 +57,10 @@ function Kopf({ titel, text, best }: { titel: string; text: string; best: number
 
 function Quelle({ v }: { v: SpielVorrat }) {
   return (
-    <p className={`mt-6 ${LEISE}`}>
+    <Klappe className="mt-6"><p className={LEISE}>
       Fahrplan als GTFS von opentransportdata.swiss, Stand {v.stand}: die erste Fahrt des Tages je Linie und Ziel, nur Halte an Bahnhöfen von Taktland. Zeiten in
       ganzen Minuten, ohne Verspätungen.
-    </p>
+    </p></Klappe>
   )
 }
 
@@ -409,7 +411,7 @@ export function FahrplanPuzzle({ index }: { index: BahnhofIndex | null }) {
             </div>
           )}
           {art !== 'o' && (
-            <button type="button" disabled={!index || (art === 'g' && spielerNamen.some((n) => !n.trim()))} className={`mt-5 ${ROT}`}
+            <button type="button" disabled={!index || (art === 'g' && spielerNamen.some((n) => !n.trim()))} className={`mt-5 ${SPIELEN_KNOPF}`}
                     onClick={starten}>Spielen</button>
           )}
         </div>

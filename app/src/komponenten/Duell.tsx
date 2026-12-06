@@ -9,7 +9,8 @@ import type { BahnhofIndex, Kategorie, Vergleichsdaten } from '../typen'
 import { kantoneText } from '../kanton'
 import { Ladefehler } from './Ladefehler'
 import { Auswahl } from './Auswahl'
-import { antwortTon } from '../audio'
+import { Klappe } from './Klappe'
+import { antwortTon, reiterTon } from '../audio'
 
 /**
  * Bahnhöfe, Linien oder Tunnel gegeneinander. Die Fragen entstehen hier aus
@@ -249,6 +250,12 @@ export function Duell(_: { index: BahnhofIndex | null }) {
     }))
   }, [daten, bereich])
 
+  const bereiche: Array<[Bereich, string]> = daten ? [
+    ['bahnhoefe', 'Bahnhöfe'],
+    ...((daten.linien?.length ?? 0) > 0 ? [['linien', 'Strecken'] as [Bereich, string]] : []),
+    ...((daten.tunnel?.length ?? 0) > 0 ? [['tunnel', 'Tunnel'] as [Bereich, string]] : []),
+  ] : []
+
   /** Die Kantone, in denen der Bereich genug Einträge für faire Paare hat.
    *  Eine Linie hat in den Daten keinen Kanton. */
   const kantone = useMemo(() => {
@@ -352,40 +359,35 @@ export function Duell(_: { index: BahnhofIndex | null }) {
       {/* Die Auswahl steht ausserhalb des Frageteils: Beim Wechsel wird die
           Runde kurz verworfen, und ein Feld, das dabei verschwindet, lässt
           sich nicht bedienen. */}
-      <div className="mt-4 grid grid-cols-2 gap-2">
-        <div>
-          <span className="block text-xs text-sbb-metal dark:text-sbb-storm">Bereich</span>
-          <Auswahl
-            titel="Bereich" wert={bereich}
-            waehlen={(w) => auswahlWechseln(zusammensetzen(w, 'CH'))}
-            optionen={[
-              { wert: 'bahnhoefe' as Bereich, text: `Bahnhöfe (${daten.bahnhoefe.length})`, kurz: 'Bahnhöfe' },
-              ...((daten.linien?.length ?? 0) > 0
-                ? [{ wert: 'linien' as Bereich, text: `Strecken (${daten.linien?.length})`, kurz: 'Strecken' }] : []),
-              ...((daten.tunnel?.length ?? 0) > 0
-                ? [{ wert: 'tunnel' as Bereich, text: `Tunnel (${daten.tunnel?.length})`, kurz: 'Tunnel' }] : []),
-            ]}
-            className="rounded-lg mt-1 w-full border border-sbb-cloud bg-white px-3 py-2.5 text-sbb-black
-                       disabled:opacity-60 dark:border-sbb-iron dark:bg-sbb-midnight dark:text-sbb-white"
-          />
+      {/* Bereich als Knöpfe und Gebiet als Liste wie bei «Geo» (Michael, 2026-12-06: Spiele einheitlich) */}
+      <fieldset className="mt-5">
+        <legend className="text-sm text-sbb-metal dark:text-sbb-storm">Bereich</legend>
+        <div className="segmente mt-1.5 grid" style={{ gridTemplateColumns: `repeat(${bereiche.length}, minmax(0, 1fr))` }}>
+          {bereiche.map(([w, t]) => (
+            <button key={w} type="button" aria-pressed={bereich === w}
+                    onClick={() => { if (bereich !== w) { reiterTon(); auswahlWechseln(zusammensetzen(w, 'CH')) } }}
+                    className="segment whitespace-normal px-1 py-2 text-sm leading-tight">{t}</button>
+          ))}
         </div>
-        <div>
-          <span className="block text-xs text-sbb-metal dark:text-sbb-storm">Gebiet</span>
+      </fieldset>
+      {bereich !== 'linien' && (
+        <div className="mt-5">
+          <span className="block text-sm text-sbb-metal dark:text-sbb-storm">Gebiet</span>
           <Auswahl
-            titel="Gebiet" wert={gebiet} disabled={bereich === 'linien'}
-            waehlen={(w) => auswahlWechseln(zusammensetzen(bereich, w))}
+            titel="Gebiet" wert={gebiet}
+            waehlen={(w) => { if (w !== gebiet) reiterTon(); auswahlWechseln(zusammensetzen(bereich, w)) }}
             optionen={[{ wert: 'CH', text: 'Ganze Schweiz' },
                        ...kantone.map((kt) => ({ wert: kt.kuerzel, text: `${kt.name} (${kt.anzahl})`, kurz: kt.name }))]}
-            className="rounded-lg mt-1 w-full border border-sbb-cloud bg-white px-3 py-2.5 text-sbb-black
-                       disabled:opacity-60 dark:border-sbb-iron dark:bg-sbb-midnight dark:text-sbb-white"
+            className="mt-1.5 w-full rounded-lg border border-sbb-cloud bg-white px-3 py-2.5 text-sbb-black
+                       dark:border-sbb-iron dark:bg-sbb-midnight dark:text-sbb-white"
           />
         </div>
-      </div>
+      )}
 
       {/* «Zwei Bahnhöfe selbst wählen» seit 2026-11-28 weg (Michael: «Man soll nicht zwei Bahnhöfe selber wählen können») */}
       {runde && k ? (
         <>
-          <p className="mt-5 text-xs uppercase tracking-wide text-sbb-metal dark:text-sbb-storm">
+          <p className="mt-6 text-sm text-sbb-metal dark:text-sbb-storm">
             {k.titel}
           </p>
           <p className="mt-1 text-lg font-medium">
@@ -504,7 +506,8 @@ export function Duell(_: { index: BahnhofIndex | null }) {
         </div>
       )}
 
-      <p className="mt-8 text-xs text-sbb-metal dark:text-sbb-storm">
+      <Klappe className="mt-8">
+      <p className="text-xs text-sbb-metal dark:text-sbb-storm">
         {fussnote(bereich, gebiet, feld.length)}{' '}
         Datenstand: {bereich === 'bahnhoefe' ? daten.datenstand
           : bereich === 'tunnel' ? daten.tunnel_datenstand ?? daten.datenstand
@@ -513,6 +516,7 @@ export function Duell(_: { index: BahnhofIndex | null }) {
           && ` Kantone mit zu wenigen ${BEREICHE[bereich].mehrzahlDativ} für faire Paare fehlen `
              + 'in der Auswahl.'}
       </p>
+      </Klappe>
       <SpielVerlauf spiel="duell" serie zugeklappt />
     </div>
   )

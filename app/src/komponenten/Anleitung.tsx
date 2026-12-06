@@ -3,6 +3,7 @@ import type { BahnhofIndex } from '../typen'
 import { zuklappTon } from '../audio'
 import { tippSchliesst } from '../zuklappen'
 import { useBrilleMoeglich } from '../relief'
+import { MehrUeberTaktland } from './MehrUeber'
 import portraet from '../assets/michael.webp'
 import portraetBreit from '../assets/michael-breit.webp'
 
@@ -31,6 +32,11 @@ export function Anleitung({ index }: { index: BahnhofIndex | null }) {
       {/* aufklappbar und gestrafft (Michael, 2026-10-01: «sehr, sehr viel Text») */}
       <div className="mt-6 grid gap-2">
       {/* Spiele vor Bahnhöfe, «Bahnhöfe» statt «Bahnhöfe lernen» (Michael, 2026-11-12: «Spiele zuerst und dann Bahnhöfe … lernen streichen») */}
+      {/* seit 2026-12-06 hier zuoberst, vorher eine Klappe auf der Startseite (Michael: «Mehr über Taktland soll grundsätzlich bei Info weit oben
+          abgelegt werden»); die Kachel «Mehr über Taktland» der Startseite öffnet es (#/anleitung/mehr) */}
+      <Abschnitt titel="Mehr über Taktland" offen={window.location.hash === '#/anleitung/mehr'}>
+        <MehrUeberTaktland index={index} />
+      </Abschnitt>
       <Abschnitt titel="Spiele">
         <Spiel titel="Virtuelle Schweiz">
           <li>
@@ -611,9 +617,9 @@ function datum(iso: string) {
 /** ein Thema als aufklappbare Kachel; der Titel bleibt eine Überschrift */
 /** Alle Themen zu, auch beim Zurückkommen auf Info (Michael, 2026-10-02: «alle schliessen,
  *  wenn man Info verlässt»); die Quellen stehen ohnehin in der Fusszeile */
-export function Abschnitt({ titel, children }: { titel: string; children: ReactNode }) {
+export function Abschnitt({ titel, children, offen = false }: { titel: string; children: ReactNode; offen?: boolean }) {
   return (
-    <details className="kachel group">
+    <details className="kachel group" open={offen || undefined}>
       <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3
                           [&::-webkit-details-marker]:hidden">
         <h2 className="text-lg font-semibold text-sbb-black dark:text-sbb-white">{titel}</h2>

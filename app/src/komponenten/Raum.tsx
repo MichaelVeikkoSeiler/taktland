@@ -1,3 +1,4 @@
+import { SPIELEN_KNOPF } from './SpielKnopf'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import qrcode from 'qrcode-generator'
 import { eigeneId, type Ereignis, raumAdresse, type Teilnahme, teilnahmeLesen, teilnahmeMerken, useRaum } from '../spielraum'
@@ -221,8 +222,8 @@ function Warteraum({ raum, adresse, spielName, dabei, ich, gastgeber, starten }:
         {gastgeber && (
           <>
             <button type="button" disabled={!starten || dabei.length < 2} onClick={starten}
-                    className="mt-4 min-h-12 w-full rounded-lg bg-sbb-red px-6 font-bold text-white hover:bg-sbb-red125 disabled:opacity-40">
-              Spiel starten
+                    className={`mt-4 ${SPIELEN_KNOPF}`}>
+              Spielen
             </button>
             {dabei.length < 2 && <p className="mt-2 text-sm text-sbb-metal dark:text-sbb-storm">Es braucht mindestens zwei Spieler.</p>}
           </>
