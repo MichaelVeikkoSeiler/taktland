@@ -5,6 +5,7 @@
  */
 
 export type SpielId = 'geo' | 'erraten' | 'puzzle' | 'dauer' | 'domino' | 'wobinich' | 'duell' | 'memory'
+  | 'taktknoten' | 'stellwerk' | 'rangieren' | 'gueter' | 'bahnhofbau'
 
 export interface Partie {
   /** Zeitpunkt, ISO */

@@ -34,7 +34,7 @@ const GROSS = [
   { titel: 'Probefahren', adresse: '#/modellbahn', hell: probefahrenHell, dunkel: probefahrenDunkel, klasse: NUR_DESKTOP,
     text: 'Eine Strecke als Modell im Gelände, im Führerstand selbst fahren, auch mit VR-Brille' },
   { titel: 'Spielen', adresse: '#/spiele', hell: spieleHell, dunkel: spieleDunkel,
-    text: `${SPIELE.filter((x) => x.status === 'spielbereit' && !x.nichtInUebersicht).length} Spiele: Bahnhöfe raten, Strecken erkennen, Puzzles legen und sehen, wie du besser wirst` },
+    text: `${SPIELE.filter((x) => x.status === 'spielbereit' && !x.nichtInUebersicht && !x.nurEigene).length} Spiele: Bahnhöfe raten, Strecken erkennen, Puzzles legen und sehen, wie du besser wirst` },
 ]
 /** darunter, was hinter den anderen Reitern steckt */
 const KLEIN = [

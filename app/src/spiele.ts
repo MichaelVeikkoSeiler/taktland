@@ -170,6 +170,32 @@ export const SPIELE: Spiel[] = [
     beschreibung: 'Ein Brett mit 8 × 6 Feldern: Leg Gleise, Weichen, Bahnhöfe, Tunnel und Brücken, gestalte die Landschaft und lass den Zug '
       + 'fahren. Er hält an jedem Bahnhof und kehrt am Ende des Gleises um.',
   },
+  // fünf neue Spiele, im Bau, nur auf den eigenen Geräten (Michael, 2026-12-06: «Alles was du baust darf nur ich sehen … die 5 aufzubauen»)
+  {
+    id: 'taktknoten', titel: 'Taktknoten', status: 'spielbereit', adresse: '#/taktknoten', nurEigene: true,
+    kurz: 'Fahrpläne so legen, dass sich die Züge zur vollen Stunde im Knoten treffen.',
+    beschreibung: 'Fahrpläne so legen, dass sich die Züge zur vollen Stunde im Knoten treffen.',
+  },
+  {
+    id: 'stellwerk', titel: 'Stellwerk', status: 'spielbereit', adresse: '#/stellwerk', nurEigene: true,
+    kurz: 'Weichen und Signale stellen, damit alle Züge pünktlich durch den Bahnhof kommen.',
+    beschreibung: 'Weichen und Signale stellen, damit alle Züge pünktlich durch den Bahnhof kommen.',
+  },
+  {
+    id: 'rangieren', titel: 'Rangieren', status: 'spielbereit', adresse: '#/rangieren', nurEigene: true,
+    kurz: 'Wagen mit möglichst wenigen Fahrten in die richtige Reihenfolge bringen.',
+    beschreibung: 'Wagen mit möglichst wenigen Fahrten in die richtige Reihenfolge bringen.',
+  },
+  {
+    id: 'gueter', titel: 'Güter quer durch die Schweiz', status: 'spielbereit', adresse: '#/gueter', nurEigene: true,
+    kurz: 'Aufträge auf der echten Netzkarte erfüllen: Züge zusammenstellen, Weg wählen, liefern.',
+    beschreibung: 'Aufträge auf der echten Netzkarte erfüllen: Züge zusammenstellen, Weg wählen, liefern.',
+  },
+  {
+    id: 'bahnhofbau', titel: 'Bahnhof gestalten', status: 'spielbereit', adresse: '#/bahnhofbau', nurEigene: true,
+    kurz: 'Perrons, Treppen und Unterführungen bauen, damit alle Fahrgäste ihren Anschluss erreichen.',
+    beschreibung: 'Perrons, Treppen und Unterführungen bauen, damit alle Fahrgäste ihren Anschluss erreichen.',
+  },
 ]
 
 /** Alle Bereiche, die zum Hauptreiter «Spiele» gehören: die Übersicht und jedes spielbereite

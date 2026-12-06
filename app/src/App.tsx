@@ -18,6 +18,12 @@ import { Quartett } from './komponenten/Quartett'
 import { Domino } from './komponenten/Domino'
 import { Tagesfahrt } from './komponenten/Tagesfahrt'
 import { Gleisbau } from './komponenten/Gleisbau'
+import { Taktknoten } from './komponenten/Taktknoten'
+import { Stellwerk } from './komponenten/Stellwerk'
+import { Rangieren } from './komponenten/Rangieren'
+import { Gueterverkehr } from './komponenten/Gueterverkehr'
+import { BahnhofBauen } from './komponenten/BahnhofBauen'
+import { nichtGezaehlt } from './zaehlen'
 // three.js nur für das 3D-Relief, erst dort geladen
 const ReliefSeite = lazy(() => ladenVerfolgen(import('./komponenten/Relief')))
 const Schweiz3D = lazy(() => ladenVerfolgen(import('./komponenten/Schweiz3D')))
@@ -54,7 +60,7 @@ import Teilen, { SYMBOL } from './komponenten/Teilen'
 /** Die Seite steht in der Adresse (#/bahnhof/8503000, #/linie/600), damit
  *  Seiten teilbar und mit «Zurück» erreichbar sind. */
 type Seite =
-  | { art: 'start' } | { art: 'liste' } | { art: 'duell' } | { art: 'spiele' } | { art: 'schweiz11' } | { art: 'schweiz11mit'; raum: string } | { art: 'erraten' } | { art: 'wobinich' } | { art: 'puzzle' } | { art: 'puzzlemit'; raum: string } | { art: 'fahrzeit' } | { art: 'tagesfahrt' } | { art: 'bilderpuzzle' } | { art: 'gleisbau' } | { art: 'quartett' } | { art: 'domino' } | { art: 'memory' } | { art: 'schweiz3d' } | { art: 'erratenmit'; raum: string } | { art: 'relief'; name: string; vonLinie: boolean } | { art: 'modellbahn' } | { art: 'anleitung' } | { art: 'linien' }
+  | { art: 'start' } | { art: 'liste' } | { art: 'duell' } | { art: 'spiele' } | { art: 'schweiz11' } | { art: 'schweiz11mit'; raum: string } | { art: 'erraten' } | { art: 'wobinich' } | { art: 'puzzle' } | { art: 'puzzlemit'; raum: string } | { art: 'fahrzeit' } | { art: 'tagesfahrt' } | { art: 'bilderpuzzle' } | { art: 'gleisbau' } | { art: 'neuesSpiel'; id: string } | { art: 'quartett' } | { art: 'domino' } | { art: 'memory' } | { art: 'schweiz3d' } | { art: 'erratenmit'; raum: string } | { art: 'relief'; name: string; vonLinie: boolean } | { art: 'modellbahn' } | { art: 'anleitung' } | { art: 'linien' }
   | { art: 'standort' } | { art: 'fahrt'; teil: FahrtTeil } | { art: 'sammelheft' } | { art: 'logbuch' } | { art: 'favoriten' } | { art: 'einstellungen' } | { art: 'ohneziel' }
   | { art: 'fahrtblatt'; wahl: StreckenWahl } | { art: 'fahrtblattwahl' }
   | { art: 'uebersicht'; liste: UebersichtArt }
@@ -92,6 +98,9 @@ function seiteAusAdresse(): Seite {
   if (h === '#/domino') return { art: 'domino' }
   if (h === '#/memory') return { art: 'memory' }
   if (h === '#/gleisbau' || h.startsWith('#/gleisbau?')) return { art: 'gleisbau' }
+  // fünf neue Spiele im Bau, nur auf den eigenen Geräten (2026-12-06)
+  const neu = /^#\/(taktknoten|stellwerk|rangieren|gueter|bahnhofbau)(?:\?.*)?$/.exec(h)
+  if (neu) return { art: 'neuesSpiel', id: neu[1] }
   // #/3dland für Links von aussen (Michael, 2026-11-06: «bei LinkedIn nur auf Taktland.ch hinweisen»)
   if (h === '#/schweiz3d' || h === '#/3dland' || h.startsWith('#/3dland?') || h.startsWith('#/schweiz3d?')) return { art: 'schweiz3d' }
   // die Modellbahn (Michael, 2026-10-08): eigene Strecke, Bergstrecken; die alten Adressen der Reliefs führen dorthin
@@ -162,6 +171,7 @@ function bereichVon(seite: Seite, herkunft: Herkunft): Bereich | null {
     case 'tagesfahrt': return 'spiele'
     case 'bilderpuzzle': return 'bilderpuzzle'
     case 'gleisbau': return 'gleisbau'
+    case 'neuesSpiel': return 'spiele'
     case 'quartett': return 'spiele'
     case 'domino': return 'spiele'
     case 'memory': return 'spiele'
@@ -248,6 +258,14 @@ export default function App() {
         {seite.art === 'tagesfahrt' && <Tagesfahrt index={index} />}
         {seite.art === 'bilderpuzzle' && <Bilderpuzzle />}
         {seite.art === 'gleisbau' && <Gleisbau />}
+        {/* die neuen Spiele nur auf den eigenen Geräten (taktland.ch/?nichtzaehlen), sonst nicht zu finden */}
+        {seite.art === 'neuesSpiel' && !nichtGezaehlt() && (
+          <div className="px-4 py-6"><p>Diese Seite gibt es nicht.</p><a href="#/spiele" className="mt-2 inline-block underline">Zu den Spielen</a></div>
+        )}
+        {seite.art === 'neuesSpiel' && nichtGezaehlt() && (
+          seite.id === 'taktknoten' ? <Taktknoten /> : seite.id === 'stellwerk' ? <Stellwerk /> : seite.id === 'rangieren' ? <Rangieren />
+            : seite.id === 'gueter' ? <Gueterverkehr index={index} /> : <BahnhofBauen />
+        )}
         {seite.art === 'quartett' && <Quartett />}
         {seite.art === 'domino' && <Domino />}
         {seite.art === 'memory' && <ZugMemory />}
