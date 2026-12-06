@@ -9,7 +9,7 @@ import { useDunkel } from '../einstellungen'
 import { antwortTon, knopfTon, reiterTon } from '../audio'
 import {
   type Anschluss, type Level, type Linie, type Stand, LEVELS, UMSTEIGEN_MIN, UMSTEIGEN_MAX, HALT_MIN, TOLERANZ_MIN,
-  abfahrt, bewerten, ereignisse as ereignisseVon, fahrplan, fortschrittLesen, massnahmeUmschalten, mod, startStand, sterneMerken, zugLagen,
+  abfahrt, bewerten, ereignisse as ereignisseVon, fahrplan, fortschrittLesen, massnahmeUmschalten, mod, startStand, sterneMerken, zufallsLevel, zugLagen,
 } from '../taktknoten'
 import { GrosseUhr, minute, OK, TaktKarte, VERPASST } from './TaktknotenBilder'
 
@@ -30,31 +30,39 @@ function Sterne({ n, gross = false }: { n: number; gross?: boolean }) {
 
 /** Taktknoten: der Taktfahrplan als Rätsel (docs/spielideen.md, Abschnitt 1); Spielwelt erfunden, Logik in src/taktknoten.ts */
 export function Taktknoten() {
-  const [nr, setNr] = useState<number | null>(null)
+  const [level, setLevel] = useState<Level | null>(null)
   const [fortschritt, setFortschritt] = useState(fortschrittLesen)
+  const nr = level?.nr ?? null
+  const oeffnen = (l: Level) => { setLevel(l); window.scrollTo({ top: 0 }) }
+  const zufall = () => oeffnen(zufallsLevel(1 + Math.floor(Math.random() * 99_999)).level)
 
   const weiter = () => {
     const offen = LEVELS.find((l) => (fortschritt[l.nr] ?? 0) === 0) ?? LEVELS.find((l) => (fortschritt[l.nr] ?? 0) < 3) ?? LEVELS[0]
-    setNr(offen.nr)
-    window.scrollTo({ top: 0 })
+    oeffnen(offen)
   }
 
   return (
     <div className="px-4 pb-6">
-      <Zurueck onClick={() => { if (nr !== null) { setNr(null); setFortschritt(fortschrittLesen()) } else window.location.hash = '#/spiele' }}
-               text={nr !== null ? 'Alle Levels' : 'Alle Spiele'} />
+      <Zurueck onClick={() => { if (level) { setLevel(null); setFortschritt(fortschrittLesen()) } else window.location.hash = '#/spiele' }}
+               text={level ? 'Alle Levels' : 'Alle Spiele'} />
       <SpielTitel titel="Taktknoten"><Anleitung /></SpielTitel>
-      {nr === null
-        ? <Menue fortschritt={fortschritt} weiter={weiter} waehlen={(n) => { reiterTon(); setNr(n); window.scrollTo({ top: 0 }) }} />
-        : <LevelSpiel key={nr} level={LEVELS[nr - 1]}
+      {!level || nr === null
+        ? <Menue fortschritt={fortschritt} weiter={weiter} zufall={() => { reiterTon(); zufall() }} waehlen={(n) => { reiterTon(); oeffnen(LEVELS[n - 1]) }} />
+        : <LevelSpiel key={`${nr}-${level.titel}`} level={level}
                       fertig={() => setFortschritt(fortschrittLesen())}
-                      naechstes={() => { setFortschritt(fortschrittLesen()); if (nr < LEVELS.length) { setNr(nr + 1); window.scrollTo({ top: 0 }) } else setNr(null) }}
-                      zurMenue={() => { setFortschritt(fortschrittLesen()); setNr(null); window.scrollTo({ top: 0 }) }} />}
+                      naechstes={() => {
+                        setFortschritt(fortschrittLesen())
+                        if (nr === 0) zufall()
+                        else if (nr < LEVELS.length) oeffnen(LEVELS[nr])
+                        else setLevel(null)
+                      }}
+                      zurMenue={() => { setFortschritt(fortschrittLesen()); setLevel(null); window.scrollTo({ top: 0 }) }} />}
 
       <Klappe className="mt-8">
         <p className={`max-w-xl ${LEISE}`}>
           Die Spielwelt ist erfunden: Orte, Strecken, Fahrzeiten, Linien, Kreuzungsstellen und Baukosten gibt es so nicht. Nichts davon stammt aus den
-          Daten von Taktland oder aus einem echten Fahrplan.
+          Daten von Taktland oder aus einem echten Fahrplan. Das Zufallsnetz wird auf dem Gerät gewürfelt; sein Ziel ist die Zahl Anschlüsse, die eine
+          Suche des Spiels gefunden hat, darum ist es sicher erreichbar.
         </p>
         <p className={`max-w-xl ${LEISE}`}>
           Gewählte Spielregeln: Umsteigen braucht {UMSTEIGEN_MIN} bis {UMSTEIGEN_MAX} Minuten, ein Zug hält {HALT_MIN} Minuten (in Knoten, wo es angegeben
@@ -106,7 +114,7 @@ function Anleitung() {
   )
 }
 
-function Menue({ fortschritt, weiter, waehlen }: { fortschritt: Record<number, number>; weiter: () => void; waehlen: (n: number) => void }) {
+function Menue({ fortschritt, weiter, waehlen, zufall }: { fortschritt: Record<number, number>; weiter: () => void; waehlen: (n: number) => void; zufall: () => void }) {
   const summe = LEVELS.reduce((s, l) => s + (fortschritt[l.nr] ?? 0), 0)
   return (
     <>
@@ -130,6 +138,11 @@ function Menue({ fortschritt, weiter, waehlen }: { fortschritt: Record<number, n
           </li>
         ))}
       </ol>
+      <div className="kachel mt-4 max-w-2xl p-4">
+        <p className="font-bold">Zufallsnetz</p>
+        <p className={`mt-1 ${LEISE}`}>Ein gewürfeltes Netz mit drei oder vier Linien. Das Spiel sucht vorher selbst eine Lösung, das Ziel ist also immer erreichbar.</p>
+        <button type="button" onClick={zufall} className={`mt-3 ${WEISS}`}>Netz würfeln</button>
+      </div>
       <SpielVerlauf spiel="taktknoten" zugeklappt />
     </>
   )
@@ -182,18 +195,59 @@ function LevelSpiel({ level, fertig, naechstes, zurMenue }: { level: Level; fert
   const warGeloest = useRef(false)
   const rafRef = useRef(0)
 
+  const warErreicht = useRef(bew.erreicht)
   useEffect(() => {
     if (bew.geloest && !warGeloest.current) antwortTon('richtig')
+    else if (bew.erreicht > warErreicht.current) reiterTon()
     warGeloest.current = bew.geloest
-  }, [bew.geloest])
+    warErreicht.current = bew.erreicht
+  }, [bew.geloest, bew.erreicht])
+
+  // auf Handy und Tablet: ist die Karte nach oben weggerollt, bleibt oben eine Leiste mit kleiner Karte und Taktuhr stehen
+  const karteRef = useRef<HTMLDivElement>(null)
+  const spielRef = useRef<HTMLDivElement>(null)
+  const [leiste, setLeiste] = useState(false)
+  useEffect(() => {
+    let raf = 0
+    const pruefen = () => {
+      cancelAnimationFrame(raf)
+      raf = requestAnimationFrame(() => {
+        const k = karteRef.current?.getBoundingClientRect(), sp = spielRef.current?.getBoundingClientRect()
+        setLeiste(!!k && !!sp && window.innerWidth < 1280 && k.bottom < 0 && sp.bottom > 320)
+      })
+    }
+    pruefen()
+    window.addEventListener('scroll', pruefen, { passive: true })
+    window.addEventListener('resize', pruefen)
+    return () => { cancelAnimationFrame(raf); window.removeEventListener('scroll', pruefen); window.removeEventListener('resize', pruefen) }
+  }, [ergebnis])
+
+  // beim Abspielen ein leiser Ton, wenn ein Zug ankommt und dort ein Anschluss klappt
+  const ankunftZeiten = useMemo(() => {
+    const takt = new Map(level.linien.map((l) => [l.id, l.takt]))
+    const t: number[] = []
+    for (const a of bew.anschluesse) {
+      if (!a.ok) continue
+      for (const m of [a.anMin, mod(-a.abMin, 60)]) {
+        const p = takt.get(a.an.linie) === 30 || takt.get(a.ab.linie) === 30 ? 30 : 60
+        for (let x = m % p; x < 60; x += p) t.push(x)
+      }
+    }
+    return [...new Set(t)]
+  }, [level, bew.anschluesse])
+  const zeitenRef = useRef(ankunftZeiten)
+  zeitenRef.current = ankunftZeiten
   useEffect(() => () => cancelAnimationFrame(rafRef.current), [])
 
   const abspielen = () => {
     if (tau !== null) { cancelAnimationFrame(rafRef.current); setTau(null); return }
     const t0 = performance.now()
+    let vorher = -1
     const schritt = (t: number) => {
       const m = ((t - t0) / 1000 / STUNDE_S) * 60
       if (m >= 60) { setTau(null); return }
+      if (zeitenRef.current.some((x) => x > vorher && x <= m)) reiterTon()
+      vorher = m
       setTau(m)
       rafRef.current = requestAnimationFrame(schritt)
     }
@@ -208,8 +262,8 @@ function LevelSpiel({ level, fertig, naechstes, zurMenue }: { level: Level; fert
     setStand(neu)
   }
   const abschliessen = () => {
-    const neu = sterneMerken(level.nr, bew.sterne)
-    partieMerken('taktknoten', bew.sterne, 3, `Level ${level.nr} · ${level.titel}`)
+    const neu = level.nr > 0 && sterneMerken(level.nr, bew.sterne)
+    partieMerken('taktknoten', bew.sterne, 3, level.nr > 0 ? `Level ${level.nr} · ${level.titel}` : 'Zufallsnetz')
     if (neu) antwortTon('bestwert')
     setErgebnis({ sterne: bew.sterne, neu })
     fertig()
@@ -224,8 +278,8 @@ function LevelSpiel({ level, fertig, naechstes, zurMenue }: { level: Level; fert
   const uhr = (
     <div className="kachel p-4">
       <p className="font-bold">Taktuhr {ortName}</p>
-      <p className={LEISE}>Innen Ankünfte, aussen Abfahrten. Tippe auf der Karte einen anderen Ort an.</p>
-      <div className="mt-2"><GrosseUhr level={level} ereignisse={ev} anschluesse={bew.anschluesse} knoten={gewaehlt} dunkel={dunkel} /></div>
+      <p className={LEISE}>Innen Ankünfte, aussen Abfahrten. Zieh einen Strich am Punkt um die Uhr, um die Abfahrt seiner Linie zu verstellen. Tippe auf der Karte einen anderen Ort an.</p>
+      <div className="mt-2"><GrosseUhr level={level} ereignisse={ev} anschluesse={bew.anschluesse} knoten={gewaehlt} dunkel={dunkel} ziehen={setzen} /></div>
       {hierAn.length === 0 && <p className={`mt-2 ${LEISE}`}>Hier kann man nicht umsteigen.</p>}
     </div>
   )
@@ -234,7 +288,7 @@ function LevelSpiel({ level, fertig, naechstes, zurMenue }: { level: Level; fert
     return (
       <div className="mt-4 max-w-xl">
         <div className="kachel p-5" aria-live="polite">
-          <p className={LEISE}>Level {level.nr} · {level.titel}</p>
+          <p className={LEISE}>{level.nr > 0 ? `Level ${level.nr} · ` : ''}{level.titel}</p>
           <p className="mt-2"><Sterne n={ergebnis.sterne} gross /></p>
           <p className="mt-3 text-lg font-bold">{bew.erreicht} {bew.erreicht === 1 ? 'Anschluss' : 'Anschlüsse'}, {bew.kosten} {bew.kosten === 1 ? 'Baustein' : 'Bausteine'}</p>
           {ergebnis.neu && <p className="mt-1 font-bold text-sbb-green dark:text-[#4cd48a]">Neuer Bestwert für dieses Level!</p>}
@@ -244,7 +298,9 @@ function LevelSpiel({ level, fertig, naechstes, zurMenue }: { level: Level; fert
             <li>{bew.kosten <= level.par ? '★' : '☆'} höchstens {level.par} {level.par === 1 ? 'Baustein' : 'Bausteine'}</li>
           </ul>
           <div className="mt-4 flex flex-wrap gap-2">
-            {level.nr < LEVELS.length
+            {level.nr === 0
+              ? <button type="button" onClick={naechstes} className={ROT}>Neues Zufallsnetz</button>
+              : level.nr < LEVELS.length
               ? <button type="button" onClick={naechstes} className={ROT}>Nächstes Level</button>
               : <button type="button" onClick={zurMenue} className={ROT}>Alle Levels</button>}
             <button type="button" onClick={() => setErgebnis(null)} className={WEISS}>Weiter tüfteln</button>
@@ -256,8 +312,25 @@ function LevelSpiel({ level, fertig, naechstes, zurMenue }: { level: Level; fert
   }
 
   return (
-    <div className="mt-3">
-      <p className={LEISE}>Level {level.nr} von {LEVELS.length}</p>
+    <div className="mt-3" ref={spielRef}>
+      {leiste && (
+        <div className="fixed inset-x-0 top-0 z-30 border-b border-sbb-cloud bg-white/95 px-3 pb-2 pt-1.5 shadow-md backdrop-blur dark:border-sbb-iron dark:bg-sbb-midnight/95 xl:hidden"
+             aria-label="Karte und Taktuhr">
+          <p className="text-sm font-bold">
+            <span style={{ color: bew.erreicht >= level.ziel ? ok : undefined }}>Anschlüsse {bew.erreicht} von {level.ziel}</span>
+            {bew.konflikte > 0 && <span style={{ color: rot }}> · {bew.konflikte} auf offener Strecke</span>}
+            {bew.geloest && <span style={{ color: ok }}> · Ziel erreicht</span>}
+          </p>
+          <div className="mx-auto mt-1 grid max-w-xl grid-cols-[minmax(0,3fr)_minmax(0,2fr)] items-center gap-2">
+            <div className="overflow-hidden rounded-md">
+              <TaktKarte level={level} stand={stand} bew={bew} ereignisse={ev} dunkel={dunkel} gewaehlt={gewaehlt}
+                         waehlen={(k) => { if (k !== gewaehlt) reiterTon(); setGewaehlt(k) }} zuege={zuege} tau={tau} />
+            </div>
+            <GrosseUhr level={level} ereignisse={ev} anschluesse={bew.anschluesse} knoten={gewaehlt} dunkel={dunkel} ziehen={setzen} klein />
+          </div>
+        </div>
+      )}
+      <p className={LEISE}>{level.nr > 0 ? `Level ${level.nr} von ${LEVELS.length}` : 'Gewürfelt'}</p>
       <h2 className="text-xl font-bold">{level.titel}</h2>
       <p className="mt-1 max-w-2xl leading-relaxed">{level.aufgabe}</p>
 
@@ -284,7 +357,7 @@ function LevelSpiel({ level, fertig, naechstes, zurMenue }: { level: Level; fert
 
       <div className="mt-4 grid gap-5 xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] xl:items-start">
         <div className="min-w-0 space-y-4 xl:sticky xl:top-4">
-          <div className="overflow-hidden rounded-lg">
+          <div ref={karteRef} className="overflow-hidden rounded-lg">
             <TaktKarte level={level} stand={stand} bew={bew} ereignisse={ev} dunkel={dunkel} gewaehlt={gewaehlt}
                        waehlen={(k) => { if (k !== gewaehlt) reiterTon(); setGewaehlt(k) }} zuege={zuege} tau={tau} />
           </div>

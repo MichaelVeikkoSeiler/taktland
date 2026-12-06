@@ -2,10 +2,10 @@
  * Zeichnungen für Taktknoten (komponenten/Taktknoten.tsx): die erfundene Karte mit den Taktuhren an den Orten und die grosse Taktuhr eines Orts.
  * Alles selbst gezeichnet, Farben gewählt.
  */
-import { useId } from 'react'
+import { useId, useRef, useState } from 'react'
 import {
   type Anschluss, type Bewertung, type Ereignis, type Kante, type Level, type Stand, type ZugLage,
-  kantenzeit, kreuzungsstellen, mod,
+  abfahrtFuer, kantenzeit, kreuzungsstellen, mod,
 } from '../taktknoten'
 
 export const OK = { hell: '#00873d', nacht: '#4cd48a' }
@@ -183,35 +183,78 @@ export function TaktKarte({ level, stand, bew, ereignisse, dunkel, gewaehlt, wae
   )
 }
 
-/** die grosse Taktuhr eines Orts mit allen Ankünften (innen) und Abfahrten (aussen) und den Umsteigezeiten als Bogen */
-export function GrosseUhr({ level, ereignisse, anschluesse, knoten, dunkel }: {
+/** Minutenzahlen auf einem Ring so verteilen, dass sie sich nicht überdecken: gleiche Zahl nur einmal, zu nahe Zahlen abwechselnd weiter innen
+ *  oder aussen (Abstand in Minuten gewählt) */
+function zahlenVerteilen<T extends { m: number }>(l: T[]): Array<T & { stufe: number }> {
+  const sortiert = [...l].sort((a, b) => a.m - b.m)
+  const res: Array<T & { stufe: number }> = []
+  for (const x of sortiert) {
+    if (res.some((r) => r.m === x.m)) continue
+    const nah = res.filter((r) => Math.abs(mod(r.m - x.m + 30, 60) - 30) < 4)
+    let stufe = 0
+    while (nah.some((r) => r.stufe === stufe)) stufe++
+    res.push({ ...x, stufe: Math.min(stufe, 2) })
+  }
+  return res
+}
+
+/**
+ * die grosse Taktuhr eines Orts mit allen Ankünften (innen) und Abfahrten (aussen) und den Umsteigezeiten als Bogen; ziehen: ein Strich lässt sich
+ * mit Finger oder Maus um die Uhr ziehen, das verstellt die Abfahrt seiner Linie
+ */
+export function GrosseUhr({ level, ereignisse, anschluesse, knoten, dunkel, ziehen, klein = false }: {
   level: Level; ereignisse: Ereignis[]; anschluesse: Anschluss[]; knoten: string; dunkel: boolean
+  ziehen?: (linie: string, abfahrt: number) => void; klein?: boolean
 }) {
   const C = 120, R = 92
+  const svgRef = useRef<SVGSVGElement>(null)
+  const zug = useRef<Pick<Ereignis, 'linie' | 'vz' | 'versatz'> | null>(null)
+  const [aktiv, setAktiv] = useState<string | null>(null)
   const linie = new Map(level.linien.map((l) => [l.id, l]))
   const farbe = (l: string) => (dunkel ? linie.get(l)!.farbeNacht : linie.get(l)!.farbe)
   const ok = dunkel ? OK.nacht : OK.hell, rot = dunkel ? VERPASST.nacht : VERPASST.hell
-  const text = dunkel ? '#e8e8e8' : '#212121', leise = dunkel ? '#8d8d8d' : '#8d8d8d'
+  const text = dunkel ? '#e8e8e8' : '#212121', leise = '#8d8d8d'
   const ev = ereignisse.filter((e) => e.knoten === knoten)
   const an = anschluesse.filter((a) => a.knoten === knoten)
   const name = level.knoten.find((k) => k.id === knoten)?.name ?? ''
+  const striche = ev.flatMap((e) => minutenVon(e, linie.get(e.linie)!.takt).map((m) => ({ e, m })))
+  const zahlenAn = zahlenVerteilen(striche.filter((s) => s.e.art === 'an'))
+  const zahlenAb = zahlenVerteilen(striche.filter((s) => s.e.art === 'ab'))
+  const nahAnkunft = (m: number) => striche.some((s) => s.e.art === 'an' && Math.abs(mod(s.m - m + 30, 60) - 30) < 4)
+
+  const minuteBei = (x: number, y: number) => {
+    const svg = svgRef.current
+    const ctm = svg?.getScreenCTM()
+    if (!svg || !ctm) return null
+    const p = new DOMPoint(x, y).matrixTransform(ctm.inverse())
+    return mod(Math.round((Math.atan2(p.x - C, -(p.y - C)) / (2 * Math.PI)) * 60), 60)
+  }
+  const bewegen = (ev2: React.PointerEvent) => {
+    if (!zug.current || !ziehen) return
+    const m = minuteBei(ev2.clientX, ev2.clientY)
+    if (m !== null) ziehen(zug.current.linie, abfahrtFuer(zug.current, m))
+  }
+
   return (
-    <svg viewBox="0 0 240 240" className="mx-auto block h-auto w-full max-w-[300px]" role="img" aria-label={`Taktuhr von ${name}`}>
-      <circle cx={C} cy={C} r={R + 22} fill={dunkel ? '#1b1f25' : '#f6f6f6'} />
+    <svg ref={svgRef} viewBox="-14 -14 268 268" className={`mx-auto block h-auto w-full ${klein ? '' : 'max-w-[320px]'} select-none`} role="img"
+         aria-label={`Taktuhr von ${name}`}
+         onPointerMove={bewegen}
+         onPointerUp={() => { zug.current = null; setAktiv(null) }} onPointerCancel={() => { zug.current = null; setAktiv(null) }}>
+      <circle cx={C} cy={C} r={R + 30} fill={dunkel ? '#1b1f25' : '#f6f6f6'} />
       <circle cx={C} cy={C} r={R} fill={dunkel ? '#22272e' : '#ffffff'} stroke={dunkel ? '#5a5a5a' : '#bdbdbd'} strokeWidth="1.5" />
       {Array.from({ length: 60 }, (_, m) => {
         const lang = m % 5 === 0
         const [x1, y1] = punkt(C, C, R - 1, m), [x2, y2] = punkt(C, C, R - (lang ? 7 : 3.5), m)
         return <line key={m} x1={x1} y1={y1} x2={x2} y2={y2} stroke={leise} strokeWidth={lang ? 1.4 : 0.7} />
       })}
-      {[0, 15, 30, 45].filter((m) => !ev.some((e) => e.art === 'an' && minutenVon(e, linie.get(e.linie)!.takt).some((x) => Math.abs(mod(x - m + 30, 60) - 30) < 4))).map((m) => {
+      {[0, 15, 30, 45].filter((m) => !nahAnkunft(m)).map((m) => {
         const [x, y] = punkt(C, C, R - 17, m)
         return <text key={m} x={x} y={y + 4} textAnchor="middle" fontSize="11" fill={leise}>{String(m).padStart(2, '0')}</text>
       })}
       {/* Umsteigezeiten als Bogen: grün erreicht, rot gestrichelt verpasst */}
       {an.map((a, i) => {
-        const r = 58 - i * 7
-        if (r < 18) return null
+        const r = 52 - i * 6
+        if (r < 16) return null
         const p = Math.min(linie.get(a.an.linie)!.takt, linie.get(a.ab.linie)!.takt)
         const starts = p === 30 ? [a.anMin % 30, (a.anMin % 30) + 30] : [a.anMin]
         return starts.map((s) => (
@@ -219,20 +262,38 @@ export function GrosseUhr({ level, ereignisse, anschluesse, knoten, dunkel }: {
                 strokeDasharray={a.ok ? undefined : '3 3'} strokeLinecap="round" opacity={a.ok ? 1 : 0.8} />
         ))
       })}
-      {ev.flatMap((e, i) => minutenVon(e, linie.get(e.linie)!.takt).map((m) => {
+      {striche.map(({ e, m }, i) => {
         const innen = e.art === 'an'
         const [x1, y1] = punkt(C, C, innen ? R - 26 : R + 2, m)
         const [x2, y2] = punkt(C, C, innen ? R - 2 : R + 16, m)
-        const [tx, ty] = punkt(C, C, innen ? R - 33 : R + 24, m)
+        const greifbar = !!ziehen
+        const [gx, gy] = innen ? [x1, y1] : [x2, y2]
         return (
-          <g key={`${i}-${m}`}>
-            <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={farbe(e.linie)} strokeWidth="4" strokeLinecap="round" />
-            {innen ? <circle cx={x1} cy={y1} r="3" fill={farbe(e.linie)} /> : <circle cx={x2} cy={y2} r="3" fill={farbe(e.linie)} />}
-            <text x={tx} y={ty + 3.5} textAnchor="middle" fontSize="9.5" fontWeight="700" fill={farbe(e.linie)}>{String(m).padStart(2, '0')}</text>
+          <g key={i}>
+            <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={farbe(e.linie)} strokeWidth={aktiv === e.linie ? 5.5 : 4} strokeLinecap="round" />
+            <circle cx={gx} cy={gy} r={greifbar ? 4.5 : 3} fill={farbe(e.linie)} stroke={greifbar ? (dunkel ? '#22272e' : '#ffffff') : 'none'} strokeWidth="1.5" />
+            {greifbar && (
+              <circle cx={gx} cy={gy} r="15" fill="transparent" style={{ touchAction: 'none', cursor: 'grab' }}
+                      onPointerDown={(p) => {
+                        p.preventDefault()
+                        zug.current = { linie: e.linie, vz: e.vz, versatz: e.versatz }
+                        setAktiv(e.linie)
+                        svgRef.current?.setPointerCapture(p.pointerId)
+                      }}>
+                <title>{`${linie.get(e.linie)!.name}: ziehen verstellt die Abfahrt`}</title>
+              </circle>
+            )}
           </g>
         )
-      }))}
-      <text x={C} y={C + 4} textAnchor="middle" fontSize="12" fontWeight="700" fill={text}>{name}</text>
+      })}
+      {[...zahlenAn.map((z) => ({ ...z, r: R - 34 - z.stufe * 11 })), ...zahlenAb.map((z) => ({ ...z, r: R + 25 + z.stufe * 11 }))].map((z, i) => {
+        const [tx, ty] = punkt(C, C, z.r, z.m)
+        return (
+          <text key={`z${i}`} x={tx} y={ty + 3.5} textAnchor="middle" fontSize="9.5" fontWeight="700" fill={farbe(z.e.linie)} pointerEvents="none"
+                paintOrder="stroke" stroke={dunkel ? '#1b1f25' : '#f6f6f6'} strokeWidth="2.5">{String(z.m).padStart(2, '0')}</text>
+        )
+      })}
+      <circle cx={C} cy={C} r="2.5" fill={text} />
     </svg>
   )
 }

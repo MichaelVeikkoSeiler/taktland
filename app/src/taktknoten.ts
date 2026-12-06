@@ -141,6 +141,13 @@ export interface Ereignis {
   /** woher (an) oder wohin (ab) */
   nachbar: string
   richtung: 'hin' | 'zurueck'
+  /** min = vz · (Abfahrt + versatz): daraus die Abfahrt, wenn man den Strich auf der Taktuhr zieht */
+  vz: 1 | -1; versatz: number
+}
+
+/** die Abfahrt am ersten Ort, bei der ein Ereignis auf die Minute m fällt */
+export function abfahrtFuer(e: Pick<Ereignis, 'vz' | 'versatz'>, m: number): number {
+  return mod(e.vz * m - e.versatz, 60)
 }
 
 export function abfahrt(stand: Stand, linie: Linie): number {
@@ -157,12 +164,12 @@ export function ereignisse(level: Level, stand: Stand): Ereignis[] {
       if (!x.haelt) return
       const vor = linie.weg[i - 1], nach = linie.weg[i + 1]
       if (vor) {
-        l.push({ linie: linie.id, knoten: x.knoten, art: 'an', min: mod(d + x.an, 60), nachbar: vor, richtung: 'hin' })
-        l.push({ linie: linie.id, knoten: x.knoten, art: 'ab', min: mod(-(d + x.an), 60), nachbar: vor, richtung: 'zurueck' })
+        l.push({ linie: linie.id, knoten: x.knoten, art: 'an', min: mod(d + x.an, 60), nachbar: vor, richtung: 'hin', vz: 1, versatz: x.an })
+        l.push({ linie: linie.id, knoten: x.knoten, art: 'ab', min: mod(-(d + x.an), 60), nachbar: vor, richtung: 'zurueck', vz: -1, versatz: x.an })
       }
       if (nach) {
-        l.push({ linie: linie.id, knoten: x.knoten, art: 'ab', min: mod(d + x.ab, 60), nachbar: nach, richtung: 'hin' })
-        l.push({ linie: linie.id, knoten: x.knoten, art: 'an', min: mod(-(d + x.ab), 60), nachbar: nach, richtung: 'zurueck' })
+        l.push({ linie: linie.id, knoten: x.knoten, art: 'ab', min: mod(d + x.ab, 60), nachbar: nach, richtung: 'hin', vz: 1, versatz: x.ab })
+        l.push({ linie: linie.id, knoten: x.knoten, art: 'an', min: mod(-(d + x.ab), 60), nachbar: nach, richtung: 'zurueck', vz: -1, versatz: x.ab })
       }
     })
   }
@@ -394,8 +401,8 @@ export const LEVELS: Level[] = [
     tipp: 'Fang bei einem Ort an und geh im Kreis: Jede Linie, die du stellst, legt die Ankunft am nächsten Ort fest. Rund ums Dreieck sind es 45 Minuten Fahrt, dazu dreimal 5 Minuten Umsteigen, das gibt genau eine Stunde.',
     knoten: [
       { id: 'ta', name: 'Taktwil', x: 200, y: 50 },
-      { id: 'se', name: 'Seedorf', x: 75, y: 215 },
-      { id: 'os', name: 'Ostwil', x: 325, y: 215 },
+      { id: 'se', name: 'Sekundingen', x: 75, y: 215 },
+      { id: 'os', name: 'Pendelbach', x: 325, y: 215 },
     ],
     kanten: [
       { id: 'ta-se', a: 'ta', b: 'se', min: 13 },
@@ -416,12 +423,12 @@ export const LEVELS: Level[] = [
     knoten: [
       { id: 'mi', name: 'Minutenau', x: 45, y: 215 },
       { id: 'ta', name: 'Taktwil', x: 160, y: 130 },
-      { id: 'be', name: 'Bergli', x: 330, y: 55 },
-      { id: 'sl', name: 'Seeli', x: 355, y: 215 },
+      { id: 'be', name: 'Signalberg', x: 330, y: 55 },
+      { id: 'sl', name: 'Perronsee', x: 355, y: 215 },
     ],
     kanten: [
       { id: 'mi-ta', a: 'mi', b: 'ta', min: 15, einspurig: true },
-      { id: 'ta-be', a: 'ta', b: 'be', min: 40, einspurig: true, kreuzung: [{ bei: 17 / 40, name: 'Sägerei' }] },
+      { id: 'ta-be', a: 'ta', b: 'be', min: 40, einspurig: true, kreuzung: [{ bei: 17 / 40, name: 'Viertelmatt' }] },
       { id: 'be-sl', a: 'be', b: 'sl', min: 11 },
     ],
     linien: [
@@ -430,21 +437,21 @@ export const LEVELS: Level[] = [
       { id: 'violett', name: 'Violett', ...VIOLETT, weg: ['be', 'sl'], takt: 60, start: 0 },
     ],
     massnahmen: [
-      { id: 'kr-holz', art: 'kreuzung', kante: 'ta-be', bei: 10 / 40, name: 'Holzmatt', kosten: 1, text: 'Kreuzungsstelle Holzmatt bauen (10 Min. nach Taktwil)' },
-      { id: 'kr-moos', art: 'kreuzung', kante: 'ta-be', bei: 25 / 40, name: 'Moosacker', kosten: 1, text: 'Kreuzungsstelle Moosacker bauen (25 Min. nach Taktwil)' },
-      { id: 'kr-ried', art: 'kreuzung', kante: 'mi-ta', bei: 7 / 15, name: 'Ried', kosten: 1, text: 'Kreuzungsstelle Ried bauen (7 Min. nach Minutenau)' },
+      { id: 'kr-holz', art: 'kreuzung', kante: 'ta-be', bei: 10 / 40, name: 'Sekundenried', kosten: 1, text: 'Kreuzungsstelle Sekundenried bauen (10 Min. nach Taktwil)' },
+      { id: 'kr-moos', art: 'kreuzung', kante: 'ta-be', bei: 25 / 40, name: 'Wartacker', kosten: 1, text: 'Kreuzungsstelle Wartacker bauen (25 Min. nach Taktwil)' },
+      { id: 'kr-ried', art: 'kreuzung', kante: 'mi-ta', bei: 7 / 15, name: 'Minutenried', kosten: 1, text: 'Kreuzungsstelle Minutenried bauen (7 Min. nach Minutenau)' },
     ],
     budget: 1, ziel: 2, par: 1,
   },
   {
     nr: 4, titel: 'Zwei Knoten',
-    aufgabe: 'Taktwil und Ostwil sollen beide Knoten sein, mit allen drei Anschlüssen. Mit 40 Minuten zwischen den beiden geht das nicht auf.',
-    tipp: 'Rund ums Dreieck braucht es 36 bis 51 Minuten Fahrt (oder eine Stunde mehr), damit drei Umsteigezeiten von 3 bis 8 Minuten die Stunde füllen. Mit 62 Minuten ist es zu viel. Bau die Strecke Taktwil–Ostwil aus.',
+    aufgabe: 'Taktwil und Pendelbach sollen beide Knoten sein, mit allen drei Anschlüssen. Mit 40 Minuten zwischen den beiden geht das nicht auf.',
+    tipp: 'Rund ums Dreieck braucht es 36 bis 51 Minuten Fahrt (oder eine Stunde mehr), damit drei Umsteigezeiten von 3 bis 8 Minuten die Stunde füllen. Mit 62 Minuten ist es zu viel. Bau die Strecke Taktwil–Pendelbach aus.',
     erlaeuterung: 'Allgemein: Beim Konzept «Bahn 2000» wurden Strecken so ausgebaut, dass die Fahrzeit zwischen grossen Knoten knapp unter einer halben oder ganzen Stunde liegt. Dann kommen die Züge in jedem Knoten kurz vor der vollen oder halben Stunde an und fahren kurz danach wieder ab.',
     knoten: [
       { id: 'ta', name: 'Taktwil', x: 60, y: 110 },
-      { id: 'os', name: 'Ostwil', x: 340, y: 110 },
-      { id: 'se', name: 'Seedorf', x: 200, y: 225 },
+      { id: 'os', name: 'Pendelbach', x: 340, y: 110 },
+      { id: 'se', name: 'Sekundingen', x: 200, y: 225 },
     ],
     kanten: [
       { id: 'ta-os', a: 'ta', b: 'os', min: 40 },
@@ -457,7 +464,7 @@ export const LEVELS: Level[] = [
       { id: 'violett', name: 'Violett', ...VIOLETT, weg: ['se', 'os'], takt: 60, start: 40 },
     ],
     massnahmen: [
-      { id: 'ausbau', art: 'ausbau', kante: 'ta-os', minus: 13, kosten: 2, text: 'Neubaustrecke Taktwil–Ostwil (−13 Min.)' },
+      { id: 'ausbau', art: 'ausbau', kante: 'ta-os', minus: 13, kosten: 2, text: 'Neubaustrecke Taktwil–Pendelbach (−13 Min.)' },
       { id: 'or-schnell', art: 'schneller', linie: 'orange', minus: 2, kosten: 1, text: 'Schnellere Züge für Orange (−2 Min. je Strecke)' },
       { id: 'bl-schnell', art: 'schneller', linie: 'blau', minus: 2, kosten: 1, text: 'Schnellere Züge für Blau (−2 Min. je Strecke)' },
       { id: 'vi-schnell', art: 'schneller', linie: 'violett', minus: 2, kosten: 1, text: 'Schnellere Züge für Violett (−2 Min. je Strecke)' },
@@ -467,15 +474,15 @@ export const LEVELS: Level[] = [
   {
     nr: 5, titel: 'Kleines Netz',
     aufgabe: 'Ein ganzes Netz: Blau fährt im Halbstundentakt, Türkis auf einer einspurigen Strecke. Schaffe 6 Anschlüsse, für den Bonus alle 8.',
-    tipp: 'Fang mit Taktwil an: Blau und Orange halten dort je 5 Minuten, so passen alle vier Anschlüsse, wenn beide etwa gleichzeitig ankommen. Dann Ostwil, wo drei Linien enden. Für alle acht ist die Schleife Taktwil–Ostwil–Seedorf zu lang: Welche Massnahme verkürzt sie genug?',
+    tipp: 'Fang mit Taktwil an: Blau und Orange halten dort je 5 Minuten, so passen alle vier Anschlüsse, wenn beide etwa gleichzeitig ankommen. Dann Pendelbach, wo drei Linien enden. Für alle acht ist die Schleife Taktwil–Pendelbach–Sekundingen zu lang: Welche Massnahme verkürzt sie genug?',
     knoten: [
       { id: 'mi', name: 'Minutenau', x: 45, y: 185 },
       { id: 'ze', name: 'Zeigerberg', x: 175, y: 36, name_bei: 'rechts' },
       { id: 'ta', name: 'Taktwil', x: 175, y: 140, name_bei: 'linksoben' },
-      { id: 'os', name: 'Ostwil', x: 320, y: 110, name_bei: 'oben' },
-      { id: 'se', name: 'Seedorf', x: 175, y: 236, name_bei: 'links' },
-      { id: 'mu', name: 'Mühlehof', x: 272, y: 205 },
-      { id: 'be', name: 'Bergli', x: 368, y: 212 },
+      { id: 'os', name: 'Pendelbach', x: 320, y: 110, name_bei: 'oben' },
+      { id: 'se', name: 'Sekundingen', x: 175, y: 236, name_bei: 'links' },
+      { id: 'mu', name: 'Weichenhof', x: 282, y: 196 },
+      { id: 'be', name: 'Signalberg', x: 352, y: 222, name_bei: 'unten' },
     ],
     kanten: [
       { id: 'mi-ta', a: 'mi', b: 'ta', min: 18 },
@@ -493,11 +500,104 @@ export const LEVELS: Level[] = [
       { id: 'tuerkis', name: 'Türkis', ...TUERKIS, weg: ['os', 'be'], takt: 60, start: 0 },
     ],
     massnahmen: [
-      { id: 'ausbau', art: 'ausbau', kante: 'ta-os', minus: 7, kosten: 2, text: 'Strecke Taktwil–Ostwil ausbauen (−7 Min.)' },
-      { id: 'halt-mu', art: 'halt', linie: 'violett', knoten: 'mu', kosten: 1, text: 'Halt von Violett in Mühlehof streichen (−2 Min.)' },
+      { id: 'ausbau', art: 'ausbau', kante: 'ta-os', minus: 7, kosten: 2, text: 'Strecke Taktwil–Pendelbach ausbauen (−7 Min.)' },
+      { id: 'halt-mu', art: 'halt', linie: 'violett', knoten: 'mu', kosten: 1, text: 'Halt von Violett in Weichenhof streichen (−2 Min.)' },
       { id: 'or-schnell', art: 'schneller', linie: 'orange', minus: 1, kosten: 1, text: 'Schnellere Züge für Orange (−1 Min. je Strecke)' },
-      { id: 'kr-bi', art: 'kreuzung', kante: 'os-be', bei: 0.5, name: 'Birkenhalde', kosten: 1, text: 'Kreuzungsstelle Birkenhalde bauen (8 Min. nach Ostwil)' },
+      { id: 'kr-bi', art: 'kreuzung', kante: 'os-be', bei: 0.5, name: 'Taktmatt', kosten: 1, text: 'Kreuzungsstelle Taktmatt bauen (8 Min. nach Pendelbach)' },
     ],
     budget: 3, ziel: 6, bonus: 8, par: 2,
   },
 ]
+
+/* ------------------------------------------------------------ Zufälliges Netz */
+
+/** Zufallszahlen aus einem Startwert (mulberry32), damit ein Netz mit derselben Nummer gleich bleibt */
+export function zufallAus(start: number): () => number {
+  let a = start >>> 0
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0
+    let t = a
+    t = Math.imul(t ^ (t >>> 15), t | 1)
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+/** die beste gefundene Einstellung: von vielen zufälligen Anfängen aus je Linie die beste Minute, bis nichts mehr besser wird */
+export function besteLoesung(level: Level, gebaut: string[], versuche: number, zufall: () => number): { erreicht: number; stand: Stand } {
+  const wert = (s: Stand) => { const b = bewerten(level, s); return b.konflikte ? -b.konflikte : b.erreicht }
+  let best = -Infinity, bestStand = startStand(level)
+  for (let v = 0; v < versuche; v++) {
+    let s: Stand = { gebaut, abfahrt: Object.fromEntries(level.linien.map((l) => [l.id, Math.floor(zufall() * 60)])) }
+    let w = wert(s), besser = true
+    while (besser) {
+      besser = false
+      for (const l of level.linien) {
+        for (let d = 0; d < 60; d++) {
+          const s2 = { ...s, abfahrt: { ...s.abfahrt, [l.id]: d } }
+          const w2 = wert(s2)
+          if (w2 > w) { w = w2; s = s2; besser = true }
+        }
+      }
+    }
+    if (w > best) { best = w; bestStand = s }
+  }
+  return { erreicht: best, stand: bestStand }
+}
+
+const ZUFALL_ORTE = ['Taktwil', 'Minutenau', 'Zeigerberg', 'Sekundingen', 'Pendelbach', 'Weichenhof', 'Signalberg', 'Perronsee', 'Fahrplanegg',
+  'Halbstunden', 'Gleisau', 'Anschlusswil', 'Viertelried', 'Taktmatt']
+const ZUFALL_FARBEN = [{ name: 'Blau', ...BLAU }, { name: 'Orange', ...ORANGE }, { name: 'Violett', ...VIOLETT }, { name: 'Türkis', ...TUERKIS }]
+
+/**
+ * Netzformen für das zufällige Netz (gewählt): Orte als Punkte auf der Karte, Strecken als Paare, je Linie die Orte der Reihe nach.
+ * Lage und Fahrzeiten werden gewürfelt.
+ */
+const FORMEN: Array<{ orte: Array<[number, number]>; linien: number[][]; knoten?: number }> = [
+  // Stern mit drei Linien und einem Bogen aussen
+  { orte: [[200, 130], [60, 70], [340, 70], [200, 240]], linien: [[1, 0], [0, 2], [0, 3], [2, 3]] },
+  // Dreieck mit Ast
+  { orte: [[110, 70], [290, 70], [200, 200], [360, 220]], linien: [[0, 1], [1, 2], [2, 0], [1, 3]] },
+  // Kreuz: zwei Linien durch einen Knoten, dazu eine Querverbindung
+  { orte: [[50, 140], [200, 135], [350, 130], [200, 30], [200, 240]], linien: [[0, 1, 2], [3, 1, 4], [2, 4]], knoten: 1 },
+  // Kette mit Dreieck
+  { orte: [[45, 200], [160, 120], [300, 60], [330, 210]], linien: [[0, 1], [1, 2], [2, 3], [3, 1]] },
+]
+
+/** ein zufälliges, lösbares Netz: das Ziel ist, was die Suche gefunden hat, also sicher erreichbar */
+export function zufallsLevel(nummer: number): { level: Level; loesung: Stand } {
+  for (let versuch = 0; ; versuch++) {
+    const z = zufallAus(nummer * 7919 + versuch * 104729 + 1)
+    const form = FORMEN[Math.floor(z() * FORMEN.length)]
+    const namen = [...ZUFALL_ORTE].sort(() => z() - 0.5)
+    const knoten: Knoten[] = form.orte.map(([x, y], i) => ({
+      id: `o${i}`, name: namen[i], x: Math.round(x + (z() - 0.5) * 30), y: Math.round(Math.min(225, Math.max(40, y + (z() - 0.5) * 24))),
+    }))
+    const kanten: Kante[] = []
+    for (const weg of form.linien) {
+      for (let i = 1; i < weg.length; i++) {
+        kanten.push({ id: `k${kanten.length}`, a: `o${weg[i - 1]}`, b: `o${weg[i]}`, min: 8 + Math.floor(z() * 22) })
+      }
+    }
+    // eine Strecke vielleicht einspurig, mit einer Kreuzungsstelle irgendwo
+    const einspurig = z() < 0.5 ? kanten[Math.floor(z() * kanten.length)] : null
+    if (einspurig) { einspurig.einspurig = true; einspurig.kreuzung = [{ bei: Math.round((0.25 + z() * 0.5) * einspurig.min) / einspurig.min, name: 'Ausweiche' }] }
+    const linien: Linie[] = form.linien.map((weg, i) => ({
+      id: `l${i}`, ...ZUFALL_FARBEN[i], weg: weg.map((o) => `o${o}`),
+      takt: (z() < 0.2 ? 30 : 60) as 30 | 60, start: Math.floor(z() * 60),
+      ...(weg.length > 2 && form.knoten !== undefined ? { halt: { [`o${form.knoten}`]: 5 } } : {}),
+    }))
+    const level: Level = {
+      nr: 0, titel: `Zufallsnetz ${nummer}`,
+      aufgabe: 'Ein gewürfeltes Netz. Das Ziel ist so viele Anschlüsse, wie die Suche des Spiels gefunden hat; mehr geht vielleicht nicht.',
+      tipp: 'Beginne am Ort mit den meisten Linien. Ein Kreis im Netz geht nur auf, wenn Fahrzeiten und Umsteigezeiten zusammen eine ganze (oder halbe) Stunde ergeben.',
+      knoten, kanten, linien, massnahmen: [], budget: 0, ziel: 0, par: 0,
+    }
+    const { erreicht, stand } = besteLoesung(level, [], 25, z)
+    const start = bewerten(level, startStand(level))
+    if (erreicht >= 3 && start.erreicht < erreicht) {
+      level.ziel = erreicht
+      return { level, loesung: stand }
+    }
+  }
+}
