@@ -157,6 +157,8 @@ export default function ZugMemory() {
   // nach der Menge die Art der Bilder (Michael, 2026-12-04: «Nach der Wahl der Menge soll man wählen ob man Rollmaterial oder Stimmungsbilder haben möchte»)
   const [sammlung, setSammlung] = useState<Sammlung | null>(null)
   const [karten, setKarten] = useState<Karte[]>([])
+  // das Feld für das Bild der Wahl «Loks und Wagen», einmal je Besuch gezogen
+  const [vorschauFeld] = useState(() => feldWaehlen(true))
   const [sperre, setSperre] = useState(false)
   // gezählte Züge: je zwei aufgedeckte Karten einer
   const [zuege, setZuege] = useState(0)
@@ -180,7 +182,7 @@ export default function ZugMemory() {
 
   useEffect(() => {
     if (!fertig) return
-    if (paare) partieMerken('memory', punkteVon(paare, zuege), 100, `${paare * 2} Karten · ${sammlung === 'stimmung' ? 'Stimmungsbilder' : 'Rollmaterial'} · ${zuege} Züge`)
+    if (paare) partieMerken('memory', punkteVon(paare, zuege), 100, `${paare * 2} Karten · ${sammlung === 'stimmung' ? 'Stimmungsbilder' : 'Loks und Wagen'} · ${zuege} Züge`)
     const t = window.setTimeout(() => {
       antwortTon('bestwert')
       if (konfetti.current) konfettiWerfen(konfetti.current)
@@ -243,10 +245,13 @@ export default function ZugMemory() {
         <>
           <p className="mt-1 leading-relaxed">{paare * 2} Karten. Welche Bilder?</p>
           <div className="mt-4 grid grid-cols-2 gap-3 sm:max-w-xl">
-            {([['roll', 'Rollmaterial', SEITE['../assets/gleisbau/zug/seite_lok_libelle.webp'], false], ['stimmung', 'Stimmungsbilder', STIMMUNG[0]?.url, true]] as const).map(([k, t, url, voll]) => (
+            {/* «Loks und Wagen» statt «Rollmaterial», das Bild eine Karte wie im Spiel: die Libelle auf einem Feld des Gleisbaus (seit 2026-12-06, Michael: «Bei Rollmaterial
+                evtl ein anderer Begriff nehmen? Und das Bild auswechseln durch eines das vorkommt. Nicht auf weissem Hintergrund») */}
+            {([['roll', 'Loks und Wagen', SEITE['../assets/gleisbau/zug/seite_lok_libelle.webp'], false], ['stimmung', 'Stimmungsbilder', STIMMUNG[0]?.url, true]] as const).map(([k, t, url, voll]) => (
               <button key={k} type="button" onClick={() => starten(paare, k)} className="kachel kachel-link flex flex-col overflow-hidden text-left">
-                <span className={`flex aspect-[4/3] w-full items-end ${voll ? '' : 'bg-white p-3'}`}>
-                  {url && <img src={url} alt="" className={voll ? 'size-full object-cover' : 'w-full object-contain'} />}
+                <span className="flex aspect-[4/3] w-full items-end">
+                  {voll ? url && <img src={url} alt="" className="size-full object-cover" />
+                    : url && <FahrzeugFeld m={{ url, wort: 'Libelle', voll: false, seite: true }} feld={vorschauFeld} />}
                 </span>
                 <span className="px-3 py-2 font-bold">{t}</span>
               </button>

@@ -97,8 +97,8 @@ export function Anleitung({ index }: { index: BahnhofIndex | null }) {
         </Spiel>
         <Spiel titel="Memory">
           <li>
-            Karten umdrehen und zwei gleiche finden, für Kinder ab 4 Jahren und alle anderen. Wähle 6 bis 64 Karten und dann Rollmaterial (Loks und
-            Wagen von der Seite und von oben) oder Stimmungsbilder (die Illustrationen von Taktland). Ohne Zeit. Am Schluss zählen die Züge: 100 Punkte, wenn jedes Paar beim ersten Versuch passt, sonst Paare durch Züge mal 100. Die Loks und Wagen sind erfunden.
+            Karten umdrehen und zwei gleiche finden, für Kinder ab 4 Jahren und alle anderen. Wähle 6 bis 64 Karten und dann «Loks und Wagen» (von der
+            Seite und von oben) oder Stimmungsbilder (die Illustrationen von Taktland). Ohne Zeit. Am Schluss zählen die Züge: 100 Punkte, wenn jedes Paar beim ersten Versuch passt, sonst Paare durch Züge mal 100. Die Loks und Wagen sind erfunden.
           </li>
         </Spiel>
         <Spiel titel="Linien-Domino">
