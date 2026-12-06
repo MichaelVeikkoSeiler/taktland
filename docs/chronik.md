@@ -2077,3 +2077,4 @@ lassen»): Auftaktbilder, Bildmarke von 3D-Land und Führerstand mit ChatGPT; so
 - 2026-12-05: Marke durch Michaels überarbeitete Fassung ersetzt, hell und dunkel (Michael: «Musste das Logo noch etwas optimieren»).
 - 2026-12-05: Tagesfahrt: Halte auf der Leiste als rote Ringe wie im Logo, die Linie im selben Rot (Michael: «Bitte bei diese Halten auch einen Kreis wie die im Logo machen. Auch gleiche Farbe. Die horizontale Linie auch»).
 - 2026-12-06: App-Symbol und logo.svg mit dem neuen Zeichen (weiss auf Karmin), damit auch Info, Memory-Rückseite und die übrigen Stellen; das Logo und die Leiste der Tagesfahrt im Karmin der App statt im hellen Rot (Michael: «App-Symbol auch mit dem neuen Zeichen und bitte das Logo auch im richtigen Rot wie der Rest im App», «Hier auch»).
+- 2026-12-06: Tagesfahrt: am Ziel ist die Linie bis zum Strich gefahren und «Ziel» fett (Michael: «Fällt dir was auf?», das letzte Stück blieb blass).

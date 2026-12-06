@@ -51,7 +51,7 @@ function Fahrtband({ halt, punkte }: { halt: number; punkte: Array<number | null
       <line x1={x0} x2={xZiel} y1="40" y2="40" strokeWidth="3" strokeOpacity={0.3} className="stroke-sbb-red" />
       {/* das gefahrene Stück voll, als Strich, der mit dem Zug wächst */}
       <line x1={x0} x2={xZiel} y1="40" y2="40" strokeWidth="3" className="stroke-sbb-red"
-            strokeDasharray={xZiel - x0} strokeDashoffset={xZiel - zugX} style={{ transition: weich?.replace('transform', 'stroke-dashoffset') }} />
+            strokeDasharray={xZiel - x0} strokeDashoffset={halt < HALTE ? xZiel - zugX : 0} style={{ transition: weich?.replace('transform', 'stroke-dashoffset') }} />
       {HALT_NAMEN.map((n, i) => (
         <g key={n}>
           <circle cx={xHalt(i)} cy="40" r="6.5" strokeWidth="2.6" className="fill-white stroke-sbb-red dark:fill-sbb-midnight" />
@@ -63,7 +63,8 @@ function Fahrtband({ halt, punkte }: { halt: number; punkte: Array<number | null
         </g>
       ))}
       <path d={`M${xZiel} 31V49`} strokeWidth="3" className="stroke-sbb-charcoal dark:stroke-sbb-white" />
-      <text x={xZiel} y="66" fontSize="11" textAnchor="end" className="fill-sbb-metal dark:fill-sbb-storm">Ziel</text>
+      {/* am Ziel ist die Linie ganz gefahren, auch das Stück vor dem Strich, wo der Zug hält, und «Ziel» steht fett (seit 2026-12-06, Michael: «Fällt dir was auf?») */}
+      <text x={xZiel} y="66" fontSize="11" textAnchor="end" className={halt < HALTE ? 'fill-sbb-metal dark:fill-sbb-storm' : 'font-bold fill-sbb-black dark:fill-sbb-white'}>Ziel</text>
       {/* der Zug: der Adler aus dem Gleisbau (seit 2026-11-29, Michael: «Nimm den Adler für den Zug. So ist es einheitlicher»); seit 2026-12-05 das Murmeli als Bild */}
       <g style={{ transform: `translate(${zugX - 18}px, 15px) scale(0.6)`, transition: weich }}><Murmeli /></g>
     </svg>
