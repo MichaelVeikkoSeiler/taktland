@@ -42,11 +42,14 @@ export function Modellbahn({ index }: { index: BahnhofIndex | null }) {
         «Führerstand» setzt dich vorne in den Zug, die Leuchtknöpfe am Pult schalten Zuggeräusch, Stirnlicht, Signalhorn, Dämmerung und was
         gemeldet wird. Zu sehen ist das echte Wetter der nächsten Station von MeteoSchweiz; leuchtet der Sonnenschalter, ist Schönwetter.
       </p>
+      <p className="mt-2 text-sm text-sbb-metal dark:text-sbb-storm">
+        Auf der Karte wählen: Tippe auf den Start und dann auf das Ziel, am Computer auch mit der Maus vom Start zum Ziel ziehen. Näher gezoomt
+        erscheinen weitere Bahnhöfe.
+      </p>
       </SpielTitel>
 
-      {/* die Strecke auf der Karte wählen, als Alternative zu «Eigene Strecke» (Michael, 2026-12-01) */}
-      <h2 className="mt-6 text-xl font-bold tracking-tight">Auf der Karte wählen</h2>
-      <p className="mt-1 text-sm text-sbb-metal dark:text-sbb-storm">Tippe auf den Start und dann auf das Ziel, am Computer auch mit der Maus vom Start zum Ziel ziehen. Näher gezoomt erscheinen weitere Bahnhöfe.</p>
+      {/* die Strecke auf der Karte wählen, als Alternative zu «Eigene Strecke» (Michael, 2026-12-01); Überschrift und Erklärung seit 2026-12-06 in der Anleitung
+          (Michael, Bildschirmfoto mit Pfeil zum Knopf «Anleitung») */}
       {index && <KartenWahl ziele={imNetz} />}
 
       <a href="#/modellbahn/strecke" className="kachel kachel-link mt-5 flex min-h-11 items-center justify-between gap-3 px-4 py-3">

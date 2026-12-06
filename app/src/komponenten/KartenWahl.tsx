@@ -108,7 +108,8 @@ export function KartenWahl({ ziele }: { ziele: IndexEintrag[] }) {
         {!von || !nach ? '' : !weg && netz ? <span className="text-sbb-red">Im Netz liess sich kein Weg finden.</span>
           : 'Ein weiterer Bahnhof wird das Ziel, der bisherige der Halt «über». Ein Tipp daneben beginnt neu.'}
       </p>
-      <Netzkarte daten={daten} linien={linien} start={start} ohneOrte titel="Karte zum Wählen der Strecke" knoepfeInKarte radOhneTaste
+      {/* ohne die Schalter Orte, Gipfel, Kultur, Seilbahn, Gebiete, Wald und Siedlung darunter (seit 2026-12-06, Michael: Bildschirmfoto, durchgestrichen) */}
+      <Netzkarte daten={daten} linien={linien} start={start} ohneOrte ohneLegende titel="Karte zum Wählen der Strecke" knoepfeInKarte radOhneTaste
         obenRechts={von && nach && weg ? (
           <button type="button" onClick={() => { dreiDVormerken(); probeStarten({ von, nach, ueber }); ausKarteSetzen({ von, nach, ueber }) }}
                   className="flex h-10 items-center gap-2 rounded-lg bg-sbb-red px-4 font-bold text-white shadow-[0_1px_3px_rgba(0,0,0,0.45)] hover:bg-sbb-red125">
