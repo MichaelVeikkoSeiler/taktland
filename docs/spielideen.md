@@ -34,14 +34,33 @@ Man ist Fahrdienstleiterin oder Fahrdienstleiter eines Bahnhofs.
 
 ## 3. Rangieren
 
-Wagen stehen durcheinander auf wenigen Abstellgleisen; eine Lok soll sie mit möglichst wenigen Zügen in die verlangte Reihenfolge bringen.
-Mit den Loks und Wagen von Gleisbau, gut auch für Kinder.
+Ein Rätsel, das echte Rangierer kennen: Wagen stehen durcheinander, eine Lok soll sie in die verlangte Reihenfolge bringen.
+
+- Spielfeld: ein Gleis mit wenigen Abstellgleisen (Stumpengleisen), auf jedem Platz für eine bestimmte Zahl Wagen. Mit den Loks und Wagen
+  von Gleisbau.
+- Oben steht der Auftrag: welcher Zug am Schluss auf dem Ausfahrgleis stehen soll, etwa «Kesselwagen, Holzwagen, Milchwagen».
+- Man fährt die Lok mit Tipps vor und zurück, kuppelt Wagen an und ab. Jede Fahrt zählt; Ziel: mit möglichst wenigen Zügen fertig.
+- Levels von drei Wagen und zwei Gleisen bis zu einem kleinen Rangierbahnhof; ein Kindermodus ohne Zählen, mit Bildern statt Wörtern.
+- Geräusche: Kuppeln, Puffer, Pfiff (die Aufnahmen und gerechneten Klänge von Taktland).
 
 ## 4. Güter quer durch die Schweiz
 
-Auf der echten Netzkarte von Taktland Aufträge erfüllen (Holz von Interlaken nach Basel …): Züge zusammenstellen, Weg wählen, Zeit und
-Kosten. Ein Bahnbetrieb wie bei Gleisbau, aber auf dem echten Netz (Netz und Wege aus data/strecken.json, Aufträge erfunden).
+Ein Bahnbetrieb wie bei Gleisbau, aber auf der echten Netzkarte von Taktland.
+
+- Aufträge erscheinen auf der Karte (erfunden, als Spiel bezeichnet): «Holz von Interlaken nach Basel bis 14 Uhr», «Milch von Langnau nach Bern».
+- Man stellt einen Zug zusammen (Lok und passende Wagen), wählt den Weg durchs echte Netz (data/strecken.json, Wege wie auf der Seite
+  «Strecke»), und der Zug fährt auf der Karte im Zeitraffer.
+- Geld für pünktliche Lieferungen, Kosten für Fahrten und Fahrzeuge; mit dem Gewinn neue Loks und Wagen kaufen.
+- Belegt sind nur das Netz und die Lage der Bahnhöfe; Strom, Gleiszahl und Fahrzeiten nur, soweit die Daten sie hergeben, sonst als
+  Spielannahme bezeichnet.
+- Später denkbar: Personenzüge, Wettbewerb um Strecken, eigene Depots.
 
 ## 5. Bahnhof gestalten
 
-Einen Bahnhof aus Perrons, Unterführung, Läden und Velostation bauen; Fahrgäste laufen, das Spiel zeigt, wo es eng wird.
+Ein Aufbauspiel um den Bahnhof selbst, nicht um die Gleise.
+
+- Man baut auf einem Raster Perrons, Treppen, Unterführung oder Passerelle, Lift, Billettautomaten, Läden, Velostation, Bushaltestelle.
+- Züge kommen an, Fahrgäste steigen aus und laufen zu ihren Zielen (Bus, Stadt, Umsteigen). Das Spiel zeigt mit Farben, wo es eng wird.
+- Ziel je Level: alle Fahrgäste erreichen ihren Anschluss; Pluspunkte für kurze Wege, stufenlosen Zugang und zufriedene Fahrgäste.
+- Levels vom kleinen Dorfbahnhof bis zu einem Knoten mit Hunderten Fahrgästen.
+- Erfunden wie das Brett im Gleisbau; Begriffe wie Perron, 55 cm und stufenloser Zugang könnte die Anleitung allgemein erklären.
