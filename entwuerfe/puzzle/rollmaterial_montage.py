@@ -5,7 +5,7 @@ mit festem Zufall, so entsteht bei jedem Aufruf dasselbe Bild. Aufruf: python en
 import random
 import numpy as np
 from pathlib import Path
-from PIL import Image, ImageFilter, ImageOps
+from PIL import Image, ImageDraw, ImageFilter, ImageOps
 
 WURZEL = Path(__file__).resolve().parents[2]
 ZUG = WURZEL / 'app/src/assets/gleisbau/zug'
@@ -57,9 +57,44 @@ def main():
             break
         y, x = frei[zufall.randrange(len(frei))]
         legen(zufall.choice(namen), float(x), float(y))
+    flaeche = schachtel(flaeche)
     ZIEL.parent.mkdir(parents=True, exist_ok=True)
     flaeche.convert('RGB').save(ZIEL, quality=86)
     print(ZIEL, (B, H), zahl, 'Fahrzeuge', len(frei), 'Bildpunkte frei')
+
+
+def schachtel(inhalt: Image.Image) -> Image.Image:
+    """die Züge in einer Spielzeugschachtel aus Karton, von oben gesehen (Michael, 2026-12-06: «Es soll aussehen wie in einer Spielzeugschachtel, die voller
+    Züge ist»): oben ein Rand aus Karton, schräge Innenwände nach innen dunkler, innen ein Schatten über den Zügen; Masse und Farben gewählt"""
+    RAND, WAND = 34, 54
+    bild = Image.new('RGBA', (B, H), (0, 0, 0, 255))
+    innen = (RAND + WAND, RAND + WAND, B - RAND - WAND, H - RAND - WAND)
+    bild.alpha_composite(inhalt.resize((innen[2] - innen[0] + 40, innen[3] - innen[1] + 40), Image.LANCZOS), (innen[0] - 20, innen[1] - 20))
+    d = ImageDraw.Draw(bild)
+    karton = (198, 160, 110)
+    # vier Innenwände als Trapeze, je eigene Helligkeit wie im Licht von oben links
+    o, u = (RAND, RAND, B - RAND, H - RAND), innen
+    for punkte, f in [([(o[0], o[1]), (o[2], o[1]), (u[2], u[1]), (u[0], u[1])], 0.78),
+                      ([(o[0], o[3]), (o[2], o[3]), (u[2], u[3]), (u[0], u[3])], 1.0),
+                      ([(o[0], o[1]), (o[0], o[3]), (u[0], u[3]), (u[0], u[1])], 0.9),
+                      ([(o[2], o[1]), (o[2], o[3]), (u[2], u[3]), (u[2], u[1])], 0.66)]:
+        d.polygon(punkte, fill=tuple(round(c * f) for c in karton) + (255,))
+    # Schatten der Wände auf den Zügen
+    schatten = Image.new('L', (B, H), 0)
+    ds = ImageDraw.Draw(schatten)
+    ds.rectangle([0, 0, B, H], fill=150)
+    ds.rectangle([u[0] + 26, u[1] + 30, u[2] - 14, u[3] - 10], fill=0)
+    schatten = schatten.filter(ImageFilter.GaussianBlur(22))
+    maske = Image.new('L', (B, H), 0)
+    ImageDraw.Draw(maske).rectangle(list(u), fill=255)
+    dunkel = Image.new('RGBA', (B, H), (20, 14, 6, 255))
+    dunkel.putalpha(Image.fromarray(np.minimum(np.asarray(schatten), np.asarray(maske)).astype('uint8')))
+    bild.alpha_composite(dunkel)
+    # der obere Rand aus Karton mit Kante, aussen ein Tisch aus Holz
+    d.rectangle([0, 0, B, H], outline=(122, 84, 52, 255), width=RAND)
+    d.rectangle([RAND - 6, RAND - 6, B - RAND + 6, H - RAND + 6], outline=(214, 178, 128, 255), width=10)
+    d.rectangle([RAND + 3, RAND + 3, B - RAND - 3, H - RAND - 3], outline=(150, 115, 72, 255), width=2)
+    return bild
 
 
 if __name__ == '__main__':
