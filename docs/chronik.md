@@ -2086,3 +2086,4 @@ lassen»): Auftaktbilder, Bildmarke von 3D-Land und Führerstand mit ChatGPT; so
 - 2026-12-06: Memory: über Elektroloks von der Seite (Libelle, Steinbock, Adler, Blitz) die Fahrleitung mit Masten, Tragseil, Hängern und Fahrdraht auf der Höhe des Stromabnehmers (Michael: «Eigentlich bräuchte es bei den Elektroloks noch Fahrleitungen also Fahrdraht oder?»).
 - 2026-12-06: Linien-Domino: am Ziel fährt kein Zug mehr die Kette ab (Michael: «Am Schluss soll kein Fahrzeug mehr die Stecke abfahren»).
 - 2026-12-06: Memory: jedes Fahrzeug von der Seite und von oben gleich lang, im Massstab seines Seitenbilds (Michael: «Warum stimmen die Seiten und Bilder von oben der Loks von der Länge her nicht überein?»).
+- 2026-12-06: Memory: «Wie viele Karten?» wie beim Puzzle, leise Überschrift und Zahlen als weisse Knöpfe mit Rand statt grosser Kacheln (Michael: «Vergleiche? Einheitlich?»).

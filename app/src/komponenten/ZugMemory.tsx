@@ -254,13 +254,13 @@ export default function ZugMemory() {
       {paare === null ? (
         <>
           <p className="mt-1 leading-relaxed">Finde zwei gleiche Bilder. Tippe zwei Karten an. Sind sie gleich, bleiben sie offen.</p>
-          <p className="mt-4 font-bold">Wie viele Karten?</p>
-          <div className="mt-2 flex flex-wrap gap-3">
-            {/* nur die Zahl, ohne rote Rechtecke (Michael, 2026-12-04: «Die Zahlen reichen aus») */}
+          {/* wie beim Puzzle: leise Überschrift, Zahlen als weisse Knöpfe mit Rand (seit 2026-12-06, Michael: «Vergleiche? Einheitlich?»; vorher grosse Kacheln) */}
+          <p className="mt-4 text-sm text-sbb-metal dark:text-sbb-storm">Wie viele Karten?</p>
+          <div className="mt-1.5 flex flex-wrap gap-2">
             {GROESSEN.map((n) => (
               <button key={n} type="button" onClick={() => { setPaare(n); setSammlung(null); setKarten([]) }} aria-label={`${n * 2} Karten`}
-                      className="kachel kachel-link flex min-w-20 items-center justify-center px-5 py-4">
-                <span className="text-2xl font-bold">{n * 2}</span>
+                      className="min-w-12 rounded-lg border border-sbb-cloud bg-white px-3 py-2.5 text-lg font-bold tabular-nums hover:border-sbb-black dark:border-sbb-iron dark:bg-sbb-midnight dark:hover:border-sbb-white">
+                {n * 2}
               </button>
             ))}
           </div>
