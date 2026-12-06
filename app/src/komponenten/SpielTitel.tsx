@@ -16,6 +16,11 @@ export function SpielTitel({ titel, children, className = 'mt-4' }: { titel: Rea
         {children && (
           <button type="button" aria-expanded={offen} onClick={() => setOffen(!offen)}
                   className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg bg-sbb-red px-3.5 text-[15px] font-bold text-white hover:bg-sbb-red125">
+            {/* ein offenes Buch (seit 2026-12-06, Michael: «Könntest du zum Anleitungsbutton noch ein passendes Icon hinzufügen»; gezeichnet, gewählt) */}
+            <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M12 6.5C10.2 5 7.6 4.5 3.5 4.5v13c4.1 0 6.7.5 8.5 2 1.8-1.5 4.4-2 8.5-2v-13c-4.1 0-6.7.5-8.5 2Z" />
+              <path d="M12 6.5v13" />
+            </svg>
             Anleitung
             <span aria-hidden="true" className="pfeil pfeil-unten" style={{ color: '#fff', fontSize: '1.15em', rotate: offen ? '180deg' : '0deg', transition: 'rotate 150ms' }}>↓</span>
           </button>
