@@ -14,7 +14,7 @@ import { partieMerken } from '../spielverlauf'
 import { abfahrtsPfiff, antwortTon, knopfTon, reiterTon, zuggeraeuschAus, zuggeraeuschTempo } from '../audio'
 import { useDunkel } from '../einstellungen'
 import {
-  type Fortschritt, fortschrittLesen, fortschrittSchreiben, geloest, punkteVon, RAETSEL, type Raetsel, sterneVon, WAGEN, type WagenArt, zufallsRaetsel,
+  type Fortschritt, fortschrittLesen, fortschrittSchreiben, geloest, offen, punkteVon, RAETSEL, type Raetsel, type Stellung, sterneVon, sucheVon, WAGEN, type WagenArt, zufallsRaetsel,
   type ZufallGroesse, ZUFALL_GROESSEN,
 } from '../rangieren'
 import MASSE_SEITE from '../assets/gleisbau/zug/masse_seite.json'
@@ -24,14 +24,19 @@ const bildVon = (name: string) => SEITE[`../assets/gleisbau/zug/seite_${name}.we
 const MASSE = MASSE_SEITE as Record<string, { w: number; h: number; koerper: number[] }>
 /** die Rangierlok: die gelbe «Murmeli» des Gleisbaus */
 const LOK = 'lok_murmeli'
-/** ein Platz im Gleis, in Bildpunkten der Vorlagen: etwas länger als der längste Wagen (Personenwagen 508) */
-const PLATZ_VORLAGE = 530
+/** ein Platz im Gleis, in Bildpunkten der Vorlagen: knapp länger als der längste Wagen (Personenwagen 508), seit der zweiten Runde enger, damit die Wagen grösser sind */
+const PLATZ_VORLAGE = 515
 /** die Lok braucht weniger als einen Platz */
 const LOK_PLATZ = (MASSE[LOK].w + 24) / PLATZ_VORLAGE
 /** Länge der Weichen in Plätzen */
-const WEICHE = 0.95
+const WEICHE = 0.7
 /** grösster Platz in Bildpunkten (am Desktop), im Kindermodus grösser */
 const PLATZ_HOECHSTENS = { normal: 104, kind: 128 }
+/**
+ * «Grösser» (zweite Runde, Wunsch: auf dem Handy grössere Wagen): passt die ganze Anlage nur mit Plätzen unter GROSS_AB in die Breite, zeigt das Brett
+ * die Wagen mit GROSS_U und lässt sich seitwärts schieben; während der Fahrt folgt es der Lok. Ein Knopf schaltet zur ganzen Anlage zurück. Gewählt.
+ */
+const GROSS_U = { normal: 86, kind: 104 }, GROSS_AB = { normal: 70, kind: 92 }
 /** Tempo der Lok in Plätzen je Sekunde und kürzeste Fahrt */
 const TEMPO = 2.6, FAHRT_MIN_MS = 450
 /** Lücke zwischen abgekuppelten Wagen, in Plätzen */
@@ -79,7 +84,14 @@ export function Rangieren() {
   const [meldung, setMeldung] = useState<string | null>(null)
   const [fertig, setFertig] = useState(false)
   const brettRef = useRef<HTMLDivElement | null>(null)
+  const schiebRef = useRef<HTMLDivElement | null>(null)
   const [breite, setBreite] = useState(360)
+  /** grosse Wagen zum Schieben: null heisst «von selbst» (wenn die ganze Anlage zu klein würde) */
+  const [grossWahl, setGrossWahl] = useState<boolean | null>(null)
+  /** der Tipp: ein Gleis (−1 Ausziehgleis) oder ein Fahrzeug im Gleis der Lok (0 die Lok, i der i-te Wagen), mit Text */
+  const [tipp, setTipp] = useState<{ gleis?: number; fahrzeug?: number; text: string } | null>(null)
+  const [tippGenutzt, setTippGenutzt] = useState(false)
+  const [rechnet, setRechnet] = useState(false)
 
   const fortSetzen = (f: Partial<Fortschritt>) => setFort((alt) => { const n = { ...alt, ...f }; fortschrittSchreiben(n); return n })
 
@@ -111,12 +123,15 @@ export function Rangieren() {
   useEffect(() => () => zuggeraeuschAus(), [])
 
   const starten = (r: Raetsel) => {
-    setRaetsel(r); setLage(startLage(r)); setVerlauf([]); setFahrt(null); setMeldung(null); setFertig(false)
+    setRaetsel(r); setLage(startLage(r)); setVerlauf([]); setFahrt(null); setMeldung(null); setFertig(false); setTipp(null); setTippGenutzt(false)
     window.setTimeout(() => brettRef.current?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }), 60)
   }
+  // ein gesperrtes Rätsel gilt nicht als Wahl (etwa nach dem Wechsel aus dem Kindermodus)
+  const wahlNr = RAETSEL.findIndex((x) => x.id === wahl)
+  const wahlGilt = wahl === 'zufall' || (wahlNr >= 0 && offen(fort, wahlNr)) ? wahl : RAETSEL[0].id
   const spielen = () => {
-    const r = wahl === 'zufall' ? zufallsRaetsel(zufallGroesse) : RAETSEL.find((x) => x.id === wahl) ?? RAETSEL[0]
-    fortSetzen({ zuletzt: wahl })
+    const r = wahlGilt === 'zufall' ? zufallsRaetsel(zufallGroesse) : RAETSEL.find((x) => x.id === wahlGilt) ?? RAETSEL[0]
+    fortSetzen({ zuletzt: wahlGilt })
     starten(r)
   }
 
@@ -135,12 +150,16 @@ export function Rangieren() {
     const breitestes = Math.max(laengstes + weiche, auszieh)
     const kH = Math.max(...[LOK, ...Object.values(WAGEN).map((w) => w.bild)].map((n) => MASSE[n].h)) / PLATZ_VORLAGE
     // Breite = U · (Rand + breitestes + Rand) + Radius, Radius = (kH · U + 30) / 2
-    const U = Math.min(kind ? PLATZ_HOECHSTENS.kind : PLATZ_HOECHSTENS.normal, (breite - 4 - 15) / (0.35 + breitestes + 0.25 + kH / 2))
+    const passt = Math.min(kind ? PLATZ_HOECHSTENS.kind : PLATZ_HOECHSTENS.normal, (breite - 4 - 15) / (0.15 + breitestes + 0.15 + kH / 2))
+    const grossU = kind ? GROSS_U.kind : GROSS_U.normal
+    const grossMoeglich = passt < grossU - 4
+    const gross = grossMoeglich && (grossWahl ?? passt < (kind ? GROSS_AB.kind : GROSS_AB.normal))
+    const U = gross ? grossU : passt
     const bildH = (name: string) => (MASSE[name].h / PLATZ_VORLAGE) * U
     const bildL = (name: string) => (MASSE[name].w / PLATZ_VORLAGE) * U
     const zeile = kH * U + 32
     const r = zeile / 2
-    const xJ = (0.35 + breitestes) * U
+    const xJ = (0.15 + breitestes) * U
     const xA = xJ - auszieh * U
     const Lh = xJ - xA, bogen = Math.PI * r, Z = weiche * U
     const y0 = 8 + kH * U
@@ -157,14 +176,27 @@ export function Rangieren() {
       return { x: xJ - u, y, teil: 'gleis' }
     }
     const hoehe = yGleis(a.gleise.length - 1) + 24
-    return { U, bildH, bildL, xH0: 0.05 * U, xA, xJ, Lh, bogen, Z, ende, y0, yGleis, hoehe, punkt, xBei, breiteSvg: xJ + r + 0.25 * U, zeile, r }
-  }, [raetsel, breite, kind])
+    return { U, bildH, bildL, xH0: 0.05 * U, xA, xJ, Lh, bogen, Z, ende, y0, yGleis, hoehe, punkt, xBei, breiteSvg: xJ + r + 0.15 * U, zeile, r, gross, grossMoeglich }
+  }, [raetsel, breite, kind, grossWahl])
   // ---- Fahren ----------------------------------------------------------------------------------------------------------------------------
   /** Anfang des Lokplatzes, wenn die Lok im Gleis j an n Wagen steht und k davon an ihr hängen */
   const lokImGleis = useCallback((j: number, n: number, k: number) => {
     if (!g) return 0
     return g.ende[j] - n * g.U - (k < n ? LUECKE * g.U : 0) - LOK_PLATZ * g.U
   }, [g])
+
+  // mit «Grösser» folgt das Brett der Lok: während der Fahrt bei jedem Bild, sonst nach jeder Änderung sanft
+  useEffect(() => {
+    const el = schiebRef.current
+    if (!g?.gross || !el || !lage) return
+    let s: number, j: number
+    if (fahrt) { const t = Math.min(1, Math.max(0, (jetzt - fahrt.t0) / fahrt.dauer)); s = fahrt.von + (fahrt.nach - fahrt.von) * weich(t); j = fahrt.j }
+    else if (lage.ort < 0) { s = g.xH0; j = 0 } else { s = lokImGleis(lage.ort, lage.zug.length, lage.k); j = lage.ort }
+    const x = g.punkt(j, s + (LOK_PLATZ * g.U) / 2).x - el.clientWidth / 2
+    if (fahrt) el.scrollLeft = x
+    else el.scrollTo({ left: x, behavior: 'smooth' })
+  }, [jetzt, fahrt, lage, g, lokImGleis])
+
 
   const fahren = (f: Omit<Fahrt, 't0' | 'dauer' | 'fertig'>, dann: () => void) => {
     if (!g) return
@@ -173,17 +205,54 @@ export function Rangieren() {
     setFahrt({ ...f, t0: performance.now(), dauer, fertig: dann })
   }
 
+  /** Sterne nach Fahrten; mit Tipp einer weniger, mindestens einer */
+  const sterneMit = (fahrten: number) => (raetsel ? Math.max(1, sterneVon(fahrten, raetsel.beste) - (tippGenutzt ? 1 : 0)) : 1)
+
+  /** der Tipp: die nächste Fahrt der besten Lösung von hier aus (Breitensuche, bei acht Wagen bis etwa eine Sekunde) */
+  const tippGeben = () => {
+    if (!lage || !raetsel || fahrt || fertig || rechnet) return
+    setRechnet(true); setMeldung(null); reiterTon()
+    const l = lage, a = raetsel.anlage
+    window.setTimeout(() => {
+      let t: { gleis?: number; fahrzeug?: number; text: string } = { text: 'Von hier aus findet das Spiel keine Lösung. Mach eine Fahrt rückgängig.' }
+      if (l.ort < 0) {
+        const b = sucheVon(a, [{ zug: l.zug, gleise: l.gleise }], raetsel.ziel, 4_000_000)
+        if (b && b.weg.length) t = { gleis: b.weg[0][0], text: `Fahre in Gleis ${b.weg[0][0] + 1}. Von hier aus reichen noch ${b.fahrten} ${b.fahrten === 1 ? 'Fahrt' : 'Fahrten'}.` }
+      } else {
+        // jede erlaubte Wahl beim Abkuppeln ist ein Anfang
+        const j = l.ort, ks: number[] = [], starts: Stellung[] = []
+        for (let k = Math.max(0, l.zug.length - a.gleise[j]); k <= Math.min(l.zug.length, a.auszieh); k++) {
+          ks.push(k); starts.push({ zug: l.zug.slice(0, k), gleise: l.gleise.map((x, i) => (i === j ? l.zug.slice(k) : x)) })
+        }
+        const b = sucheVon(a, starts, raetsel.ziel, 4_000_000)
+        if (b) {
+          const k = ks[b.start]
+          const weiter = b.weg.length ? `in Gleis ${b.weg[0][0] + 1}` : 'ins Ausziehgleis'
+          if (k !== l.k) t = { fahrzeug: k, text: k === 0 ? 'Lass alle Wagen hier stehen: Tippe die Lok an.' : `Nimm ${k === 1 ? '1 Wagen' : `${k} Wagen`} mit: Tippe den blinkenden Wagen an.` }
+          else t = { gleis: b.weg.length ? b.weg[0][0] : -1, text: `Richtig angekuppelt. Fahre ${weiter}.` }
+        }
+      }
+      setTipp(t); setTippGenutzt(true); setRechnet(false)
+    }, 30)
+  }
+
   /** nach jeder Fahrt aus einem Gleis: ist der Auftrag erfüllt? */
   const pruefen = (l: Lage) => {
     if (!raetsel || l.ort === 0 || !geloest(l.gleise, raetsel.ziel)) return false
     setFertig(true)
     const beste = raetsel.beste
-    window.setTimeout(() => antwortTon(!kind && l.fahrten <= beste ? 'bestwert' : 'richtig'), 200)
+    const st = sterneMit(l.fahrten)
+    window.setTimeout(() => antwortTon(!kind && st === 3 ? 'bestwert' : 'richtig'), 200)
     if (!kind) {
-      partieMerken('rangieren', punkteVon(l.fahrten, beste), 100, `${raetsel.titel} · ${l.fahrten} Fahrten`)
+      // mit Tipp drei Viertel der Punkte (gewählt)
+      partieMerken('rangieren', Math.round(punkteVon(l.fahrten, beste) * (tippGenutzt ? 0.75 : 1)), 100,
+        `${raetsel.titel} · ${l.fahrten} Fahrten${tippGenutzt ? ' · mit Tipp' : ''}`)
       if (raetsel.id !== 'zufall') {
-        const alt = fort.beste[raetsel.id]
-        if (alt === undefined || l.fahrten < alt) fortSetzen({ beste: { ...fort.beste, [raetsel.id]: l.fahrten } })
+        setFort((alt) => {
+          const b = alt.beste[raetsel.id], s0 = alt.sterne[raetsel.id] ?? 0
+          const n = { ...alt, beste: { ...alt.beste, [raetsel.id]: b === undefined ? l.fahrten : Math.min(b, l.fahrten) }, sterne: { ...alt.sterne, [raetsel.id]: Math.max(s0, st) } }
+          fortschrittSchreiben(n); return n
+        })
       }
     }
     return true
@@ -225,12 +294,14 @@ export function Rangieren() {
     fahren({ j, gruppe: l.zug, von: g.xH0, nach: lokImGleis(j, n, n), stehen }, () => {
       const neu: Lage = { ort: j, zug: [...l.zug, ...stehen[j]], gleise: stehen.map((x, i) => (i === j ? [] : x)), k: n, fahrten: l.fahrten + 1 }
       setFahrt(null); setLage(neu); zuggeraeuschAus()
-      if (stehen[j].length) knopfTon(true)
+      // Puffer und Kupplung: zwei Anschläge kurz nacheinander
+      if (stehen[j].length) { knopfTon(false); window.setTimeout(() => knopfTon(true), 90) }
     })
   }
 
   const gleisTippen = (ziel: number) => {
     if (!lage || fahrt || fertig || !raetsel) return
+    setTipp(null)
     if (lage.ort === ziel) {
       if (ziel >= 0) setMeldung('Die Lok steht schon hier. Tippe den letzten Wagen an, den sie mitnehmen soll, und dann ein anderes Gleis.')
       return
@@ -247,14 +318,14 @@ export function Rangieren() {
     const neuK = k === lage.k ? lage.zug.length : k
     if (neuK === lage.k) return
     knopfTon(neuK > lage.k)
-    setMeldung(null)
+    setMeldung(null); setTipp(null)
     setLage({ ...lage, k: neuK })
   }
 
   const rueckgaengig = () => {
     if (fahrt || !verlauf.length) return
     const alt = verlauf[verlauf.length - 1]
-    setVerlauf((v) => v.slice(0, -1)); setLage(alt); setMeldung(null); setFertig(false); reiterTon()
+    setVerlauf((v) => v.slice(0, -1)); setLage(alt); setMeldung(null); setFertig(false); setTipp(null); reiterTon()
   }
 
   // ---- Zeichnen -------------------------------------------------------------------------------------------------------------------------
@@ -338,8 +409,8 @@ export function Rangieren() {
     const text = dunkel ? '#a8a8a8' : '#666666'
     const prell = dunkel ? '#7a2a36' : ROT
     /** der Weg eines Gleises als Linie; Gleis 1 mit Ausziehgleis und Bogen, die übrigen ab dem Bogen */
-    const gleisPfad = (j: number) => {
-      const von = j === 0 ? -0.15 * g.U : g.Lh + g.bogen, bis = g.ende[j] + 0.12 * g.U, n = 60
+    const gleisPfad = (j: number, von = j === 0 ? -0.15 * g.U : g.Lh + g.bogen, bis = g.ende[j] + 0.12 * g.U) => {
+      const n = 60
       let d = ''
       for (let i = 0; i <= n; i++) { const p = g.punkt(j, von + ((bis - von) * i) / n); d += `${i ? 'L' : 'M'}${p.x.toFixed(1)} ${p.y.toFixed(1)}` }
       return d
@@ -365,13 +436,26 @@ export function Rangieren() {
     } else {
       zugTeile = zugZeichnen(lokImGleis(lage.ort, lage.zug.length, lage.k), lage.ort, lage.zug, lage.k, !fertig, false)
     }
+    // der Tipp blinkt: ein Gleis als karminrotes Band, ein Fahrzeug mit einem Rahmen
+    const blinken = <animate attributeName="opacity" values="0.15;0.85;0.15" dur="1.1s" repeatCount="indefinite" />
+    let tippZeichen: ReactNode = null
+    if (tipp && !fahrt && tipp.gleis !== undefined) {
+      const d = tipp.gleis < 0 ? gleisPfad(0, -0.15 * g.U, g.Lh) : gleisPfad(tipp.gleis, g.Lh + g.bogen)
+      tippZeichen = <path d={d} fill="none" stroke={dunkel ? ROT_DUNKEL : ROT} strokeWidth={10} strokeLinecap="round" pointerEvents="none">{blinken}</path>
+    } else if (tipp && !fahrt && tipp.fahrzeug !== undefined && lage.ort >= 0) {
+      const lokS = lokImGleis(lage.ort, lage.zug.length, lage.k), i = tipp.fahrzeug
+      const s0 = i === 0 ? lokS : lokS + LOK_PLATZ * g.U + (i - 1) * g.U + (i - 1 >= lage.k ? LUECKE * g.U : 0)
+      const len = i === 0 ? LOK_PLATZ * g.U : g.U, name = i === 0 ? LOK : WAGEN[lage.zug[i - 1]].bild
+      const p = g.punkt(lage.ort, s0 + len / 2), h = g.bildH(name)
+      tippZeichen = <rect x={p.x - len / 2} y={p.y - h - 5} width={len} height={h + 9} rx={6} fill="none" stroke={dunkel ? ROT_DUNKEL : ROT} strokeWidth={3} pointerEvents="none">{blinken}</rect>
+    }
     const geister = raetsel.ziel.map((w, i) => wagenBild(`geist-${w}`, WAGEN[w].bild, g.ende[0] - (raetsel.ziel.length - i) * g.U, g.U, 0, { geist: true }))
     const stehende = stehen.flatMap((ws, j) => ws.map((w, i) => wagenBild(w, WAGEN[w].bild, g.ende[j] - (ws.length - i) * g.U, g.U, j)))
     const trefferH = g.zeile - 2
     const name = (j: number) => `Gleis ${j + 1}${j === 0 ? ' · Ziel' : ''}`
     const links = (j: number) => g.punkt(j, g.ende[j] + 0.12 * g.U).x
     return (
-      <svg width={g.breiteSvg} height={g.hoehe} viewBox={`0 0 ${g.breiteSvg} ${g.hoehe}`} className="block select-none" role="group" aria-label="Rangiergleise">
+      <svg width={g.breiteSvg} height={g.hoehe} viewBox={`0 0 ${g.breiteSvg} ${g.hoehe}`} className="mx-auto block select-none" role="group" aria-label="Rangiergleise">
         <defs>
           {(['l', 'r'] as const).map((s) => (
             <linearGradient key={s} id={`ra-kegel-${s}`} x1={s === 'l' ? 1 : 0} x2={s === 'l' ? 0 : 1} y1="0" y2="0">
@@ -398,9 +482,9 @@ export function Rangieren() {
           {prellbock(0, -0.15 * g.U, true)}
         </g>
         {/* Namen und Platz */}
-        <text x={g.xA - 0.1 * g.U} y={g.y0 + 20} fontSize={11} fill={text}>Ausziehgleis · {a.auszieh}</text>
+        <text x={Math.max(3, g.xA - 0.1 * g.U)} y={g.y0 + 20} fontSize={11} fill={text}>Ausziehgleis · {a.auszieh}</text>
         {a.gleise.map((c, j) => (
-          <text key={`t${j}`} x={links(j) - 0.1 * g.U} y={g.yGleis(j) + 20} fontSize={11} fill={j === 0 ? (dunkel ? ROT_DUNKEL : ROT) : text} fontWeight={j === 0 ? 700 : 400}>{name(j)} · {c}</text>
+          <text key={`t${j}`} x={Math.max(3, links(j) - 0.1 * g.U)} y={g.yGleis(j) + 20} fontSize={11} fill={j === 0 ? (dunkel ? ROT_DUNKEL : ROT) : text} fontWeight={j === 0 ? 700 : 400}>{name(j)} · {c}</text>
         ))}
         {/* Treffer: je Gleis eine Fläche */}
         <rect x={g.xA - 0.3 * g.U} y={g.y0 - trefferH + 12} width={g.xJ - g.xA + 0.3 * g.U} height={trefferH} fill="transparent" style={{ cursor: 'pointer' }} onClick={() => gleisTippen(-1)}
@@ -413,6 +497,7 @@ export function Rangieren() {
         {geister}
         {stehende}
         {zugTeile}
+        {tippZeichen}
       </svg>
     )
   }
@@ -425,7 +510,10 @@ export function Rangieren() {
   }
 
   const auftrag = (r: Raetsel) => {
-    const h = kind ? Math.max(34, 0.4 * (g?.U ?? 0)) : Math.max(19, 0.264 * (g?.U ?? 0))
+    // so gross wie die Wagen im Brett (für Kinder grösser), aber auf dem Handy höchstens so, dass der Auftrag in eine Zeile passt
+    const summe = r.ziel.reduce((x, w) => x + MASSE[WAGEN[w].bild].w / 140, 0)
+    const zeile = (breite - 40 - 8 * r.ziel.length) / summe
+    const h = kind ? Math.max(34, 0.4 * (g?.U ?? 0)) : Math.min(Math.max(19, 0.264 * (g?.U ?? 0)), Math.max(14, zeile))
     return (
       <div className="flex flex-wrap items-end gap-1.5">
         {/* so, wie sie auf Gleis 1 stehen sollen: links der Prellbock, rechts die Weiche */}
@@ -437,13 +525,14 @@ export function Rangieren() {
     )
   }
 
-  const wahlKnoepfe = <T extends string | boolean>(titel: string, wert: T, optionen: Array<[T, ReactNode]>, setzen: (w: T) => void, klassen = '') => (
+  const wahlKnoepfe = <T extends string | boolean>(titel: string, wert: T, optionen: Array<[T, ReactNode]>, setzen: (w: T) => void, klassen = '',
+    gesperrt: (w: T) => boolean = () => false) => (
     <fieldset className="mt-5">
       <legend className="text-sm text-sbb-metal dark:text-sbb-storm">{titel}</legend>
       <div className={`segmente mt-1.5 grid ${klassen}`} style={klassen ? undefined : { gridTemplateColumns: `repeat(${optionen.length}, minmax(0, 1fr))` }}>
         {optionen.map(([w, t]) => (
-          <button key={String(w)} type="button" aria-pressed={wert === w} onClick={() => { if (wert !== w) reiterTon(); setzen(w) }}
-                  className="segment whitespace-normal px-1 py-2 text-sm leading-tight">{t}</button>
+          <button key={String(w)} type="button" aria-pressed={wert === w} onClick={() => { if (wert !== w) reiterTon(); setzen(w) }} disabled={gesperrt(w)}
+                  className="segment whitespace-normal px-1 py-2 text-sm leading-tight disabled:cursor-not-allowed disabled:opacity-45">{t}</button>
         ))}
       </div>
     </fieldset>
@@ -453,8 +542,9 @@ export function Rangieren() {
   )
   const sterneBei = (id: string) => {
     const b = fort.beste[id], r = RAETSEL.find((x) => x.id === id)
-    if (b === undefined || !r || kind) return null
-    return sterne(sterneVon(b, r.beste), 'block text-xs tracking-widest')
+    const n = fort.sterne[id] ?? (b !== undefined && r ? sterneVon(b, r.beste) : 0)
+    if (!n || kind) return null
+    return sterne(n, 'block text-xs tracking-widest')
   }
 
   const knopf = 'min-h-10 rounded-lg border border-sbb-cloud bg-white px-3 text-sm font-bold hover:border-sbb-black disabled:opacity-40 dark:border-sbb-iron dark:bg-sbb-midnight dark:hover:border-sbb-white'
@@ -471,16 +561,20 @@ export function Rangieren() {
           <p><b>Abkuppeln:</b> Steht die Lok in einem Gleis, tippe den letzten Wagen an, den sie mitnehmen soll. Die Wagen dahinter bleiben stehen. Tippst du die Lok an, bleiben alle stehen. Tippe dann ein anderes Gleis an.</p>
           <p><b>Platz:</b> Die Zahl beim Namen sagt, wie viele Wagen auf ein Gleis passen. Ins Ausziehgleis passen nur wenige. Beim Ankuppeln dürfen die Wagen über die Weiche hinausragen, stehen bleiben dürfen sie dort nicht.</p>
           {!kind && <p><b>Fahrten:</b> Jeder Besuch in einem Gleis ist eine Fahrt. Mit der kleinsten Zahl Fahrten gibt es drei Sterne, bis anderthalbmal so viele zwei.</p>}
+          <p><b>Tipp:</b> Der Knopf «Tipp» zeigt die nächste Fahrt der besten Lösung: Das Gleis oder der Wagen blinkt.{!kind && ' Wer einen Tipp braucht, bekommt einen Stern weniger.'}</p>
+          <p><b>Grösser:</b> Ist die Anlage für den Bildschirm lang, zeigt das Brett die Wagen grösser und lässt sich seitwärts schieben; es folgt der Lok. Die Lupe oben rechts zeigt die ganze Anlage.</p>
         </div>
       </SpielTitel>
 
       {!raetsel || !lage ? (
         <>
-          {wahlKnoepfe<string>('Rätsel', wahl, [
-            ...RAETSEL.map((r, i): [string, ReactNode] => [r.id, <span key={r.id}>{i + 1} · {r.titel}{sterneBei(r.id)}</span>]),
+          {wahlKnoepfe<string>('Rätsel', wahlGilt, [
+            ...RAETSEL.map((r, i): [string, ReactNode] => [r.id, <span key={r.id}>{i + 1} · {r.titel}{offen(fort, i) ? sterneBei(r.id)
+              : <span className="block text-xs">nach Rätsel {i}</span>}</span>]),
             ['zufall', 'Zufälliges Rätsel'],
-          ], setWahl, 'grid-cols-2 md:grid-cols-4')}
-          {wahl === 'zufall' && wahlKnoepfe<ZufallGroesse>('Grösse', zufallGroesse,
+          ], setWahl, 'grid-cols-2 md:grid-cols-4', (w) => { const i = RAETSEL.findIndex((x) => x.id === w); return i >= 0 && !offen(fort, i) })}
+          {!kind && <p className="mt-1.5 text-sm text-sbb-metal dark:text-sbb-storm">Die Rätsel öffnen sich der Reihe nach; für Kinder und das zufällige Rätsel sind alle offen.</p>}
+          {wahlGilt === 'zufall' && wahlKnoepfe<ZufallGroesse>('Grösse', zufallGroesse,
             (Object.keys(ZUFALL_GROESSEN) as ZufallGroesse[]).map((k) => [k, `${ZUFALL_GROESSEN[k].wagen} Wagen, ${ZUFALL_GROESSEN[k].anlage.gleise.length} Gleise`]), setZufallGroesse)}
           {wahlKnoepfe<boolean>('Spielart', kind, [[false, 'Mit Fahrten und Sternen'], [true, 'Für Kinder: ohne Zählen, grosse Bilder']], (k) => fortSetzen({ kind: k }))}
           <div className="mt-6"><button type="button" onClick={spielen} className={SPIELEN_KNOPF}>Spielen</button></div>
@@ -496,16 +590,28 @@ export function Rangieren() {
             </div>
             {!kind && (
               <p className="text-sm tabular-nums" aria-live="polite">
-                <span className="text-2xl font-bold">{lage.fahrten}</span> <span className="text-sbb-metal dark:text-sbb-storm">{lage.fahrten === 1 ? 'Fahrt' : 'Fahrten'} · beste Lösung {raetsel.beste}</span>
+                <span className="text-2xl font-bold">{lage.fahrten}</span> <span className="text-sbb-metal dark:text-sbb-storm">{lage.fahrten === 1 ? 'Fahrt' : 'Fahrten'} · beste Lösung {raetsel.beste}{tippGenutzt ? ' · mit Tipp' : ''}</span>
               </p>
             )}
           </div>
 
-          <div ref={brettRef} className={`mt-3 overflow-hidden rounded-lg py-2 ${dunkel ? 'bg-[#0d1629]' : 'bg-[#eef0e8]'}`}>
-            <div className="flex justify-center">{brett()}</div>
+          {/* auf dem Handy über die ganze Breite; mit «Grösser» seitwärts zu schieben */}
+          <div ref={brettRef} className={`relative -mx-4 mt-3 overflow-hidden sm:mx-0 sm:rounded-lg ${dunkel ? 'bg-[#0d1629]' : 'bg-[#eef0e8]'}`}>
+            <div ref={schiebRef} className={`py-2 ${g?.gross ? 'overflow-x-auto' : ''}`}>{brett()}</div>
+            {g?.grossMoeglich && (
+              <button type="button" onClick={() => { reiterTon(); setGrossWahl(!g.gross) }} aria-pressed={g.gross}
+                      aria-label={g.gross ? 'Ganze Anlage zeigen' : 'Wagen grösser zeigen'} title={g.gross ? 'Ganze Anlage' : 'Grösser'}
+                      className="absolute top-1.5 right-1.5 flex size-9 items-center justify-center rounded-lg border border-sbb-cloud bg-white/90 dark:border-sbb-iron dark:bg-sbb-midnight/90">
+                <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true">
+                  <circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5 21 21M7.5 10.5h6" />{!g.gross && <path d="M10.5 7.5v6" />}
+                </svg>
+              </button>
+            )}
           </div>
           <p className="mt-2 min-h-10 text-sm text-sbb-metal dark:text-sbb-storm" aria-live="polite">
-            {meldung ? <span className="text-sbb-red dark:text-[#d63a55]">{meldung}</span> : hinweis()}
+            {meldung ? <span className="text-sbb-red dark:text-[#d63a55]">{meldung}</span>
+              : rechnet ? 'Das Spiel sucht die beste nächste Fahrt …'
+              : tipp ? <span className="font-bold text-sbb-black dark:text-sbb-white">Tipp: {tipp.text}</span> : hinweis()}
           </p>
 
           {fertig && (
@@ -513,9 +619,9 @@ export function Rangieren() {
               <p className="text-2xl font-bold">{kind ? 'Super rangiert!' : 'Auftrag erfüllt!'}</p>
               {!kind && (
                 <>
-                  {sterne(sterneVon(lage.fahrten, raetsel.beste), 'mt-1 block text-3xl tracking-widest text-sbb-red dark:text-[#d63a55]')}
+                  {sterne(sterneMit(lage.fahrten), 'mt-1 block text-3xl tracking-widest text-sbb-red dark:text-[#d63a55]')}
                   <p className="mt-1 text-sm text-sbb-metal dark:text-sbb-storm">
-                    {lage.fahrten} Fahrten{lage.fahrten <= raetsel.beste ? ', die beste Lösung!' : ` · es geht mit ${raetsel.beste}`}
+                    {lage.fahrten} Fahrten{lage.fahrten <= raetsel.beste ? ', die beste Lösung!' : ` · es geht mit ${raetsel.beste}`}{tippGenutzt ? ' · mit Tipp ein Stern weniger' : ''}
                   </p>
                 </>
               )}
@@ -528,6 +634,7 @@ export function Rangieren() {
           )}
 
           <div className="mt-3 flex flex-wrap gap-2">
+            <button type="button" onClick={tippGeben} disabled={fertig || !!fahrt || rechnet} className={knopf}>Tipp</button>
             <button type="button" onClick={rueckgaengig} disabled={!verlauf.length || !!fahrt} className={knopf}>↶ Rückgängig</button>
             <button type="button" onClick={() => { reiterTon(); starten(raetsel) }} disabled={!!fahrt} className={knopf}>Neu starten</button>
             <button type="button" onClick={() => { zuggeraeuschAus(); setRaetsel(null); setLage(null); setFahrt(null) }} className={knopf}>Anderes Rätsel</button>

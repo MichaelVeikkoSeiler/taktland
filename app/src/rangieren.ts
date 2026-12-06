@@ -53,17 +53,25 @@ export const geloest = (gleise: WagenArt[][], ziel: WagenArt[]) =>
 function schluessel(z: string, g: string[]) { return z + '|' + g.join('|') }
 
 /**
- * Breitensuche: die kleinste Zahl Fahrten von der Stellung bis zum Ziel, oder null, wenn es nicht geht oder mehr als grenze Stellungen nötig wären.
- * Wagen werden als Buchstaben gerechnet; gleiche Arten sind gleich.
+ * Breitensuche: die kleinste Zahl Fahrten von einer der Stellungen bis zum Ziel, oder null, wenn es nicht geht oder mehr als grenze Stellungen
+ * nötig wären; dazu, von welcher Stellung aus (start) und der Weg (je Fahrt Gleis und Zahl der Wagen, die die Lok mitnimmt).
+ * Wagen werden als Buchstaben gerechnet; gleiche Arten sind gleich. Mehrere Stellungen braucht der Tipp, wenn die Lok in einem Gleis steht: jede Wahl
+ * beim Abkuppeln ist dann eine Stellung ohne weitere Fahrt.
  */
-export function besteFahrten(anlage: Anlage, s: Stellung, ziel: WagenArt[], grenze = 400_000): { fahrten: number; weg: Array<[number, number]> } | null {
+export function sucheVon(anlage: Anlage, starts: Stellung[], ziel: WagenArt[], grenze = 400_000):
+  { fahrten: number; start: number; weg: Array<[number, number]> } | null {
   const code = (l: WagenArt[]) => l.map((w) => String.fromCharCode(97 + WAGEN_ARTEN.indexOf(w))).join('')
   const zielC = code(ziel)
-  const z0 = code(s.zug), g0 = s.gleise.map(code)
-  if (g0[0] === zielC) return { fahrten: 0, weg: [] }
-  const start = schluessel(z0, g0)
-  const vorher = new Map<string, [string, number, number] | null>([[start, null]])
-  let reihe: Array<[string, string[]]> = [[z0, g0]]
+  const vorher = new Map<string, [string, number, number] | null>()
+  const startNr = new Map<string, number>()
+  let reihe: Array<[string, string[]]> = []
+  for (let i = 0; i < starts.length; i++) {
+    const z0 = code(starts[i].zug), g0 = starts[i].gleise.map(code)
+    if (g0[0] === zielC) return { fahrten: 0, start: i, weg: [] }
+    const k = schluessel(z0, g0)
+    if (vorher.has(k)) continue
+    vorher.set(k, null); startNr.set(k, i); reihe.push([z0, g0])
+  }
   let tiefe = 0
   while (reihe.length) {
     tiefe++
@@ -79,9 +87,9 @@ export function besteFahrten(anlage: Anlage, s: Stellung, ziel: WagenArt[], gren
           vorher.set(nk, [k0, j, k])
           if (ng[0] === zielC) {
             const weg: Array<[number, number]> = []
-            let x: string | undefined = nk
-            while (x) { const v = vorher.get(x); if (!v) break; weg.unshift([v[1], v[2]]); x = v[0] }
-            return { fahrten: tiefe, weg }
+            let x = nk
+            for (;;) { const v = vorher.get(x); if (!v) break; weg.unshift([v[1], v[2]]); x = v[0] }
+            return { fahrten: tiefe, start: startNr.get(x) ?? 0, weg }
           }
           if (vorher.size > grenze) return null
           naechste.push([nz, ng])
@@ -91,6 +99,9 @@ export function besteFahrten(anlage: Anlage, s: Stellung, ziel: WagenArt[], gren
     reihe = naechste
   }
   return null
+}
+export function besteFahrten(anlage: Anlage, s: Stellung, ziel: WagenArt[], grenze = 400_000) {
+  return sucheVon(anlage, [s], ziel, grenze)
 }
 
 // ---- feste Rätsel ---------------------------------------------------------------------------------------------------------------------------
@@ -162,13 +173,22 @@ export const punkteVon = (fahrten: number, beste: number) => Math.round((100 * b
 // ---- Fortschritt --------------------------------------------------------------------------------------------------------------------------
 
 const SPEICHER = 'taktland.rangieren.v1'
-export interface Fortschritt { beste: Record<string, number>; kind: boolean; zuletzt?: string }
+/** beste: die wenigsten Fahrten je Rätsel; sterne: die meisten Sterne (mit Tipp einer weniger) */
+export interface Fortschritt { beste: Record<string, number>; sterne: Record<string, number>; kind: boolean; zuletzt?: string }
 export function fortschrittLesen(): Fortschritt {
   try {
     const f = JSON.parse(localStorage.getItem(SPEICHER) ?? '{}') as Partial<Fortschritt>
-    return { beste: f.beste && typeof f.beste === 'object' ? f.beste : {}, kind: !!f.kind, zuletzt: typeof f.zuletzt === 'string' ? f.zuletzt : undefined }
-  } catch { return { beste: {}, kind: false } }
+    return {
+      beste: f.beste && typeof f.beste === 'object' ? f.beste : {}, sterne: f.sterne && typeof f.sterne === 'object' ? f.sterne : {},
+      kind: !!f.kind, zuletzt: typeof f.zuletzt === 'string' ? f.zuletzt : undefined,
+    }
+  } catch { return { beste: {}, sterne: {}, kind: false } }
 }
+
+/** gelöst ist ein Rätsel, wenn es Sterne oder eine beste Zahl Fahrten hat (die erste Fassung merkte nur diese) */
+export const geloestFrueher = (f: Fortschritt, id: string) => (f.sterne[id] ?? 0) > 0 || f.beste[id] !== undefined
+/** die Levels der Reihe nach: offen ist das erste und jedes nach einem gelösten; für Kinder alle */
+export const offen = (f: Fortschritt, i: number) => f.kind || i === 0 || geloestFrueher(f, RAETSEL[i - 1].id)
 export function fortschrittSchreiben(f: Fortschritt) {
   try { localStorage.setItem(SPEICHER, JSON.stringify(f)) } catch { /* ohne Speicher kein Fortschritt */ }
 }
