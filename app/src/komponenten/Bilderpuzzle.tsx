@@ -125,7 +125,7 @@ export function Bilderpuzzle() {
     void eigenesLoeschen(b.id)
   }
 
-  const knopf = (an: boolean) => `min-w-12 rounded-lg border px-3 py-2.5 text-lg font-bold tabular-nums ${an
+  const knopf = (an: boolean) => `h-10 min-w-12 rounded-lg border px-3 text-base font-bold tabular-nums ${an
     ? 'border-sbb-anthracite bg-sbb-anthracite text-white dark:border-sbb-white dark:bg-sbb-white dark:text-sbb-black'
     : 'border-sbb-cloud bg-white hover:border-sbb-black dark:border-sbb-iron dark:bg-sbb-midnight dark:hover:border-sbb-white'}`
 

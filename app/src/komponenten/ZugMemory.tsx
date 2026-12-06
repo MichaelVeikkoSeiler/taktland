@@ -264,7 +264,7 @@ export default function ZugMemory() {
           <div className="mt-1.5 flex flex-wrap gap-2">
             {GROESSEN.map((n) => (
               <button key={n} type="button" onClick={() => { setPaare(n); setSammlung(null); setKarten([]) }} aria-label={`${n * 2} Karten`}
-                      className="min-w-12 rounded-lg border border-sbb-cloud bg-white px-3 py-2.5 text-lg font-bold tabular-nums hover:border-sbb-black dark:border-sbb-iron dark:bg-sbb-midnight dark:hover:border-sbb-white">
+                      className="h-10 min-w-12 rounded-lg border border-sbb-cloud bg-white px-3 text-base font-bold tabular-nums hover:border-sbb-black dark:border-sbb-iron dark:bg-sbb-midnight dark:hover:border-sbb-white">
                 {n * 2}
               </button>
             ))}
