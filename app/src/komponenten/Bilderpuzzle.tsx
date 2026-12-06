@@ -8,7 +8,8 @@ import { SpielTitel } from './SpielTitel'
 import { Zurueck } from './Zurueck'
 
 /** die Schweizer Karte mit Bahnhöfen hat keine Datei, sie wird je Zahl der Teile gezeichnet */
-const KARTE_ID = 'schweizer-karte'
+const KARTE_ID = 'schweizer-karte', KARTE_NACHT_ID = 'schweizer-karte-nacht'
+const KARTE_TITEL = 'Schweizer Karte mit Bahnhöfen'
 
 const LEISE = 'text-sm text-sbb-metal dark:text-sbb-storm'
 const SPEICHER = 'taktland.bilderpuzzle.v1'
@@ -70,18 +71,21 @@ export function Bilderpuzzle() {
   const abbrechen = () => { laufendMerken(null); setLaufend(null); setAbbrechenFrage(false) }
   const weiterGeprueft = useRef(false)
   // die Schweizer Karte mit Bahnhöfen, gezeichnet für die gewählte Zahl der Teile (src/puzzlekarte.ts; Michael, 2026-11-29)
-  const [karte, setKarte] = useState<PuzzleBild | null>(null)
+  // dazu die Nacht (seit 2026-12-06, Michael: «Ja, mach die Nachtversion selbst»)
+  const [karte, setKarte] = useState<PuzzleBild[]>([])
   useEffect(() => {
     let aus = false
-    karteZeichnen(wahl.teile).then((url) => { if (!aus) setKarte({ id: KARTE_ID, titel: 'Schweizer Karte mit Bahnhöfen', url }) }).catch(() => {})
+    Promise.all([karteZeichnen(wahl.teile), karteZeichnen(wahl.teile, true)])
+      .then(([tag, nacht]) => { if (!aus) setKarte([{ id: KARTE_ID, titel: KARTE_TITEL, url: tag }, { id: KARTE_NACHT_ID, titel: `${KARTE_TITEL}, Nacht`, url: nacht }]) }).catch(() => {})
     return () => { aus = true }
   }, [wahl.teile])
   const laufendesBild = laufend ? [...BILDER, ...eigene].find((b) => b.id === laufend.bild) ?? null : null
   useEffect(() => {
     if (weiterGeprueft.current || !laufend) return
-    if (laufend.bild === KARTE_ID) {
+    if (laufend.bild === KARTE_ID || laufend.bild === KARTE_NACHT_ID) {
       weiterGeprueft.current = true
-      karteZeichnen(laufend.teile).then((url) => setSpiel({ id: KARTE_ID, titel: 'Schweizer Karte mit Bahnhöfen', url })).catch(() => {})
+      const nacht = laufend.bild === KARTE_NACHT_ID
+      karteZeichnen(laufend.teile, nacht).then((url) => setSpiel({ id: laufend.bild, titel: nacht ? `${KARTE_TITEL}, Nacht` : KARTE_TITEL, url })).catch(() => {})
       return
     }
     if (laufendesBild) { weiterGeprueft.current = true; setSpiel(laufendesBild) }
@@ -185,12 +189,12 @@ export function Bilderpuzzle() {
              onChange={(e) => { const l = [...(e.target.files ?? [])]; e.target.value = ''; void hinzufuegen(l) }} />
       <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
         {/* ohne Namen, die eigenen Bilder und «Eigenes Bild oder Foto» am Schluss (Michael, 2026-11-22: «Bildernamen entfernen. Eigenes Bild am Schluss») */}
-        {[...(karte ? [karte] : []), ...BILDER, ...eigene].map((b) => (
+        {[...karte, ...BILDER, ...eigene].map((b) => (
           <li key={b.id} className="relative flex">
             <button type="button" onClick={() => {
                       if (langGedrueckt.current) { langGedrueckt.current = false; return }
                       if (laufend && (laufend.bild !== b.id || laufend.teile !== wahl.teile || laufend.form !== wahl.form)) { laufendMerken(null); setLaufend(null) }
-                      if (b.id === KARTE_ID) { karteZeichnen(wahl.teile).then((url) => setSpiel({ ...b, url })).catch(() => {}); return }
+                      if (b.id === KARTE_ID || b.id === KARTE_NACHT_ID) { karteZeichnen(wahl.teile, b.id === KARTE_NACHT_ID).then((url) => setSpiel({ ...b, url })).catch(() => {}); return }
                       setSpiel(b) }}
                     onPointerDown={() => {
                       langGedrueckt.current = false
