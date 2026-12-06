@@ -2080,3 +2080,4 @@ lassen»): Auftaktbilder, Bildmarke von 3D-Land und Führerstand mit ChatGPT; so
 - 2026-12-06: Tagesfahrt: am Ziel ist die Linie bis zum Strich gefahren und «Ziel» fett (Michael: «Fällt dir was auf?», das letzte Stück blieb blass).
 - 2026-12-06: logo.svg überall mit ?v=5, damit Memory-Rückseite, Info und die übrigen Stellen nicht das alte Zeichen aus dem Zwischenspeicher zeigen (Michael: «Werden die Rückseiten des Memory auch noch angepasst?»).
 - 2026-12-06: Info: Bildmarke über «So funktioniert Taktland» weg (Michael: «Das Logo oberhalb des Titels entfernen bitte»).
+- 2026-12-06: Memory: auf der Rückseite nur das Zeichen weiss auf dem Karmin der Karte (komponenten/Zeichen.tsx), ohne das Quadrat des App-Symbols, das im Dunkeln ein anderes Karmin hatte (Michael: «Neues Logo drin aber zwei Rottöne. Bitte richtiges übernehmen»).

@@ -3,6 +3,7 @@
  * dann «Zug Memory»): Kartenpaare mit den Loks und Wagen aus Michaels Seitenansichten (assets/gleisbau/zug/seite_*.webp). Ohne Lesen spielbar, kein
  * Verlieren, keine Zeit, keine Punkte; ein falsches Paar dreht sich einfach wieder um. Funktioniert ohne Empfang, keine Links hinaus. Alles gewählt.
  */
+import { Zeichen } from './Zeichen'
 import { useEffect, useId, useRef, useState } from 'react'
 import { antwortTon } from '../audio'
 import { konfettiWerfen } from './Bilderpuzzle'
@@ -265,8 +266,9 @@ export default function ZugMemory() {
                   <span className={`relative block size-full transition-transform duration-300 [transform-style:preserve-3d] motion-reduce:transition-none ${zu ? '' : '[transform:rotateY(180deg)]'}`}>
                     {/* Rückseite: Karmin mit der Bildmarke */}
                     <span className={`absolute inset-0 flex items-center justify-center bg-sbb-red [backface-visibility:hidden] ${klein ? 'rounded-md' : 'rounded-xl'}`} style={{ boxShadow: KARTE_SCHATTEN }}>
-                      {/* das Zeichen so gross wie im Original: das ganze Bild über die Höhe der Karte, der Grund ist dasselbe Karmin (Michael, 2026-12-04) */}
-                      <img src="./logo.svg?v=5" alt="" className="aspect-square h-full" />
+                      {/* seit 2026-12-06 nur das Zeichen auf dem Karmin der Karte, ohne das Quadrat des App-Symbols, das im Dunkeln ein anderes Karmin hat (Michael: «Neues
+                          Logo drin aber zwei Rottöne. Bitte richtiges übernehmen») */}
+                      <Zeichen grund="var(--color-sbb-red)" klasse="h-[62%] w-auto" />
                     </span>
                     {/* Vorderseite: das Fahrzeug auf einem Gleis, ein Stimmungsbild über die ganze Karte */}
                     <span className={`absolute inset-0 flex flex-col justify-end overflow-hidden bg-white [backface-visibility:hidden] [transform:rotateY(180deg)]
