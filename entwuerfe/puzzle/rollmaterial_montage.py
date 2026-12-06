@@ -12,7 +12,7 @@ ZIEL = WURZEL / 'app/src/assets/bilderpuzzle/loks-und-wagen.webp'
 
 B, H = 1536, 1024
 GRUND = (246, 241, 230)            # warmes Papierweiss (gewählt)
-SPALTEN, ZEILEN = 7, 7             # Raster, in dem die Fahrzeuge gestreut liegen
+SPALTEN, ZEILEN = 9, 8             # Raster, in dem die Fahrzeuge gestreut liegen
 MASS = 0.78                        # Grundgrösse der Seitenbilder (gewählt)
 
 def main():
@@ -21,7 +21,7 @@ def main():
     flaeche = Image.new('RGBA', (B, H), GRUND + (255,))
     # ein Feld des Rasters je Fahrzeug, die Liste so oft wiederholt, bis alle Felder belegt sind, dann gemischt
     stellen = [(i, j) for j in range(ZEILEN) for i in range(SPALTEN)]
-    liste = (namen * 3)[:len(stellen)]
+    liste = (namen * 4)[:len(stellen)]
     zufall.shuffle(liste)
     zufall.shuffle(stellen)
     fw, fh = B / (SPALTEN - 1), H / (ZEILEN - 1)
