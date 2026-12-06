@@ -47,7 +47,7 @@ const PUZZLE_DATEIEN = import.meta.glob<string>('./assets/bilderpuzzle/*.webp', 
 const PUZZLE_NAMEN: Record<string, string> = {
   'weichen-im-schnee': 'Weichen im Schnee', 'reinigung-am-perron': 'Reinigung am Perron', reinigungswagen: 'Mit dem Reinigungswagen',
   schaltkasten: 'Am Schaltkasten', buero: 'Im Büro', 'gleis-4-am-abend': 'Gleis 4 am Abend', 'arbeit-am-signal': 'Arbeit am Signal',
-  infoschalter: 'Am Infoschalter', 'reinigung-im-zug': 'Reinigung im Zug', betriebszentrale: 'In der Betriebszentrale',
+  'reinigung-im-zug': 'Reinigung im Zug', betriebszentrale: 'In der Betriebszentrale',
   'viadukt-im-winter': 'Viadukt im Winter', werkstatt: 'In der Werkstatt', 'fuehrerstand-im-schnee': 'Führerstand im Schnee',
   fahrleitung: 'An der Fahrleitung', 'gueterzug-im-herbst': 'Güterzug im Herbst', 'signal-in-der-winternacht': 'Signal in der Winternacht',
   'betriebszentrale-nacht': 'Betriebszentrale bei Nacht', 'fuehrerstand-am-see': 'Führerstand am See',
