@@ -19,6 +19,8 @@ import {
 
 /** «1 Fahrgast kam», «3 Fahrgäste kamen» */
 const fg = (n: number, eins: string, mehr: string) => (n === 1 ? `1 Fahrgast ${eins}` : `${n} Fahrgäste ${mehr}`)
+/** Zeit in echten Sekunden als Text: «45 Sekunden», «1½ Minuten» */
+const dauerText = (sek: number) => { if (sek < 55) return `${Math.round(sek / 5) * 5} Sekunden`; const h = Math.round(sek / 30) / 2; return `${String(Math.floor(h)).replace(/^0$/, '')}${h % 1 ? '½' : ''} Minute${h > 1 ? 'n' : ''}` }
 const LEISE = 'text-sm text-sbb-metal dark:text-sbb-storm'
 /** Zeitraffer: Sekunden Betrieb je Sekunde (gewählt) */
 const TEMPI: Array<[number, string]> = [[8, 'Langsam'], [20, 'Normal'], [60, 'Schnell']]
@@ -84,6 +86,9 @@ export function BahnhofBauen() {
   const [ergebnis, setErgebnis] = useState<Ergebnis | null>(null)
   const betrieb = useRef<Betrieb | null>(null)
   const oben = useRef<HTMLParagraphElement>(null)
+  const auswertung = useRef<HTMLDivElement>(null)
+  // am Ende sanft zur Auswertung, damit klar ist, dass die Runde fertig ist
+  useEffect(() => { if (phase === 'fertig') window.setTimeout(() => auswertung.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 900) }, [phase])
   const [voll, setVoll] = useState(false)
   useEchtesVollbild(voll, setVoll)
   /** der gewählte Fahrgast (Tipp aufs Brett im Betrieb und danach) */
@@ -335,14 +340,31 @@ export function BahnhofBauen() {
               <span className={LEISE}>verbaut {zahl(kosten)} Fr. · frei <span className={frei < 0 ? 'font-bold text-sbb-red' : ''}>{zahl(frei)} Fr.</span></span>
             </p>
           )}
-          {phase !== 'bauen' && s && zaehler && (
-            <p className="mt-1 flex flex-wrap items-baseline gap-x-4 tabular-nums">
-              <span className="text-2xl font-bold">{uhr(level, Math.min(s.t, level.dauer))}</span>
-              <span><Punkt farbe={OK_FARBE} ring /> {zaehler.ok} erreicht</span>
-              <span><Punkt farbe={WEG_FARBE} kreuz /> {zaehler.weg} verpasst</span>
-              {phase === 'betrieb' && <span className={LEISE}>{zaehler.unterwegs} unterwegs</span>}
-            </p>
-          )}
+          {phase !== 'bauen' && s && zaehler && (() => {
+            // wie lange es noch geht (Michael, 2026-12-07: «Nicht so klar wann die Runde fertig ist. Also ich meine wie lange dauert es noch»)
+            const fertig = phase === 'fertig', bis = level.dauer, anteil = fertig ? 1 : Math.min(1, s.t / bis)
+            const nochMin = Math.max(0, Math.ceil((bis - s.t) / 60))
+            const naechster = level.zuege.filter((z) => z.an > s.t).sort((a, b) => a.an - b.an)[0]
+            return (
+              <>
+                <p className="mt-1 flex flex-wrap items-baseline gap-x-4 tabular-nums">
+                  <span className="text-2xl font-bold">{uhr(level, Math.min(s.t, bis))}</span>
+                  <span><Punkt farbe={OK_FARBE} ring /> {zaehler.ok} erreicht</span>
+                  <span><Punkt farbe={WEG_FARBE} kreuz /> {zaehler.weg} verpasst</span>
+                  {!fertig && <span className={LEISE}>{zaehler.unterwegs} unterwegs</span>}
+                </p>
+                <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-sbb-cloud dark:bg-sbb-iron" role="progressbar" aria-label="Betrieb"
+                     aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(anteil * 100)}>
+                  <div className="h-full bg-sbb-red" style={{ width: `${anteil * 100}%` }} />
+                </div>
+                <p className={`mt-1 tabular-nums ${fertig ? 'font-bold' : LEISE}`} aria-live="polite">
+                  {fertig ? `Betrieb beendet um ${uhr(level, bis)}. Die Auswertung steht unten.`
+                    : s.t < bis ? `Betrieb bis ${uhr(level, bis)} · noch ${nochMin} Min.${naechster ? ` · nächster Zug ${uhr(level, naechster.an)} auf Gleis ${naechster.gleis}` : ' · kein Zug mehr'}`
+                      : `${uhr(level, bis)}: Die letzten Fahrgäste gehen noch ans Ziel.`}
+                </p>
+              </>
+            )
+          })()}
           {brett}
           {phase === 'bauen' && (
             <>
@@ -374,6 +396,7 @@ export function BahnhofBauen() {
           {phase === 'bauen' && (
             <>
               <div className="mt-5 xl:mt-9"><button type="button" className={SPIELEN_KNOPF} onClick={starten}>Betrieb starten</button></div>
+              <p className={`mt-2 ${LEISE}`}>{uhr(level, 0)} bis {uhr(level, level.dauer)}: eine halbe Stunde Betrieb, im Zeitraffer etwa {dauerText(level.dauer / 20)} bei «Normal».</p>
               <h3 className="mt-5 font-bold">Fahrplan {uhr(level, 0)}–{uhr(level, level.dauer)}</h3>
               {fahrplan}
               <p className={`mt-3 ${LEISE}`}>{level.ziel}</p>
@@ -385,7 +408,9 @@ export function BahnhofBauen() {
             </>
           )}
           {phase === 'fertig' && ergebnis && (
-            <div className="mt-4 xl:mt-9" aria-live="polite">
+            <div ref={auswertung} className="mt-6 scroll-mt-4 border-t-4 border-sbb-red pt-4 xl:mt-9" aria-live="polite">
+              <p className="text-xs font-bold uppercase tracking-wide text-sbb-red">Betrieb beendet um {uhr(level, level.dauer)}</p>
+              <h2 className="text-xl font-bold">Auswertung</h2>
               <Sterne n={ergebnis.sterne} gross />
               <p className="mt-1 text-2xl font-bold">{ergebnis.punkte} von 100 Punkten</p>
               <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 tabular-nums">
