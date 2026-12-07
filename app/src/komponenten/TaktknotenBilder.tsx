@@ -18,6 +18,16 @@ function punkt(cx: number, cy: number, r: number, m: number): [number, number] {
   const w = (m / 60) * 2 * Math.PI
   return [cx + r * Math.sin(w), cy - r * Math.cos(w)]
 }
+/** ein Pfeil von (x1, y1) nach (x2, y2): Ankünfte zeigen zur Mitte der Uhr, Abfahrten nach aussen (seit 2026-12-07, Michael: «Bitte aus den Ankunft
+ *  und Abfahrtslinien Pfeile machen»; Grösse der Spitze gewählt) */
+function Pfeil({ x1, y1, x2, y2, farbe, breite, kopf }: { x1: number; y1: number; x2: number; y2: number; farbe: string; breite: number; kopf: number }) {
+  const l = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / l, uy = (y2 - y1) / l
+  const bx = x2 - ux * kopf, by = y2 - uy * kopf, qx = -uy * kopf * 0.62, qy = ux * kopf * 0.62
+  return <>
+    <line x1={x1} y1={y1} x2={bx + ux * 0.5} y2={by + uy * 0.5} stroke={farbe} strokeWidth={breite} strokeLinecap="round" />
+    <path d={`M ${x2} ${y2} L ${bx + qx} ${by + qy} L ${bx - qx} ${by - qy} Z`} fill={farbe} stroke={farbe} strokeWidth={breite * 0.35} strokeLinejoin="round" />
+  </>
+}
 function bogen(cx: number, cy: number, r: number, von: number, dauer: number): string {
   const [x1, y1] = punkt(cx, cy, r, von)
   const [x2, y2] = punkt(cx, cy, r, von + Math.max(0.01, dauer))
@@ -157,9 +167,10 @@ export function TaktKarte({ level, stand, bew, ereignisse, dunkel, gewaehlt, wae
               return <line key={m} x1={x1} y1={y1} x2={x2} y2={y2} stroke={leise} strokeWidth="1" />
             })}
             {ev.flatMap((e, i) => minutenVon(e, linie.get(e.linie)!.takt).map((m) => {
-              const [x1, y1] = punkt(k.x, k.y, e.art === 'an' ? R - 11 : R - 1, m)
-              const [x2, y2] = punkt(k.x, k.y, e.art === 'an' ? R - 2 : R + 6, m)
-              return <line key={`${i}-${m}`} x1={x1} y1={y1} x2={x2} y2={y2} stroke={farbe(e.linie)} strokeWidth="2.6" strokeLinecap="round" />
+              // Ankunft: vom Ring zur Mitte, Abfahrt: vom Ring nach aussen
+              const [x1, y1] = punkt(k.x, k.y, e.art === 'an' ? R - 1 : R - 1, m)
+              const [x2, y2] = punkt(k.x, k.y, e.art === 'an' ? R - 13 : R + 9, m)
+              return <Pfeil key={`${i}-${m}`} x1={x1} y1={y1} x2={x2} y2={y2} farbe={farbe(e.linie)} breite={2.4} kopf={5} />
             }))}
             <circle cx={k.x} cy={k.y} r="1.6" fill={leise} />
             <text x={nx} y={ny} textAnchor={anker} fontSize="13" fontWeight="700" fill={text}
@@ -264,13 +275,14 @@ export function GrosseUhr({ level, ereignisse, anschluesse, knoten, dunkel, zieh
       })}
       {striche.map(({ e, m }, i) => {
         const innen = e.art === 'an'
-        const [x1, y1] = punkt(C, C, innen ? R - 26 : R + 2, m)
-        const [x2, y2] = punkt(C, C, innen ? R - 2 : R + 16, m)
+        // vom Ring weg: Ankünfte zur Mitte, Abfahrten nach aussen; der Griffpunkt am Ring
+        const [x1, y1] = punkt(C, C, innen ? R - 2 : R + 2, m)
+        const [x2, y2] = punkt(C, C, innen ? R - 28 : R + 18, m)
         const greifbar = !!ziehen
-        const [gx, gy] = innen ? [x1, y1] : [x2, y2]
+        const [gx, gy] = [x1, y1]
         return (
           <g key={i}>
-            <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={farbe(e.linie)} strokeWidth={aktiv === e.linie ? 5.5 : 4} strokeLinecap="round" />
+            <Pfeil x1={x1} y1={y1} x2={x2} y2={y2} farbe={farbe(e.linie)} breite={aktiv === e.linie ? 5.5 : 4} kopf={9} />
             <circle cx={gx} cy={gy} r={greifbar ? 4.5 : 3} fill={farbe(e.linie)} stroke={greifbar ? (dunkel ? '#22272e' : '#ffffff') : 'none'} strokeWidth="1.5" />
             {greifbar && (
               <circle cx={gx} cy={gy} r="15" fill="transparent" style={{ touchAction: 'none', cursor: 'grab' }}
