@@ -1,5 +1,5 @@
-import wortHell from '../assets/logo-wort-hell.webp'
-import wortDunkel from '../assets/logo-wort-dunkel.webp'
+import wortHell from '../assets/logo-wort-hell.svg'
+import wortDunkel from '../assets/logo-wort-dunkel.svg'
 import { useDunkel } from '../einstellungen'
 import anleitungDunkel from '../assets/auftakt-anleitung-dunkel.webp'
 import anleitungHell from '../assets/auftakt-anleitung-hell.webp'
