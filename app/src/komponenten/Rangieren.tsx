@@ -14,8 +14,8 @@ import { partieMerken } from '../spielverlauf'
 import { abfahrtsPfiff, antwortTon, knopfTon, reiterTon, zuggeraeuschAus, zuggeraeuschTempo } from '../audio'
 import { useDunkel } from '../einstellungen'
 import {
-  type Fortschritt, fortschrittLesen, fortschrittSchreiben, geloest, offen, punkteVon, RAETSEL, type Raetsel, type Stellung, sterneVon, sucheVon, WAGEN, type WagenArt, zufallsRaetsel,
-  type ZufallGroesse, ZUFALL_GROESSEN,
+  auftragSatz, erfuellt, type Fortschritt, fortschrittLesen, fortschrittSchreiben, type Groesse, GROESSEN, GRUPPEN, type GruppeId, heute, offen, punkteVon,
+  RAETSEL, raetselDerGruppe, raetselErzeugen, type Raetsel, type Stellung, sterneVon, sucheVon, tagesRaetsel, WAGEN, type WagenArt,
 } from '../rangieren'
 import MASSE_SEITE from '../assets/gleisbau/zug/masse_seite.json'
 
@@ -28,8 +28,8 @@ const LOK = 'lok_murmeli'
 const PLATZ_VORLAGE = 515
 /** die Lok braucht weniger als einen Platz */
 const LOK_PLATZ = (MASSE[LOK].w + 24) / PLATZ_VORLAGE
-/** Länge der Weichen in Plätzen */
-const WEICHE = 0.7
+/** Winkel der schrägen Weichenstücke, in Grad (gewählt) */
+const WEICHE_WINKEL = 25
 /** grösster Platz in Bildpunkten (am Desktop), im Kindermodus grösser */
 const PLATZ_HOECHSTENS = { normal: 104, kind: 128 }
 /**
@@ -41,7 +41,7 @@ const GROSS_U = { normal: 86, kind: 104 }, GROSS_AB = { normal: 70, kind: 92 }
 const TEMPO = 2.6, FAHRT_MIN_MS = 450
 /** Lücke zwischen abgekuppelten Wagen, in Plätzen */
 const LUECKE = 0.14
-/** Abstand des letzten Wagens zum Bogen, wenn der Zug im Ausziehgleis steht, in Plätzen */
+/** Abstand des letzten Wagens zur Weiche, wenn der Zug im Ausziehgleis steht, in Plätzen */
 const AUSZIEH_ABSTAND = 0.12
 
 interface Lage {
@@ -68,7 +68,6 @@ interface Fahrt {
   fertig: () => void
 }
 
-const glatt = (t: number) => t * t * (3 - 2 * t)
 const weich = (t: number) => 0.5 - 0.5 * Math.cos(Math.PI * t)
 const ROT = '#a8102e', ROT_DUNKEL = '#d63a55'
 
@@ -77,7 +76,8 @@ export function Rangieren() {
   const [fort, setFort] = useState<Fortschritt>(fortschrittLesen)
   const kind = fort.kind
   const [wahl, setWahl] = useState<string>(() => fort.zuletzt ?? RAETSEL[0].id)
-  const [zufallGroesse, setZufallGroesse] = useState<ZufallGroesse>('mittel')
+  const [zufallGroesse, setZufallGroesse] = useState<Groesse>('mittel')
+  const [zufallGruppe, setZufallGruppe] = useState<GruppeId | 'alle'>('alle')
   const [raetsel, setRaetsel] = useState<Raetsel | null>(null)
   const [lage, setLage] = useState<Lage | null>(null)
   const [verlauf, setVerlauf] = useState<Lage[]>([])
@@ -129,56 +129,65 @@ export function Rangieren() {
     window.setTimeout(() => brettRef.current?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }), 60)
   }
   // ein gesperrtes Rätsel gilt nicht als Wahl (etwa nach dem Wechsel aus dem Kindermodus)
-  const wahlNr = RAETSEL.findIndex((x) => x.id === wahl)
-  const wahlGilt = wahl === 'zufall' || (wahlNr >= 0 && offen(fort, wahlNr)) ? wahl : RAETSEL[0].id
+  const wahlR = RAETSEL.find((x) => x.id === wahl)
+  const wahlGilt = wahl === 'zufall' || wahl === 'tag' ? wahl : wahlR ? (offen(fort, wahl) ? wahl : raetselDerGruppe(wahlR.gruppe)[0].id) : RAETSEL[0].id
+  const zufallNeu = () => raetselErzeugen(zufallGruppe === 'alle' ? GRUPPEN[Math.floor(Math.random() * GRUPPEN.length)].id : zufallGruppe, zufallGroesse)
   const spielen = () => {
-    const r = wahlGilt === 'zufall' ? zufallsRaetsel(zufallGroesse) : RAETSEL.find((x) => x.id === wahlGilt) ?? RAETSEL[0]
+    const r = wahlGilt === 'zufall' ? zufallNeu() : wahlGilt === 'tag' ? tagesRaetsel() : RAETSEL.find((x) => x.id === wahlGilt) ?? RAETSEL[0]
     fortSetzen({ zuletzt: wahlGilt })
     starten(r)
   }
 
   // ---- Geometrie -------------------------------------------------------------------------------------------------------------------------
   /*
-   * Die Anlage als Kehre, damit sie auf dem Handy breit genug Platz hat: oben das Ausziehgleis, rechts ein Bogen hinunter, darunter nach links Gleis 1
-   * und, über Weichen gleich nach dem Bogen, die übrigen Gleise. Alles läuft auf einem Weg s (in Bildpunkten): 0 am Prellbock des Ausziehgleises, dann
-   * der Bogen, dann im Gleis nach links bis zu dessen Prellbock. Die Fahrzeuge stehen aufrecht; nach dem Bogen fahren sie nach links (gespiegelt).
+   * Die Anlage waagrecht wie ein Rangierbahnhof (seit 2026-12-07, Michael: «Variante 2 umsetzen bitte»; vorher eine Kehre mit 180°-Bogen): rechts das
+   * Ausziehgleis mit der Lok, links davon die Weiche. Gleis 1 geht geradeaus weiter, die übrigen zweigen über schräge Weichen ab, abwechselnd darunter
+   * und darüber (Gleis 2 unter Gleis 1, Gleis 3 darüber, Gleis 4 zwei Reihen darunter), jede Reihe über eine Leiter schräger Weichenstücke. Alles läuft auf
+   * einem Weg s (in Bildpunkten): 0 am Prellbock des Ausziehgleises rechts, dann nach links über die Weichen bis zum Prellbock des Gleises. Die Fahrzeuge
+   * stehen aufrecht und neigen sich auf den Weichen nach der Richtung des Gleises unter ihnen.
    */
   const g = useMemo(() => {
     if (!raetsel || breite < 100) return null
     const a = raetsel.anlage
-    const laengstes = Math.max(...a.gleise)
-    const weiche = a.gleise.length > 1 ? WEICHE : 0.25
-    const auszieh = LOK_PLATZ + a.auszieh + 0.1
-    const breitestes = Math.max(laengstes + weiche, auszieh)
+    const lagen = a.gleise.map((_, j) => (j === 0 ? { seite: 0, stufe: 0 } : { seite: j % 2 === 1 ? 1 : -1, stufe: Math.ceil(j / 2) }))
     const kH = Math.max(...[LOK, ...Object.values(WAGEN).map((w) => w.bild)].map((n) => MASSE[n].h)) / PLATZ_VORLAGE
-    // Breite = U · (Rand + breitestes + Rand) + Radius, Radius = (kH · U + 30) / 2
-    const passt = Math.min(kind ? PLATZ_HOECHSTENS.kind : PLATZ_HOECHSTENS.normal, (breite - 4 - 15) / (0.15 + breitestes + 0.15 + kH / 2))
+    const tanW = Math.tan((WEICHE_WINKEL * Math.PI) / 180)
+    const auszieh = LOK_PLATZ + a.auszieh + 0.1
+    // die Breite hängt linear vom Platz U ab: so gross, wie es in die Breite passt
+    const masse = (U: number) => {
+      const zeile = kH * U + 28, dx = zeile / tanW
+      const vor = (j: number) => (j === 0 ? (a.gleise.length > 1 ? 0.6 * dx : 0.2 * U) : 0.35 * dx)
+      const links = Math.max(...a.gleise.map((c, j) => lagen[j].stufe * dx + vor(j) + c * U))
+      return { zeile, dx, vor, links, breite: 0.3 * U + links + auszieh * U + 0.3 * U }
+    }
+    const b0 = masse(0).breite, b1 = masse(1).breite
+    const passt = Math.min(kind ? PLATZ_HOECHSTENS.kind : PLATZ_HOECHSTENS.normal, (breite - 4 - b0) / (b1 - b0))
     const grossU = kind ? GROSS_U.kind : GROSS_U.normal
     const grossMoeglich = passt < grossU - 4
     const gross = grossMoeglich && (grossWahl ?? passt < (kind ? GROSS_AB.kind : GROSS_AB.normal))
     const U = gross ? grossU : passt
+    const m = masse(U), zeile = m.zeile, dx = m.dx
     const bildH = (name: string) => (MASSE[name].h / PLATZ_VORLAGE) * U
     const bildL = (name: string) => (MASSE[name].w / PLATZ_VORLAGE) * U
-    const zeile = kH * U + 32
-    const r = zeile / 2
-    const xJ = (0.15 + breitestes) * U
-    const xA = xJ - auszieh * U
-    const Lh = xJ - xA, bogen = Math.PI * r, Z = weiche * U
-    const y0 = 8 + kH * U
-    // Zeilen: 0 Ausziehgleis, 1 Gleis 1, dann die übrigen Gleise
-    const yZeile = (z: number) => y0 + z * zeile
-    const yGleis = (j: number) => yZeile(j + 1)
-    const ende = a.gleise.map((c) => Lh + bogen + Z + c * U)
-    const xBei = (s: number) => (s <= Lh ? xA + s : s >= Lh + bogen ? xJ - (s - Lh - bogen) : xJ + r * Math.sin((s - Lh) / r))
-    const punkt = (j: number, s: number): { x: number; y: number; teil: 'auszieh' | 'bogen' | 'gleis' } => {
-      if (s <= Lh) return { x: xA + s, y: y0, teil: 'auszieh' }
-      if (s < Lh + bogen) { const t = (s - Lh) / r; return { x: xJ + r * Math.sin(t), y: y0 + r - r * Math.cos(t), teil: 'bogen' } }
-      const u = s - Lh - bogen, y1 = yGleis(0)
-      const y = j === 0 || u >= Z ? yGleis(j) : y1 + (yGleis(j) - y1) * glatt(u / Z)
-      return { x: xJ - u, y, teil: 'gleis' }
+    const oben = Math.max(0, ...lagen.filter((l) => l.seite < 0).map((l) => l.stufe))
+    const unten = Math.max(0, ...lagen.filter((l) => l.seite > 0).map((l) => l.stufe))
+    const y0 = 8 + kH * U + oben * zeile
+    const xJ = 0.3 * U + m.links
+    const Lh = auszieh * U
+    const xR = xJ + Lh
+    const diag = Math.hypot(dx, zeile), cos = dx / diag, sin = zeile / diag
+    const yGleis = (j: number) => y0 + lagen[j].seite * lagen[j].stufe * zeile
+    const ende = a.gleise.map((c, j) => Lh + lagen[j].stufe * diag + m.vor(j) + c * U)
+    /** wo die Reihe des Gleises j von der Leiter abzweigt (x) */
+    const abzweig = (j: number) => xJ - lagen[j].stufe * dx
+    const punkt = (j: number, s: number): { x: number; y: number; teil: 'auszieh' | 'weiche' | 'gleis' } => {
+      if (s <= Lh) return { x: xR - s, y: y0, teil: 'auszieh' }
+      const u = s - Lh, l = lagen[j], schraeg = l.stufe * diag
+      if (u < schraeg) return { x: xJ - u * cos, y: y0 + l.seite * u * sin, teil: 'weiche' }
+      return { x: xJ - l.stufe * dx - (u - schraeg), y: yGleis(j), teil: 'gleis' }
     }
-    const hoehe = yGleis(a.gleise.length - 1) + 24
-    return { U, bildH, bildL, xH0: 0.05 * U, xA, xJ, Lh, bogen, Z, ende, y0, yGleis, hoehe, punkt, xBei, breiteSvg: xJ + r + 0.15 * U, zeile, r, gross, grossMoeglich }
+    const hoehe = y0 + unten * zeile + 24
+    return { U, bildH, bildL, xH0: 0.05 * U, xJ, xR, Lh, ende, y0, yGleis, hoehe, punkt, abzweig, breiteSvg: xR + 0.3 * U, zeile, gross, grossMoeglich }
   }, [raetsel, breite, kind, grossWahl])
   // ---- Fahren ----------------------------------------------------------------------------------------------------------------------------
   /** Anfang des Lokplatzes, wenn die Lok im Gleis j an n Wagen steht und k davon an ihr hängen */
@@ -187,22 +196,23 @@ export function Rangieren() {
     return g.ende[j] - n * g.U - (k < n ? LUECKE * g.U : 0) - LOK_PLATZ * g.U
   }, [g])
   /**
-   * Anfang des Lokplatzes im Ausziehgleis mit n Wagen: nur so weit hinein wie nötig, der letzte Wagen knapp vor dem Bogen (Michael, 2026-12-07: «Nur soweit
-   * ins Ausziehgleis fahren wie nötig»); vorher stand die Lok immer am Prellbock. Abstand zum Bogen gewählt.
+   * Anfang des Lokplatzes im Ausziehgleis mit n Wagen: nur so weit hinein wie nötig, der letzte Wagen knapp vor der Weiche (Michael, 2026-12-07: «Nur soweit
+   * ins Ausziehgleis fahren wie nötig»); vorher stand die Lok immer am Prellbock. Abstand zur Weiche gewählt.
    */
   const lokImAuszieh = useCallback((n: number) => {
     if (!g) return 0
     return Math.max(g.xH0, g.Lh - AUSZIEH_ABSTAND * g.U - (LOK_PLATZ + n) * g.U)
   }, [g])
 
-  // mit «Grösser» folgt das Brett der Lok: während der Fahrt bei jedem Bild, sonst nach jeder Änderung sanft
+  // mit «Grösser» folgt das Brett der Lok: die Lok am rechten Rand, damit links davon möglichst viel der Anlage zu sehen ist (die Wagen hängen links);
+  // während der Fahrt bei jedem Bild, sonst nach jeder Änderung sanft
   useEffect(() => {
     const el = schiebRef.current
     if (!g?.gross || !el || !lage) return
     let s: number, j: number
     if (fahrt) { const t = Math.min(1, Math.max(0, (jetzt - fahrt.t0) / fahrt.dauer)); s = fahrt.von + (fahrt.nach - fahrt.von) * weich(t); j = fahrt.j }
     else if (lage.ort < 0) { s = lokImAuszieh(lage.zug.length); j = 0 } else { s = lokImGleis(lage.ort, lage.zug.length, lage.k); j = lage.ort }
-    const x = g.punkt(j, s + (LOK_PLATZ * g.U) / 2).x - el.clientWidth / 2
+    const x = g.punkt(j, s).x + 0.45 * g.U - el.clientWidth
     if (fahrt) el.scrollLeft = x
     else el.scrollTo({ left: x, behavior: 'smooth' })
   }, [jetzt, fahrt, lage, g, lokImGleis, lokImAuszieh])
@@ -248,7 +258,7 @@ export function Rangieren() {
 
   /** nach jeder Fahrt aus einem Gleis: ist der Auftrag erfüllt? */
   const pruefen = (l: Lage) => {
-    if (!raetsel || l.ort === 0 || !geloest(l.gleise, raetsel.ziel)) return false
+    if (!raetsel || !erfuellt(l.gleise, raetsel.ziel)) return false
     setFertig(true)
     const beste = raetsel.beste
     const st = sterneMit(l.fahrten)
@@ -256,8 +266,14 @@ export function Rangieren() {
     if (!kind) {
       // mit Tipp drei Viertel der Punkte (gewählt)
       partieMerken('rangieren', Math.round(punkteVon(l.fahrten, beste) * (tippGenutzt ? 0.75 : 1)), 100,
-        `${raetsel.titel} · ${l.fahrten} Fahrten${tippGenutzt ? ' · mit Tipp' : ''}`)
-      if (raetsel.id !== 'zufall') {
+        `${GRUPPEN.find((x) => x.id === raetsel.gruppe)?.titel ?? ''}: ${raetsel.titel} · ${l.fahrten} Fahrten${tippGenutzt ? ' · mit Tipp' : ''}`)
+      if (raetsel.id.startsWith('tag-')) {
+        const datum = raetsel.id.slice(4)
+        setFort((alt) => {
+          const n = { ...alt, tag: { datum, beste: alt.tag?.datum === datum ? Math.min(alt.tag.beste, l.fahrten) : l.fahrten } }
+          fortschrittSchreiben(n); return n
+        })
+      } else if (raetsel.id !== 'zufall') {
         setFort((alt) => {
           const b = alt.beste[raetsel.id], s0 = alt.sterne[raetsel.id] ?? 0
           const n = { ...alt, beste: { ...alt.beste, [raetsel.id]: b === undefined ? l.fahrten : Math.min(b, l.fahrten) }, sterne: { ...alt.sterne, [raetsel.id]: Math.max(s0, st) } }
@@ -339,20 +355,16 @@ export function Rangieren() {
   }
 
   // ---- Zeichnen -------------------------------------------------------------------------------------------------------------------------
-  /** ein Fahrzeug auf dem Weg ab s, in einem Platz der Länge platz; aufrecht, nach dem Bogen gespiegelt, auf den Weichen leicht geneigt */
+  /** ein Fahrzeug auf dem Weg ab s, in einem Platz der Länge platz; aufrecht, nie gespiegelt, auf den Weichen nach der Richtung des Gleises geneigt */
   const wagenBild = (key: string, name: string, slot: number, platz: number, j: number,
     o: { blass?: boolean; tippen?: () => void; label?: string; geist?: boolean } = {}) => {
     if (!g) return null
     const l = g.bildL(name), h = g.bildH(name)
     const sm = slot + platz / 2
-    const a = g.punkt(j, sm - l / 2), b = g.punkt(j, sm + l / 2), m = g.punkt(j, sm)
-    const gespiegelt = m.teil === 'gleis' || (m.teil === 'bogen' && sm - g.Lh > g.bogen / 2)
-    let cx = m.x, cy = m.y, winkel = 0
-    if (a.teil === b.teil && a.teil !== 'bogen') {
-      const li = gespiegelt ? b : a, re = gespiegelt ? a : b
-      cx = (li.x + re.x) / 2; cy = (li.y + re.y) / 2
-      winkel = (Math.atan2(re.y - li.y, re.x - li.x) * 180) / Math.PI
-    }
+    // rechts das Ende mit kleinerem s, links das mit grösserem; beide Enden auf der Schiene, das Bild dazwischen
+    const re = g.punkt(j, sm - l / 2), li = g.punkt(j, sm + l / 2)
+    const cx = (li.x + re.x) / 2, cy = (li.y + re.y) / 2
+    const winkel = (Math.atan2(re.y - li.y, re.x - li.x) * 180) / Math.PI
     const nacht = dunkel && !o.geist
     const tippen = o.tippen
     return (
@@ -362,7 +374,7 @@ export function Rangieren() {
          role={tippen ? 'button' : undefined} aria-label={o.label} tabIndex={tippen ? 0 : undefined}
          onKeyDown={tippen ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tippen() } } : undefined}>
         {tippen && <rect x={-l / 2 - 4} y={-h - 10} width={l + 8} height={h + 18} fill="transparent" />}
-        <image href={bildVon(name)} x={-l / 2} y={-h + 1.5} width={l} height={h} preserveAspectRatio="none" transform={gespiegelt ? 'scale(-1 1)' : undefined}
+        <image href={bildVon(name)} x={-l / 2} y={-h + 1.5} width={l} height={h} preserveAspectRatio="none"
                style={nacht ? { filter: 'brightness(0.62) saturate(0.85)' } : o.geist ? { filter: 'grayscale(1)' } : undefined} />
       </g>
     )
@@ -373,14 +385,13 @@ export function Rangieren() {
     if (!g) return null
     const teile: ReactNode[] = []
     const lokL = g.bildL(LOK)
-    // Licht der Lok bei Nacht: an ihrem freien Ende (vom Zug weg), ein Kegel und die Lampen; im Bogen ohne Kegel
+    // Licht der Lok bei Nacht: an ihrem freien Ende rechts (die Wagen hängen links), ein Kegel und die Lampen
     if (dunkel) {
       const sA = s + (LOK_PLATZ * g.U - lokL) / 2, sB = sA + lokL
       const p = g.punkt(j, sA), q = g.punkt(j, sB)
-      const y = p.y - g.bildH(LOK) * 0.3, rich = p.teil === 'auszieh' ? -1 : 1
+      const y = p.y - g.bildH(LOK) * 0.3
       teile.push(<g key="licht" pointerEvents="none">
-        {p.teil !== 'bogen' && <path d={`M${p.x} ${y} L${p.x + rich * 2.2 * g.U} ${y - 0.4 * g.U} L${p.x + rich * 2.2 * g.U} ${y + 0.45 * g.U} Z`}
-                                     fill={rich < 0 ? 'url(#ra-kegel-l)' : 'url(#ra-kegel-r)'} opacity={faehrt ? 0.9 : 0.6} />}
+        <path d={`M${p.x} ${y} L${p.x + 2.2 * g.U} ${y - 0.4 * g.U} L${p.x + 2.2 * g.U} ${y + 0.45 * g.U} Z`} fill="url(#ra-kegel-r)" opacity={faehrt ? 0.9 : 0.6} />
         <circle cx={p.x} cy={y} r={0.1 * g.U} fill="url(#ra-lampe)" />
         {!wagen.length && <circle cx={q.x} cy={q.y - g.bildH(LOK) * 0.3} r={0.08 * g.U} fill="url(#ra-rot)" />}
       </g>)
@@ -391,13 +402,10 @@ export function Rangieren() {
       if (i === k) x += LUECKE * g.U
       // Kupplung zwischen zwei Fahrzeugen, die aneinander hängen
       if (i < k) {
-        const p = g.punkt(j, x)
-        if (p.teil !== 'bogen') {
-          const yk = p.y - 0.08 * g.U
-          teile.push(<line key={`k${i}`} x1={p.x - 0.05 * g.U} x2={p.x + 0.05 * g.U} y1={yk} y2={yk} stroke={dunkel ? '#9aa0aa' : '#3a3a3a'} strokeWidth={Math.max(1.5, 0.025 * g.U)} pointerEvents="none" />)
-        }
+        const p = g.punkt(j, x), yk = p.y - 0.08 * g.U
+        teile.push(<line key={`k${i}`} x1={p.x - 0.05 * g.U} x2={p.x + 0.05 * g.U} y1={yk} y2={yk} stroke={dunkel ? '#9aa0aa' : '#3a3a3a'} strokeWidth={Math.max(1.5, 0.025 * g.U)} pointerEvents="none" />)
       }
-      teile.push(wagenBild(w, WAGEN[w].bild, x, g.U, j, {
+      teile.push(wagenBild(`z${i}-${w}`, WAGEN[w].bild, x, g.U, j, {
         blass: aktiv && i >= k, tippen: aktiv ? () => kuppeln(i + 1) : undefined,
         label: aktiv ? `${WAGEN[w].name}: bis hier mitnehmen` : undefined,
       }))
@@ -418,15 +426,16 @@ export function Rangieren() {
     const schwelle = dunkel ? '#2c3240' : '#b8b0a3'
     const text = dunkel ? '#a8a8a8' : '#666666'
     const prell = dunkel ? '#7a2a36' : ROT
-    /** der Weg eines Gleises als Linie; Gleis 1 mit Ausziehgleis und Bogen, die übrigen ab dem Bogen */
-    const gleisPfad = (j: number, von = j === 0 ? -0.15 * g.U : g.Lh + g.bogen, bis = g.ende[j] + 0.12 * g.U) => {
-      const n = 60
+    /** der Weg eines Gleises als Linie; Gleis 1 mit dem Ausziehgleis, die übrigen ab der Weiche */
+    const gleisPfad = (j: number, von = j === 0 ? -0.15 * g.U : g.Lh, bis = g.ende[j] + 0.12 * g.U) => {
+      const n = 80
       let d = ''
       for (let i = 0; i <= n; i++) { const p = g.punkt(j, von + ((bis - von) * i) / n); d += `${i ? 'L' : 'M'}${p.x.toFixed(1)} ${p.y.toFixed(1)}` }
       return d
     }
     const strich = (j: number, s: number) => { const p = g.punkt(j, s); return <line key={`${j}-${s}`} x1={p.x} x2={p.x} y1={p.y + 4} y2={p.y + 8} stroke={schiene} strokeWidth={1} /> }
     const prellbock = (j: number, s: number, links: boolean) => {
+      // links: der Prellbock steht links vom Gleisende (die Stumpengleise), sonst rechts (das Ausziehgleis)
       const p = g.punkt(j, s), b = Math.max(4, 0.07 * g.U)
       return <g key={`p${j}-${s}`}>
         <rect x={links ? p.x - b : p.x} y={p.y - 0.17 * g.U} width={b} height={0.17 * g.U} fill={prell} rx={1} />
@@ -450,7 +459,7 @@ export function Rangieren() {
     const blinken = <animate attributeName="opacity" values="0.15;0.85;0.15" dur="1.1s" repeatCount="indefinite" />
     let tippZeichen: ReactNode = null
     if (tipp && !fahrt && tipp.gleis !== undefined) {
-      const d = tipp.gleis < 0 ? gleisPfad(0, -0.15 * g.U, g.Lh) : gleisPfad(tipp.gleis, g.Lh + g.bogen)
+      const d = tipp.gleis < 0 ? gleisPfad(0, -0.15 * g.U, g.Lh) : gleisPfad(tipp.gleis, g.Lh)
       tippZeichen = <path d={d} fill="none" stroke={dunkel ? ROT_DUNKEL : ROT} strokeWidth={10} strokeLinecap="round" pointerEvents="none">{blinken}</path>
     } else if (tipp && !fahrt && tipp.fahrzeug !== undefined && lage.ort >= 0) {
       const lokS = lokImGleis(lage.ort, lage.zug.length, lage.k), i = tipp.fahrzeug
@@ -459,10 +468,13 @@ export function Rangieren() {
       const p = g.punkt(lage.ort, s0 + len / 2), h = g.bildH(name)
       tippZeichen = <rect x={p.x - len / 2} y={p.y - h - 5} width={len} height={h + 9} rx={6} fill="none" stroke={dunkel ? ROT_DUNKEL : ROT} strokeWidth={3} pointerEvents="none">{blinken}</rect>
     }
-    const geister = raetsel.ziel.map((w, i) => wagenBild(`geist-${w}`, WAGEN[w].bild, g.ende[0] - (raetsel.ziel.length - i) * g.U, g.U, 0, { geist: true }))
-    const stehende = stehen.flatMap((ws, j) => ws.map((w, i) => wagenBild(w, WAGEN[w].bild, g.ende[j] - (ws.length - i) * g.U, g.U, j)))
+    // vorgezeichnet nur, wo die Reihenfolge zählt
+    const geister = raetsel.ziel.filter((b) => b.geordnet).flatMap((b) => b.wagen.map((w, i) =>
+      wagenBild(`geist-${b.gleis}-${i}`, WAGEN[w].bild, g.ende[b.gleis] - (b.wagen.length - i) * g.U, g.U, b.gleis, { geist: true })))
+    const stehende = stehen.flatMap((ws, j) => ws.map((w, i) => wagenBild(`s${j}-${i}-${w}`, WAGEN[w].bild, g.ende[j] - (ws.length - i) * g.U, g.U, j)))
+    const zielGleis = (j: number) => raetsel.ziel.some((b) => b.gleis === j)
     const trefferH = g.zeile - 2
-    const name = (j: number) => `Gleis ${j + 1}${j === 0 ? ' · Ziel' : ''}`
+    const name = (j: number) => `Gleis ${j + 1}${zielGleis(j) ? ' · Ziel' : ''}`
     const links = (j: number) => g.punkt(j, g.ende[j] + 0.12 * g.U).x
     return (
       <svg width={g.breiteSvg} height={g.hoehe} viewBox={`0 0 ${g.breiteSvg} ${g.hoehe}`} className="mx-auto block select-none" role="group" aria-label="Rangiergleise">
@@ -479,7 +491,7 @@ export function Rangieren() {
           ))}
         </defs>
         {/* bei Nacht: warmes Licht zweier Lampen über dem Gleisfeld (erfunden) */}
-        {dunkel && [g.xJ - 0.4 * g.U, g.xJ - 2.6 * g.U].map((x, i) => (
+        {dunkel && [g.xJ + 0.4 * g.U, g.xJ - 2.2 * g.U].map((x, i) => (
           <circle key={`l${i}`} cx={x} cy={g.yGleis(0) - 0.2 * g.U} r={1.7 * g.U} fill="url(#ra-warm)" opacity={0.13} pointerEvents="none" />
         ))}
         {/* Gleise: Schwellen, Schiene, Plätze als feine Striche, Prellböcke */}
@@ -489,18 +501,18 @@ export function Rangieren() {
           {a.gleise.flatMap((c, j) => Array.from({ length: c + 1 }, (_, i) => strich(j, g.ende[j] - i * g.U)))}
           {Array.from({ length: a.auszieh + 1 }, (_, i) => strich(0, g.xH0 + LOK_PLATZ * g.U + i * g.U))}
           {a.gleise.map((_, j) => prellbock(j, g.ende[j] + 0.1 * g.U, true))}
-          {prellbock(0, -0.15 * g.U, true)}
+          {prellbock(0, -0.15 * g.U, false)}
         </g>
         {/* Namen und Platz */}
-        <text x={Math.max(3, g.xA - 0.1 * g.U)} y={g.y0 + 20} fontSize={11} fill={text}>Ausziehgleis · {a.auszieh}</text>
+        <text x={g.xR + 0.15 * g.U} y={g.y0 + 20} fontSize={11} fill={text} textAnchor="end">Ausziehgleis · {a.auszieh}</text>
         {a.gleise.map((c, j) => (
-          <text key={`t${j}`} x={Math.max(3, links(j) - 0.1 * g.U)} y={g.yGleis(j) + 20} fontSize={11} fill={j === 0 ? (dunkel ? ROT_DUNKEL : ROT) : text} fontWeight={j === 0 ? 700 : 400}>{name(j)} · {c}</text>
+          <text key={`t${j}`} x={Math.max(3, links(j) - 0.1 * g.U)} y={g.yGleis(j) + 20} fontSize={11} fill={zielGleis(j) ? (dunkel ? ROT_DUNKEL : ROT) : text} fontWeight={zielGleis(j) ? 700 : 400}>{name(j)} · {c}</text>
         ))}
         {/* Treffer: je Gleis eine Fläche */}
-        <rect x={g.xA - 0.3 * g.U} y={g.y0 - trefferH + 12} width={g.xJ - g.xA + 0.3 * g.U} height={trefferH} fill="transparent" style={{ cursor: 'pointer' }} onClick={() => gleisTippen(-1)}
+        <rect x={g.xJ} y={g.y0 - trefferH + 12} width={g.xR + 0.3 * g.U - g.xJ} height={trefferH} fill="transparent" style={{ cursor: 'pointer' }} onClick={() => gleisTippen(-1)}
               role="button" aria-label="Ausziehgleis" />
         {a.gleise.map((_, j) => {
-          const x0 = links(j) - 0.3 * g.U, x1 = j === 0 ? g.xJ + g.r : g.xJ - g.Z / 2
+          const x0 = links(j) - 0.3 * g.U, x1 = g.abzweig(j)
           return <rect key={`h${j}`} x={x0} y={g.yGleis(j) - trefferH + 12} width={x1 - x0} height={trefferH}
                        fill="transparent" style={{ cursor: 'pointer' }} onClick={() => gleisTippen(j)} role="button" aria-label={name(j)} />
         })}
@@ -519,21 +531,32 @@ export function Rangieren() {
     return `${mit === 0 ? 'Kein Wagen hängt' : mit === 1 ? '1 Wagen hängt' : `${mit} Wagen hängen`} an der Lok. Tippe den letzten Wagen an, den sie mitnehmen soll, dann ein anderes Gleis.`
   }
 
-  const auftrag = (r: Raetsel) => {
-    // so gross wie die Wagen im Brett (für Kinder grösser), aber auf dem Handy höchstens so, dass der Auftrag in eine Zeile passt
-    const summe = r.ziel.reduce((x, w) => x + MASSE[WAGEN[w].bild].w / 140, 0)
-    const zeile = (breite - 40 - 8 * r.ziel.length) / summe
-    const h = kind ? Math.max(34, 0.4 * (g?.U ?? 0)) : Math.min(Math.max(19, 0.264 * (g?.U ?? 0)), Math.max(14, zeile))
-    return (
-      <div className="flex flex-wrap items-end gap-1.5">
-        {/* so, wie sie auf Gleis 1 stehen sollen: links der Prellbock, rechts die Weiche */}
-        {[...r.ziel].reverse().map((w) => {
-          const m = MASSE[WAGEN[w].bild], hb = (h * m.h) / 140
-          return <img key={w} src={bildVon(WAGEN[w].bild)} alt={WAGEN[w].name} style={{ height: hb, width: (hb * m.w) / m.h }} className="-scale-x-100" />
-        })}
-      </div>
-    )
-  }
+  /** der Auftrag: je Bedingung das Gleis und die Wagen, so wie sie dort stehen sollen (links der Prellbock), darunter der Satz */
+  const auftrag = (r: Raetsel) => (
+    <div className="space-y-1.5">
+      {r.ziel.map((b) => {
+        // so gross wie die Wagen im Brett (für Kinder grösser), aber höchstens so, dass eine Bedingung in eine Zeile passt
+        const summe = b.wagen.reduce((x, w) => x + MASSE[WAGEN[w].bild].w / 140, 0) || 1
+        const zeile = (breite - 100 - 8 * b.wagen.length) / summe
+        const h = kind ? Math.min(Math.max(34, 0.4 * (g?.U ?? 0)), Math.max(18, zeile)) : Math.min(Math.max(19, 0.264 * (g?.U ?? 0)), Math.max(14, zeile))
+        return (
+          <div key={b.gleis}>
+            <div className="flex items-end gap-2">
+              <span className="w-14 shrink-0 text-xs font-bold text-sbb-red dark:text-[#d63a55]">Gleis {b.gleis + 1}</span>
+              <span className="flex flex-wrap items-end gap-1.5">
+                {b.wagen.length ? [...b.wagen].reverse().map((w, i) => {
+                  const m = MASSE[WAGEN[w].bild], hb = (h * m.h) / 140
+                  return <img key={i} src={bildVon(WAGEN[w].bild)} alt={WAGEN[w].name} style={{ height: hb, width: (hb * m.w) / m.h }} />
+                }) : <span className="text-xs">leer</span>}
+                {!b.geordnet && new Set(b.wagen).size > 1 && <span className="text-xs text-sbb-metal dark:text-sbb-storm" aria-hidden="true">beliebig</span>}
+              </span>
+            </div>
+            {!kind && <p className="text-xs text-sbb-metal dark:text-sbb-storm">{auftragSatz(b)}</p>}
+          </div>
+        )
+      })}
+    </div>
+  )
 
   const wahlKnoepfe = <T extends string | boolean>(titel: string, wert: T, optionen: Array<[T, ReactNode]>, setzen: (w: T) => void, klassen = '',
     gesperrt: (w: T) => boolean = () => false) => (
@@ -559,14 +582,16 @@ export function Rangieren() {
 
   const knopf = 'min-h-10 rounded-lg border border-sbb-cloud bg-white px-3 text-sm font-bold hover:border-sbb-black disabled:opacity-40 dark:border-sbb-iron dark:bg-sbb-midnight dark:hover:border-sbb-white'
   const rotKnopf = 'min-h-10 rounded-lg bg-sbb-red px-4 text-sm font-bold text-white hover:bg-sbb-red125'
-  const naechstes = raetsel && raetsel.id !== 'zufall' ? RAETSEL[RAETSEL.findIndex((x) => x.id === raetsel.id) + 1] : undefined
+  const naechstes = raetsel ? (() => { const l = raetselDerGruppe(raetsel.gruppe), i = l.findIndex((x) => x.id === raetsel.id); return i >= 0 ? l[i + 1] : undefined })() : undefined
+  const tagBeste = fort.tag?.datum === heute() ? fort.tag.beste : null
 
   return (
     <div className="px-4 pb-8">
       <Zurueck onClick={() => { zuggeraeuschAus(); window.location.hash = '#/spiele' }} text="Alle Spiele" />
       <SpielTitel titel="Rangieren">
         <div className="mt-2 space-y-2 leading-relaxed">
-          <p>Die Wagen stehen durcheinander. Bring sie mit der Lok in die verlangte Reihenfolge auf <b>Gleis 1</b>. Der Auftrag zeigt die Wagen so, wie sie dort stehen sollen; auf Gleis 1 sind sie blass vorgezeichnet. Die Lok fährt durch den Bogen rechts vom Ausziehgleis in die Gleise darunter.</p>
+          <p>Die Wagen stehen durcheinander. Bring sie mit der Lok dorthin, wo der Auftrag sie verlangt. Der Auftrag zeigt je Gleis die Wagen so, wie sie dort am Schluss stehen sollen, links der Prellbock; auf dem Gleis müssen genau diese Wagen stehen. Zählt die Reihenfolge, sind sie auf dem Gleis blass vorgezeichnet; «beliebig» heisst: Reihenfolge egal. Die übrigen Wagen dürfen stehen, wo sie wollen. Die Lok steht rechts im Ausziehgleis und fährt über die Weichen in die Gleise links davon.</p>
+          <p><b>Aufgaben:</b> «Reihenfolge»: die Wagen in der richtigen Reihenfolge auf Gleis 1. «Zusammenstellen»: bestimmte Wagen auf Gleis 1 holen. «Verteilen»: jedes Gut auf sein Gleis. «Herausholen»: einen Wagen aus der Mitte holen, die anderen müssen danach wieder in derselben Reihenfolge stehen. Dazu jeden Tag ein Tagesrätsel und zufällige Rätsel.</p>
           <p><b>Fahren:</b> Tippe ein Gleis an. Die Lok fährt mit allen Wagen, die an ihr hängen, hinein und kuppelt an die Wagen, die dort stehen.</p>
           <p><b>Abkuppeln:</b> Steht die Lok in einem Gleis, tippe den letzten Wagen an, den sie mitnehmen soll. Die Wagen dahinter bleiben stehen. Tippst du die Lok an, bleiben alle stehen. Tippe dann ein anderes Gleis an.</p>
           <p><b>Platz:</b> Die Zahl beim Namen sagt, wie viele Wagen auf ein Gleis passen. Ins Ausziehgleis passen nur wenige. Beim Ankuppeln dürfen die Wagen über die Weiche hinausragen, stehen bleiben dürfen sie dort nicht.</p>
@@ -578,14 +603,22 @@ export function Rangieren() {
 
       {!raetsel || !lage ? (
         <>
-          {wahlKnoepfe<string>('Rätsel', wahlGilt, [
-            ...RAETSEL.map((r, i): [string, ReactNode] => [r.id, <span key={r.id}>{i + 1} · {r.titel}{offen(fort, i) ? sterneBei(r.id)
-              : <span className="block text-xs">nach Rätsel {i}</span>}</span>]),
+          {/* die Aufgaben in Gruppen, je Gruppe der Reihe nach (seit 2026-12-07, Michael: weitere Aufgaben) */}
+          {GRUPPEN.map((gr) => {
+            const l = raetselDerGruppe(gr.id)
+            return <div key={gr.id}>{wahlKnoepfe<string>(`${gr.titel} · ${gr.kurz}`, wahlGilt, l.map((r, i): [string, ReactNode] => [r.id,
+              <span key={r.id}>{i + 1} · {r.titel}{offen(fort, r.id) ? sterneBei(r.id) : <span className="block text-xs">nach {i}</span>}</span>]),
+            setWahl, 'grid-cols-2 md:grid-cols-4', (w) => !offen(fort, w))}</div>
+          })}
+          {wahlKnoepfe<string>('Mehr', wahlGilt, [
+            ['tag', <span key="tag">Tagesrätsel{tagBeste !== null && !kind && <span className="block text-xs">heute {tagBeste} Fahrten</span>}</span>],
             ['zufall', 'Zufälliges Rätsel'],
-          ], setWahl, 'grid-cols-2 md:grid-cols-4', (w) => { const i = RAETSEL.findIndex((x) => x.id === w); return i >= 0 && !offen(fort, i) })}
-          {!kind && <p className="mt-1.5 text-sm text-sbb-metal dark:text-sbb-storm">Die Rätsel öffnen sich der Reihe nach; für Kinder und das zufällige Rätsel sind alle offen.</p>}
-          {wahlGilt === 'zufall' && wahlKnoepfe<ZufallGroesse>('Grösse', zufallGroesse,
-            (Object.keys(ZUFALL_GROESSEN) as ZufallGroesse[]).map((k) => [k, `${ZUFALL_GROESSEN[k].wagen} Wagen, ${ZUFALL_GROESSEN[k].anlage.gleise.length} Gleise`]), setZufallGroesse)}
+          ], setWahl)}
+          {!kind && <p className="mt-1.5 text-sm text-sbb-metal dark:text-sbb-storm">In jeder Gruppe öffnen sich die Rätsel der Reihe nach. Das Tagesrätsel ist jeden Tag ein neues, für alle dasselbe. Für Kinder ist alles offen.</p>}
+          {wahlGilt === 'zufall' && <>
+            {wahlKnoepfe<GruppeId | 'alle'>('Aufgabe', zufallGruppe, [['alle', 'Gemischt'], ...GRUPPEN.map((gr): [GruppeId, string] => [gr.id, gr.titel])], setZufallGruppe, 'grid-cols-3 md:grid-cols-5')}
+            {wahlKnoepfe<Groesse>('Grösse', zufallGroesse, (Object.keys(GROESSEN) as Groesse[]).map((k) => [k, GROESSEN[k]]), setZufallGroesse)}
+          </>}
           {wahlKnoepfe<boolean>('Spielart', kind, [[false, 'Mit Fahrten und Sternen'], [true, 'Für Kinder: ohne Zählen, grosse Bilder']], (k) => fortSetzen({ kind: k }))}
           <div className="mt-6"><button type="button" onClick={spielen} className={SPIELEN_KNOPF}>Spielen</button></div>
           {!kind && <div className="mt-6"><SpielVerlauf spiel="rangieren" zugeklappt /></div>}
@@ -594,9 +627,8 @@ export function Rangieren() {
         <>
           <div className="mt-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
             <div>
-              <p className="text-sm text-sbb-metal dark:text-sbb-storm">{raetsel.titel} · Auftrag für Gleis 1</p>
+              <p className="text-sm text-sbb-metal dark:text-sbb-storm">{GRUPPEN.find((x) => x.id === raetsel.gruppe)?.titel} · {raetsel.titel} · Auftrag</p>
               <div className="mt-1">{auftrag(raetsel)}</div>
-              {!kind && <p className="mt-0.5 text-xs text-sbb-metal dark:text-sbb-storm">{[...raetsel.ziel].reverse().map((w) => WAGEN[w].name).join(', ')}</p>}
             </div>
             {!kind && (
               <p className="text-sm tabular-nums" aria-live="polite">
@@ -628,7 +660,8 @@ export function Rangieren() {
               )}
               <div className="mt-3 flex flex-wrap justify-center gap-2">
                 {naechstes && <button type="button" onClick={() => { setWahl(naechstes.id); fortSetzen({ zuletzt: naechstes.id }); starten(naechstes) }} className={rotKnopf}>Nächstes Rätsel</button>}
-                {raetsel.id === 'zufall' && <button type="button" onClick={() => starten(zufallsRaetsel(zufallGroesse))} className={rotKnopf}>Neues Rätsel</button>}
+                {raetsel.id === 'zufall' && <button type="button" onClick={() => starten(zufallNeu())} className={rotKnopf}>Neues Rätsel</button>}
+                {raetsel.id.startsWith('tag-') && !kind && tagBeste !== null && <p className="w-full text-sm text-sbb-metal dark:text-sbb-storm">Dein Bestwert heute: {tagBeste} Fahrten</p>}
                 <button type="button" onClick={() => starten(raetsel)} className={knopf}>Nochmals</button>
               </div>
             </div>
@@ -653,7 +686,7 @@ export function Rangieren() {
       )}
 
       <Klappe className="mt-6">
-        <p className="text-sm text-sbb-metal dark:text-sbb-storm">Gleisanlage, Wagen und Rätsel sind fürs Spiel erfunden, nach dem Vorbild der Rangierrätsel der Modellbahner. Die beste Zahl Fahrten rechnet das Spiel mit einer vollständigen Suche über alle Stellungen; eine Fahrt ist ein Besuch in einem Gleis.</p>
+        <p className="text-sm text-sbb-metal dark:text-sbb-storm">Gleisanlage, Wagen und Rätsel sind fürs Spiel erfunden, nach dem Vorbild der Rangierrätsel der Modellbahner. Das Tagesrätsel rechnet jedes Gerät aus dem Datum; so ist es für alle dasselbe, ohne dass etwas gesendet wird. Die beste Zahl Fahrten rechnet das Spiel mit einer vollständigen Suche über alle Stellungen; eine Fahrt ist ein Besuch in einem Gleis.</p>
         <p className="text-sm text-sbb-metal dark:text-sbb-storm">Die Lok und die Wagen sind die Bilder des Gleisbaus. Das Rollen und das Kuppeln sind gerechnete Klänge, der Pfiff ist eine Aufnahme («Referee whistle blow gymnasium» von SpliceSound, freesound.org, CC0).</p>
         <p className="text-sm text-sbb-metal dark:text-sbb-storm">Der Fortschritt bleibt nur auf diesem Gerät.</p>
       </Klappe>
