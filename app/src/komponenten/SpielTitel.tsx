@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { sprechen, verstummen, vorlesenMoeglich } from '../vorlesen'
+import { useRef, useState, type ReactNode } from 'react'
+import { VorlesenKnopf } from './VorlesenKnopf'
 
 /**
  * Titel eines Spiels mit dem Knopf «Anleitung» daneben (seit 2026-12-06, Michael: «links oben der Titel …, rechts davon ein roter Button, worauf
@@ -10,28 +10,7 @@ import { sprechen, verstummen, vorlesenMoeglich } from '../vorlesen'
  */
 export function SpielTitel({ titel, children, className = 'mt-4' }: { titel: ReactNode; children?: ReactNode; className?: string }) {
   const [offen, setOffen] = useState(false)
-  // Vorlesen (seit 2026-12-07, Michael: «Bei den Spielanleitungen soll es einen Button haben, damit man die Anleitungen auch vorlesen lassen kann»):
-  // die Sprachausgabe des Geräts (src/vorlesen.ts, Web Speech API, nichts wird gesendet), der Text der aufgeklappten Anleitung, Satz für Satz
-  const [liest, setLiest] = useState(false)
   const text = useRef<HTMLDivElement | null>(null)
-  const kann = vorlesenMoeglich()
-  useEffect(() => () => verstummen(), [])
-  useEffect(() => { if (!offen && liest) { verstummen(); setLiest(false) } }, [offen, liest])
-  useEffect(() => {
-    if (!liest) return
-    // fertig, sobald die Stimme schweigt (die Web Speech API meldet das Ende nicht verlässlich über mehrere Sätze)
-    const uhr = window.setInterval(() => { if (!speechSynthesis.speaking && !speechSynthesis.pending) setLiest(false) }, 500)
-    return () => window.clearInterval(uhr)
-  }, [liest])
-  const vorlesen = () => {
-    if (liest) { verstummen(); setLiest(false); return }
-    const inhalt = (text.current?.innerText ?? '').replace(/\s+\n/g, '\n').trim()
-    if (!inhalt) return
-    verstummen()
-    // in Sätzen und Absätzen, sonst brechen manche Stimmen nach etwa 15 Sekunden ab
-    for (const teil of inhalt.split(/(?<=[.!?:])\s+|\n+/)) sprechen(teil)
-    setLiest(true)
-  }
   return (
     <>
       <div className={`flex items-center justify-between gap-3 ${className}`}>
@@ -53,18 +32,7 @@ export function SpielTitel({ titel, children, className = 'mt-4' }: { titel: Rea
         <div className={`grid transition-[grid-template-rows] duration-300 ease-out ${offen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}
              aria-hidden={!offen} inert={!offen}>
           <div className="min-h-0 overflow-hidden">
-            {kann && (
-              <button type="button" onClick={vorlesen} aria-pressed={liest}
-                      className="mt-3 inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-sbb-cloud bg-white px-3 text-sm font-medium hover:border-sbb-black
-                                 dark:border-sbb-iron dark:bg-sbb-midnight dark:hover:border-sbb-white">
-                {/* Lautsprecher mit Wellen, beim Vorlesen ein Quadrat zum Anhalten (gezeichnet, gewählt) */}
-                <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  {liest ? <rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor" />
-                    : <><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor" /><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" /></>}
-                </svg>
-                {liest ? 'Anhalten' : 'Vorlesen'}
-              </button>
-            )}
+            <VorlesenKnopf ziel={text} offen={offen} />
             <div ref={text}>{children}</div>
           </div>
         </div>

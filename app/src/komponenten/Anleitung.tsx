@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
+import { VorlesenKnopf } from './VorlesenKnopf'
 import type { BahnhofIndex } from '../typen'
 import { zuklappTon } from '../audio'
 import { tippSchliesst } from '../zuklappen'
@@ -618,8 +619,11 @@ function datum(iso: string) {
 /** Alle Themen zu, auch beim Zurückkommen auf Info (Michael, 2026-10-02: «alle schliessen,
  *  wenn man Info verlässt»); die Quellen stehen ohnehin in der Fusszeile */
 export function Abschnitt({ titel, children, offen = false }: { titel: string; children: ReactNode; offen?: boolean }) {
+  // Vorlesen (seit 2026-12-07, Michael: «Vorlesen auch bei Info unter Anleitung einbauen»)
+  const [auf, setAuf] = useState(offen)
+  const text = useRef<HTMLDivElement | null>(null)
   return (
-    <details className="kachel group" open={offen || undefined}>
+    <details className="kachel group" open={offen || undefined} onToggle={(e) => setAuf(e.currentTarget.open)}>
       <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3
                           [&::-webkit-details-marker]:hidden">
         <h2 className="text-lg font-semibold text-sbb-black dark:text-sbb-white">{titel}</h2>
@@ -631,7 +635,10 @@ export function Abschnitt({ titel, children, offen = false }: { titel: string; c
         if (!tippSchliesst(e)) return
         zuklappTon()
         e.currentTarget.closest('details')?.removeAttribute('open')
-      }}>{children}</div>
+      }}>
+        <VorlesenKnopf ziel={text} offen={auf} className="mb-3" />
+        <div ref={text}>{children}</div>
+      </div>
     </details>
   )
 }
