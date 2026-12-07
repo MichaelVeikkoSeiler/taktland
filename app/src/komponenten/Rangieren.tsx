@@ -41,6 +41,8 @@ const GROSS_U = { normal: 86, kind: 104 }, GROSS_AB = { normal: 70, kind: 92 }
 const TEMPO = 2.6, FAHRT_MIN_MS = 450
 /** Lücke zwischen abgekuppelten Wagen, in Plätzen */
 const LUECKE = 0.14
+/** Abstand des letzten Wagens zum Bogen, wenn der Zug im Ausziehgleis steht, in Plätzen */
+const AUSZIEH_ABSTAND = 0.12
 
 interface Lage {
   /** −1: Lok im Ausziehgleis, sonst im Gleis j */
@@ -184,6 +186,14 @@ export function Rangieren() {
     if (!g) return 0
     return g.ende[j] - n * g.U - (k < n ? LUECKE * g.U : 0) - LOK_PLATZ * g.U
   }, [g])
+  /**
+   * Anfang des Lokplatzes im Ausziehgleis mit n Wagen: nur so weit hinein wie nötig, der letzte Wagen knapp vor dem Bogen (Michael, 2026-12-07: «Nur soweit
+   * ins Ausziehgleis fahren wie nötig»); vorher stand die Lok immer am Prellbock. Abstand zum Bogen gewählt.
+   */
+  const lokImAuszieh = useCallback((n: number) => {
+    if (!g) return 0
+    return Math.max(g.xH0, g.Lh - AUSZIEH_ABSTAND * g.U - (LOK_PLATZ + n) * g.U)
+  }, [g])
 
   // mit «Grösser» folgt das Brett der Lok: während der Fahrt bei jedem Bild, sonst nach jeder Änderung sanft
   useEffect(() => {
@@ -191,11 +201,11 @@ export function Rangieren() {
     if (!g?.gross || !el || !lage) return
     let s: number, j: number
     if (fahrt) { const t = Math.min(1, Math.max(0, (jetzt - fahrt.t0) / fahrt.dauer)); s = fahrt.von + (fahrt.nach - fahrt.von) * weich(t); j = fahrt.j }
-    else if (lage.ort < 0) { s = g.xH0; j = 0 } else { s = lokImGleis(lage.ort, lage.zug.length, lage.k); j = lage.ort }
+    else if (lage.ort < 0) { s = lokImAuszieh(lage.zug.length); j = 0 } else { s = lokImGleis(lage.ort, lage.zug.length, lage.k); j = lage.ort }
     const x = g.punkt(j, s + (LOK_PLATZ * g.U) / 2).x - el.clientWidth / 2
     if (fahrt) el.scrollLeft = x
     else el.scrollTo({ left: x, behavior: 'smooth' })
-  }, [jetzt, fahrt, lage, g, lokImGleis])
+  }, [jetzt, fahrt, lage, g, lokImGleis, lokImAuszieh])
 
 
   const fahren = (f: Omit<Fahrt, 't0' | 'dauer' | 'fertig'>, dann: () => void) => {
@@ -276,7 +286,7 @@ export function Rangieren() {
     setMeldung(null)
     setVerlauf((v) => [...v, l])
     const stehen = l.gleise.map((x, i) => (i === j ? bleiben : x))
-    fahren({ j, gruppe: mit, von: lokImGleis(j, l.zug.length, l.k), nach: g.xH0, stehen }, () => {
+    fahren({ j, gruppe: mit, von: lokImGleis(j, l.zug.length, l.k), nach: lokImAuszieh(mit.length), stehen }, () => {
       const neu: Lage = { ort: -1, zug: mit, gleise: stehen, k: mit.length, fahrten: l.fahrten }
       setFahrt(null); setLage(neu); zuggeraeuschAus()
       if (pruefen(neu)) return
@@ -291,7 +301,7 @@ export function Rangieren() {
     const stehen = l.gleise
     const n = l.zug.length + stehen[j].length
     abfahrtsPfiff(0.45)
-    fahren({ j, gruppe: l.zug, von: g.xH0, nach: lokImGleis(j, n, n), stehen }, () => {
+    fahren({ j, gruppe: l.zug, von: lokImAuszieh(l.zug.length), nach: lokImGleis(j, n, n), stehen }, () => {
       const neu: Lage = { ort: j, zug: [...l.zug, ...stehen[j]], gleise: stehen.map((x, i) => (i === j ? [] : x)), k: n, fahrten: l.fahrten + 1 }
       setFahrt(null); setLage(neu); zuggeraeuschAus()
       // Puffer und Kupplung: zwei Anschläge kurz nacheinander
@@ -432,7 +442,7 @@ export function Rangieren() {
       stehen = fahrt.stehen
       zugTeile = zugZeichnen(s, fahrt.j, fahrt.gruppe, fahrt.gruppe.length, false, true)
     } else if (lage.ort < 0) {
-      zugTeile = zugZeichnen(g.xH0, 0, lage.zug, lage.zug.length, false, false)
+      zugTeile = zugZeichnen(lokImAuszieh(lage.zug.length), 0, lage.zug, lage.zug.length, false, false)
     } else {
       zugTeile = zugZeichnen(lokImGleis(lage.ort, lage.zug.length, lage.k), lage.ort, lage.zug, lage.k, !fertig, false)
     }
@@ -562,7 +572,7 @@ export function Rangieren() {
           <p><b>Platz:</b> Die Zahl beim Namen sagt, wie viele Wagen auf ein Gleis passen. Ins Ausziehgleis passen nur wenige. Beim Ankuppeln dürfen die Wagen über die Weiche hinausragen, stehen bleiben dürfen sie dort nicht.</p>
           {!kind && <p><b>Fahrten:</b> Jeder Besuch in einem Gleis ist eine Fahrt. Mit der kleinsten Zahl Fahrten gibt es drei Sterne, bis anderthalbmal so viele zwei.</p>}
           <p><b>Tipp:</b> Der Knopf «Tipp» zeigt die nächste Fahrt der besten Lösung: Das Gleis oder der Wagen blinkt.{!kind && ' Wer einen Tipp braucht, bekommt einen Stern weniger.'}</p>
-          <p><b>Grösser:</b> Ist die Anlage für den Bildschirm lang, zeigt das Brett die Wagen grösser und lässt sich seitwärts schieben; es folgt der Lok. Die Lupe oben rechts zeigt die ganze Anlage.</p>
+          <p><b>Grösser:</b> Ist die Anlage für den Bildschirm lang, zeigt das Brett die Wagen grösser und lässt sich seitwärts schieben; es folgt der Lok. Der Knopf «Ganze Anlage» zeigt alles auf einmal.</p>
         </div>
       </SpielTitel>
 
@@ -598,15 +608,6 @@ export function Rangieren() {
           {/* auf dem Handy über die ganze Breite; mit «Grösser» seitwärts zu schieben */}
           <div ref={brettRef} className={`relative -mx-4 mt-3 overflow-hidden sm:mx-0 sm:rounded-lg ${dunkel ? 'bg-[#0d1629]' : 'bg-[#eef0e8]'}`}>
             <div ref={schiebRef} className={`py-2 ${g?.gross ? 'overflow-x-auto' : ''}`}>{brett()}</div>
-            {g?.grossMoeglich && (
-              <button type="button" onClick={() => { reiterTon(); setGrossWahl(!g.gross) }} aria-pressed={g.gross}
-                      aria-label={g.gross ? 'Ganze Anlage zeigen' : 'Wagen grösser zeigen'} title={g.gross ? 'Ganze Anlage' : 'Grösser'}
-                      className="absolute top-1.5 right-1.5 flex size-9 items-center justify-center rounded-lg border border-sbb-cloud bg-white/90 dark:border-sbb-iron dark:bg-sbb-midnight/90">
-                <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true">
-                  <circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5 21 21M7.5 10.5h6" />{!g.gross && <path d="M10.5 7.5v6" />}
-                </svg>
-              </button>
-            )}
           </div>
           <p className="mt-2 min-h-10 text-sm text-sbb-metal dark:text-sbb-storm" aria-live="polite">
             {meldung ? <span className="text-sbb-red dark:text-[#d63a55]">{meldung}</span>
@@ -636,6 +637,14 @@ export function Rangieren() {
           <div className="mt-3 flex flex-wrap gap-2">
             <button type="button" onClick={tippGeben} disabled={fertig || !!fahrt || rechnet} className={knopf}>Tipp</button>
             <button type="button" onClick={rueckgaengig} disabled={!verlauf.length || !!fahrt} className={knopf}>↶ Rückgängig</button>
+            {g?.grossMoeglich && (
+              <button type="button" onClick={() => { reiterTon(); setGrossWahl(!g.gross) }} aria-pressed={g.gross} className={`${knopf} inline-flex items-center gap-1.5`}>
+                <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" aria-hidden="true">
+                  <circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5 21 21M7.5 10.5h6" />{!g.gross && <path d="M10.5 7.5v6" />}
+                </svg>
+                {g.gross ? 'Ganze Anlage' : 'Grösser'}
+              </button>
+            )}
             <button type="button" onClick={() => { reiterTon(); starten(raetsel) }} disabled={!!fahrt} className={knopf}>Neu starten</button>
             <button type="button" onClick={() => { zuggeraeuschAus(); setRaetsel(null); setLage(null); setFahrt(null) }} className={knopf}>Anderes Rätsel</button>
           </div>
