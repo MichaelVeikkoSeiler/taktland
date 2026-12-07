@@ -146,8 +146,22 @@ export function netzBauen(lv: Level): Netz {
 /** Hilfe: Gleis von a nach b mit Perron */
 const gl = (a: string, b: string, gleis: string, perron = true) => kanteVon(a, b, gleis, perron)
 
+/**
+ * Kennenlernen (seit 2026-12-07, Michael: «Kannst du Stellwerk etwas vereinfachen?»): derselbe Kreuzungsbahnhof mit nur zwei Zügen, die Zeile «Was jetzt?»
+ * führt Schritt für Schritt
+ */
+const L0: Level = {
+  nr: 1, name: 'Kennenlernen', kurz: 'Zwei Züge kreuzen sich',
+  text: 'Zwei Züge, ein Bahnhof. Die Zeile über dem Gleisbild sagt dir jeden Schritt.',
+  knoten: [], kanten: [], signale: [],
+  zuege: [
+    { name: 'IR 15', art: 'IR', von: 'W', nach: 'O', gleis: '1', an: 0.5, ab: 6 },
+    { name: 'IR 16', art: 'IR', von: 'O', nach: 'W', gleis: '2', an: 2.5, ab: 8 },
+  ],
+}
+
 const L1: Level = {
-  nr: 1, name: 'Kreuzungsbahnhof', kurz: 'Einspur, 2 Gleise',
+  nr: 2, name: 'Kreuzungsbahnhof', kurz: 'Einspur, 2 Gleise',
   text: 'Eine einspurige Strecke, ein Bahnhof mit zwei Gleisen. Hier kreuzen sich die Züge aus Westen und Osten.',
   knoten: [
     { id: 'W', x: 0, y: 2, ein: 1, aus: -1, name: 'Westen' }, { id: 'A', x: 3, y: 2 },
@@ -168,7 +182,7 @@ const L1: Level = {
 }
 
 const L2: Level = {
-  nr: 2, name: 'Abzweigung', kurz: '3 Gleise, 3 Strecken',
+  nr: 3, name: 'Abzweigung', kurz: '3 Gleise, 3 Strecken',
   text: 'Im Osten zweigt eine Strecke nach Norden ab. Jeder Zug muss auf die richtige Strecke weiterfahren.',
   knoten: [
     { id: 'W', x: 0, y: 3, ein: 1, aus: -1, name: 'Westen' }, { id: 'A', x: 2.5, y: 3 },
@@ -194,7 +208,7 @@ const L2: Level = {
 }
 
 const L3: Level = {
-  nr: 3, name: 'Kopfbahnhof', kurz: '4 Gleise, Züge wenden',
+  nr: 4, name: 'Kopfbahnhof', kurz: '4 Gleise, Züge wenden',
   text: 'Alle Gleise enden am Prellbock. Ein Zug fährt ein, hält, wendet und fährt in dieselbe Richtung wieder hinaus.',
   knoten: [
     { id: 'NW', x: 0, y: 2.6, ein: 1, aus: -1, name: 'Nordwesten' }, { id: 'SW', x: 0, y: 4.4, ein: 1, aus: -1, name: 'Südwesten' },
@@ -236,7 +250,7 @@ const KNOTEN4: Pick<Level, 'knoten' | 'kanten' | 'signale'> = {
 }
 
 const L4: Level = {
-  nr: 4, name: 'Knoten mit Güterzug', kurz: 'Doppelspur, Gütergleis',
+  nr: 5, name: 'Knoten mit Güterzug', kurz: 'Doppelspur, Gütergleis',
   text: 'Eine Doppelspur: nach Osten oben, nach Westen unten. Die Güterzüge kreuzen dabei die Gegenrichtung; sie dürfen warten.',
   ...KNOTEN4,
   zuege: [
@@ -254,7 +268,7 @@ const L4: Level = {
 }
 
 const L5: Level = {
-  nr: 5, name: 'Störung', kurz: 'Gleise gesperrt, Verspätung',
+  nr: 6, name: 'Störung', kurz: 'Gleise gesperrt, Verspätung',
   text: 'Derselbe Knoten, aber heute ist nicht alles da: gesperrte Gleise und ein verspäteter Zug. Plane um.',
   ...KNOTEN4,
   sperren: [
@@ -277,7 +291,7 @@ const L5: Level = {
 
 const L6: Level = {
   ...L2,
-  nr: 6, name: 'Weichenstörung', kurz: 'Weichen lassen sich nicht stellen',
+  nr: 7, name: 'Weichenstörung', kurz: 'Weichen lassen sich nicht stellen',
   text: 'Der Bahnhof mit der Abzweigung, aber zwei Weichen klemmen. Schau genau, welche Wege noch gehen, sonst bleibt ein Zug stecken.',
   sperren: [
     { res: 'k:A-G1w', von: 6, bis: 14, gleis: '1', text: 'Weichenstörung West: die Weiche bleibt auf Gleis 2', frei: 'Weiche West wieder in Ordnung' },
@@ -297,7 +311,9 @@ const L6: Level = {
   ],
 }
 
-export const LEVELS: Level[] = [L1, L2, L3, L4, L5, L6]
+L0.knoten = L1.knoten; L0.kanten = L1.kanten; L0.signale = L1.signale
+
+export const LEVELS: Level[] = [L0, L1, L2, L3, L4, L5, L6]
 
 /* --------------------------------------------------------------- Simulation --------------------------------------------------------------- */
 
@@ -434,21 +450,35 @@ const NACH_NAME: Record<string, string> = { WA: 'Westen', OA: 'Osten', W: 'Weste
 export type StellErgebnis = { ok: true; text: string } | { ok: false; text: string }
 
 /** eine Fahrstrasse stellen */
-export function stellen(s: Spiel, fs: Fahrstrasse): StellErgebnis {
-  if (s.gestellt.some((g) => g.fs.start === fs.start)) return { ok: false, text: 'Ab diesem Signal ist schon eine Fahrstrasse gestellt.' }
+/** lässt sich die Fahrstrasse jetzt stellen? sonst der Grund in einfachen Worten */
+export function pruefen(s: Spiel, fs: Fahrstrasse): string | null {
+  if (s.gestellt.some((g) => g.fs.start === fs.start)) return 'Dieser Zug hat seinen Weg schon.'
   const sp = gesperrt(s)
   for (const r of fs.res) {
     const x = sp.get(r.key)
-    if (x) return { ok: false, text: `Geht nicht: ${x.text}.` }
+    if (x) return `Geht nicht: ${x.text}.`
   }
   const bel = besetzt(s)
-  for (const k of fs.kanten) if (bel.has(k)) return { ok: false, text: `Geht nicht: Auf dem Weg steht ${s.zuege[bel.get(k)!].plan.name}.` }
+  for (const k of fs.kanten) if (bel.has(k)) return `Geht gerade nicht: dort steht ${s.zuege[bel.get(k)!].plan.name}.`
   const res = reserviert(s)
-  for (const r of fs.res) if (res.has(r.key)) return { ok: false, text: 'Geht nicht: Sie kreuzt eine gestellte Fahrstrasse. Warte, bis sie sich auflöst.' }
+  for (const r of fs.res) if (res.has(r.key)) return 'Geht gerade nicht: der Weg kreuzt einen gelben. Warte, bis er frei ist.'
   const z = zugVor(s, fs.start)
-  if (z) { const grund = passtZu(z, fs); if (grund) return { ok: false, text: grund } }
+  if (z) { const grund = passtZu(z, fs); if (grund) return grund }
+  return null
+}
+
+/** eine Fahrstrasse stellen */
+export function stellen(s: Spiel, fs: Fahrstrasse): StellErgebnis {
+  const grund = pruefen(s, fs)
+  if (grund) return { ok: false, text: grund }
+  const z = zugVor(s, fs.start)
   s.gestellt.push({ fs, zug: null, off: 0, frei: fs.res.map(() => false) })
   return { ok: true, text: z ? `Fahrstrasse für ${z.plan.name} gestellt.` : 'Fahrstrasse gestellt.' }
+}
+
+/** die Fahrstrassen ab diesem Signal, die sich jetzt stellen lassen */
+export function moeglich(s: Spiel, start: string): Fahrstrasse[] {
+  return s.netz.strassen.filter((f) => f.start === start && !pruefen(s, f))
 }
 
 /** eine noch nicht befahrene Fahrstrasse auflösen */
@@ -465,6 +495,19 @@ function darfWeiter(s: Spiel, z: Zug): boolean {
   if (z.naechstes.startsWith('aus:') || z.naechstes.startsWith('pb:')) return false
   if (!istGueter(z) && z.gehalten && !s.ruhig && s.t < z.plan.ab) return false
   return true
+}
+
+/**
+ * Züge, die jetzt auf eine Fahrstrasse warten (oder gleich warten): vor dem Einfahrsignal, bereit zur Abfahrt (eine Minute vorher) oder auf dem Weg
+ * zu einem Signal ohne Fahrstrasse; die dringendsten zuerst. Für die Zeile «Was jetzt?»
+ */
+export function brauchtFahrstrasse(s: Spiel): Zug[] {
+  return s.zuege.filter((z) => {
+    if (z.status === 'fertig' || z.status === 'erwartet' || z.status === 'haelt' || z.haltFaellig) return false
+    if (!s.netz.signale.has(z.naechstes) || s.gestellt.some((g) => g.fs.start === z.naechstes) || zugVor(s, z.naechstes) !== z) return false
+    if (!istGueter(z) && z.gehalten && !s.ruhig && s.t < z.plan.ab - 1) return false
+    return true
+  }).sort((a, b) => (a.gehalten ? a.plan.ab : ankunft(a.plan)) - (b.gehalten ? b.plan.ab : ankunft(b.plan)))
 }
 
 function steht(z: Zug) { return z.kopf >= bahnLaenge(z.bahn) - 1e-4 }

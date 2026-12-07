@@ -25,7 +25,7 @@ function lampe(x: number, y: number, d: Dir, g: number) { return { x: x - d * 0.
 function massstab(maxX: number, hoehe0: number, w: number, h: number, randF: number) {
   let g = 1.3, u = 30, cx = 1, cy = 1
   for (let i = 0; i < 3; i++) {
-    const mx = 2 * randF * g, ny = 2.8 * g
+    const mx = 2 * randF * g, ny = 3.15 * g
     u = Math.min(h / (hoehe0 + ny), w / (maxX * 0.75 + mx), 70)
     cx = Math.max(0.75, Math.min(1, (w / u - mx) / maxX))
     cy = Math.max(1, Math.min(cx < 1 ? 3 : 1.7, (h / u - ny) / Math.max(1, hoehe0)))
@@ -68,7 +68,7 @@ export function StellwerkBild({ s, wahl, ziele, nacht, hoehe, onTipp }: {
   const zp = (z: Zug) => zugPunkte(z).map((q) => ({ x: q.x * cx, y: q.y * cy }))
   const xs = knoten.map((k) => k.x), ys = knoten.map((k) => k.y)
   const rand = randF * g
-  const x0 = Math.min(...xs) - rand, x1 = Math.max(...xs) + rand, y0 = Math.min(...ys) - 1.15 * g, y1 = Math.max(...ys) + 1.65 * g
+  const x0 = Math.min(...xs) - rand, x1 = Math.max(...xs) + rand, y0 = Math.min(...ys) - 1.5 * g, y1 = Math.max(...ys) + 1.65 * g
   const bel = besetzt(s), res = reserviert(s), sp = gesperrt(s)
   const startMitStrasse = new Map(s.gestellt.map((g) => [g.fs.start, g]))
 
@@ -101,12 +101,36 @@ export function StellwerkBild({ s, wahl, ziele, nacht, hoehe, onTipp }: {
     tippbar.push({ id: z.naechstes, x: m.x, y: m.y })
   }
 
+  // Ziele des gewählten Zugs als ganze Gleise: das letzte Stück jeder möglichen Fahrstrasse (das Gleis am Perron oder das Stück zur Ausfahrt), gross
+  // zum Tippen (seit 2026-12-07, Michael: «Kannst du Stellwerk etwas vereinfachen?»: Zug antippen, dann das Gleis, wohin er soll)
+  const zugGewaehlt = wahl ? zugVor(s, wahl) : undefined
+  const zielStuecke = (wahl ? netz.strassen.filter((f) => f.start === wahl && ziele.has(f.ziel)) : []).map((f) => {
+    const kante = netz.kanten.get(f.kanten[f.kanten.length - 1])!
+    const a = kn.get(kante.a)!, b = kn.get(kante.b)!
+    const ausName = f.aus ? (kn.get(f.aus)?.name ?? (kn.get(f.aus)!.x > 0 ? 'Osten' : 'Westen')) : ''
+    const text = f.aus ? `nach ${ausName}` : `Gleis ${f.gleis ?? '?'}`
+    const gewuenscht = !!zugGewaehlt && (f.aus ? f.aus === zugGewaehlt.plan.nach : !!f.gleis && f.gleis === zugGewaehlt.plan.gleis)
+    return { id: f.ziel, kante: kante.id, a, b, text, gewuenscht }
+  })
+  const abstandZu = (p: { x: number; y: number }, a: { x: number; y: number }, b: { x: number; y: number }) => {
+    const dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy || 1
+    const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / l2))
+    return Math.hypot(p.x - (a.x + dx * t), p.y - (a.y + dy * t))
+  }
+
   const tippen = (e: PointerEvent<SVGSVGElement>) => {
     const el = svg.current
     if (!el) return
     const m = el.getScreenCTM()
     if (!m) return
     const pt = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse())
+    // zuerst die leuchtenden Ziele, auf der ganzen Länge des Gleises
+    let zbest: string | null = null, zd = Infinity
+    for (const z of zielStuecke) {
+      const d = abstandZu(pt, z.a, z.b)
+      if (d < zd) { zd = d; zbest = z.id }
+    }
+    if (zbest && zd < 1.1 * g) { onTipp(zbest); return }
     let best: Tippbar | null = null, bd = Infinity
     for (const t of tippbar) {
       // gültige Ziele gehen vor
@@ -158,12 +182,13 @@ export function StellwerkBild({ s, wahl, ziele, nacht, hoehe, onTipp }: {
 
       {/* Perrons und Gleisnummern */}
       {lv.kanten.filter((e) => e.gleis).map((e) => {
+        const istZiel = zielStuecke.some((z) => z.kante === e.id)
         const a = kn.get(e.a)!, b = kn.get(e.b)!
         const xa = Math.min(a.x, b.x), xb = Math.max(a.x, b.x)
         return (
           <g key={`p${e.id}`}>
             {e.perron && <rect x={xa + 0.9 * g} y={a.y + 0.22 * g} width={Math.max(0.5, xb - xa - 1.8 * g)} height={0.26 * g} rx={0.05} fill={SW.perron} />}
-            <text x={xa * 0.7 + xb * 0.3} y={a.y - 0.3 * g} fontSize={0.55 * g} fill={SW.leise} textAnchor="middle" fontWeight={700}>{e.gleis}</text>
+            {!istZiel && <text x={xa * 0.7 + xb * 0.3} y={a.y - 0.3 * g} fontSize={0.55 * g} fill={SW.leise} textAnchor="middle" fontWeight={700}>{e.gleis}</text>}
           </g>
         )
       })}
@@ -211,7 +236,6 @@ export function StellwerkBild({ s, wahl, ziele, nacht, hoehe, onTipp }: {
       {knoten.filter((k) => k.prellbock).map((k) => (
         <g key={`pb${k.id}`}>
           <path d={`M${k.x + 0.12 * g} ${k.y - 0.34 * g}V${k.y + 0.34 * g}`} stroke={SW.text} strokeWidth={0.17 * g} />
-          {ziele.has(`pb:${k.id}`) && <ZielRing x={k.x + 0.12 * g} y={k.y} g={g} />}
         </g>
       ))}
       {knoten.filter((k) => k.aus).map((k) => {
@@ -219,7 +243,6 @@ export function StellwerkBild({ s, wahl, ziele, nacht, hoehe, onTipp }: {
         return (
           <g key={`aus${k.id}`}>
             <path d={`M${x - d * 0.24 * g} ${k.y - 0.3 * g}L${x + d * 0.2 * g} ${k.y}L${x - d * 0.24 * g} ${k.y + 0.3 * g}`} fill="none" stroke={SW.text} strokeWidth={0.11 * g} strokeLinejoin="round" />
-            {ziele.has(`aus:${k.id}`) && <ZielRing x={x} y={k.y} g={g} />}
           </g>
         )
       })}
@@ -237,7 +260,21 @@ export function StellwerkBild({ s, wahl, ziele, nacht, hoehe, onTipp }: {
             <path d={`M${l.x + sig.dir * 0.32 * g} ${l.y - 0.14 * g}L${l.x + sig.dir * 0.5 * g} ${l.y}L${l.x + sig.dir * 0.32 * g} ${l.y + 0.14 * g}Z`} fill={SW.leise} />
             <circle cx={l.x} cy={l.y} r={0.26 * g} fill={gruen ? SW.gruen : SW.rot} stroke="#000" strokeWidth={0.04 * g} filter={leuchten} />
             {wahl === sig.id && <circle cx={l.x} cy={l.y} r={0.46 * g} fill="none" stroke={SW.wahl} strokeWidth={0.09 * g} />}
-            {ziele.has(sig.id) && <ZielRing x={l.x} y={l.y} g={g} />}
+          </g>
+        )
+      })}
+
+      {/* Ziele des gewählten Zugs: leuchtende Gleise mit Namen */}
+      {zielStuecke.map((z) => {
+        const mx = (z.a.x + z.b.x) / 2, my = (z.a.y + z.b.y) / 2
+        return (
+          <g key={`ziel${z.id}`} pointerEvents="none">
+            <line x1={z.a.x} y1={z.a.y} x2={z.b.x} y2={z.b.y} stroke={SW.gelb} strokeWidth={0.8 * g} strokeLinecap="round">
+              <animate attributeName="opacity" values="0.55;0.2;0.55" dur="1.4s" repeatCount="indefinite" />
+            </line>
+            <text x={mx} y={my - 0.55 * g} fontSize={0.5 * g} fontWeight={700} fill={SW.gelb} textAnchor="middle" stroke="#000" strokeWidth={0.14 * g} paintOrder="stroke">
+              {z.text}{z.gewuenscht ? ' ✓' : ''}
+            </text>
           </g>
         )
       })}
@@ -252,6 +289,7 @@ export function StellwerkBild({ s, wahl, ziele, nacht, hoehe, onTipp }: {
           const pts = p.map((q) => `${q.x},${q.y}`).join(' ')
           return (
             <g key={`z${z.nr}`} filter={leuchten}>
+              {zugGewaehlt?.nr === z.nr && <polyline points={pts} fill="none" stroke={SW.wahl} strokeWidth={0.8 * g} strokeLinejoin="round" />}
               <polyline points={pts} fill="none" stroke="#000" strokeWidth={0.56 * g} strokeLinejoin="round" opacity={0.6} />
               <polyline points={pts} fill="none" stroke={istGueter(z) ? SW.gueter : SW.reise} strokeWidth={0.42 * g} strokeLinejoin="round" />
               <line x1={spitze.x} y1={spitze.y} x2={kopf.x} y2={kopf.y} stroke={SW.karmin} strokeWidth={0.42 * g} />
@@ -295,11 +333,3 @@ export function StellwerkBild({ s, wahl, ziele, nacht, hoehe, onTipp }: {
   )
 }
 
-function ZielRing({ x, y, g }: { x: number; y: number; g: number }) {
-  return (
-    <circle cx={x} cy={y} r={0.5 * g} fill="none" stroke={SW.gelb} strokeWidth={0.09 * g}>
-      <animate attributeName="r" values={`${0.44 * g};${0.6 * g};${0.44 * g}`} dur="1.2s" repeatCount="indefinite" />
-      <animate attributeName="opacity" values="1;0.45;1" dur="1.2s" repeatCount="indefinite" />
-    </circle>
-  )
-}
