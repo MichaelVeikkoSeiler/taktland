@@ -32,7 +32,8 @@ import erratenHell from '../assets/auftakt-erraten-hell.webp'
 import fahrtDunkel from '../assets/auftakt-fahrt-dunkel.webp'
 import fahrtHell from '../assets/auftakt-fahrt-hell.webp'
 import bilderpuzzleHell from '../assets/auftakt-bilderpuzzle-hell.webp'
-import gleisbauHell from '../assets/bilderpuzzle/gleisbau-im-tunnel.webp'
+import gleisbauHell from '../assets/auftakt-gleisbau-hell.webp'
+import gleisbauDunkel from '../assets/auftakt-gleisbau-dunkel.webp'
 import bilderpuzzleDunkel from '../assets/auftakt-bilderpuzzle-dunkel.webp'
 import wobinichBild from '../assets/auftakt-wobinich.webp'
 import wobinichDunkel from '../assets/auftakt-wobinich-dunkel.webp'
@@ -205,9 +206,9 @@ const BILDER: Partial<Record<Bereich | 'anleitung' | 'start' | 'fahrt' | 'probef
   },
   // Michael, 2026-11-26: «Kannst du diese Bilder bereits einsetzen für das Spiel Gleisbau?»
   gleisbau: {
-    // seit 2026-12-08 vorerst «Gleisbau im Tunnel» aus dem Puzzle (das Bild mit dem Band «Im Bau» passt nicht mehr)
-    hell: gleisbauHell, breite: 1536, hoehe: 1024,
-    alt: 'Illustration: Arbeiter in orangen Kleidern bauen in einem Tunnel am Gleis, dahinter ein gelbes Baufahrzeug mit Hebebühne.',
+    // seit 2026-12-08 Michaels Bilder ohne das Band «Im Bau», Tag und Nacht
+    hell: gleisbauHell, dunkel: gleisbauDunkel, breite: 1344, hoehe: 672,
+    alt: 'Illustration: ein Brett mit Feldern auf einem Tisch, darauf Gleise mit zwei Tunneln, Berge, Bäume, Häuser und zwei Bahnhöfe, davor vier einzelne Teile: Kurve, Gerade, Tunnel und Bahnhof.',
   },
   // Michael, 2026-11-22: «Hier die Bilder fürs Bilderpuzzle, hell und dunkel»
   bilderpuzzle: {

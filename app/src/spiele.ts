@@ -24,7 +24,8 @@ import spieleDunkel from './assets/auftakt-spiele-dunkel.webp'
 import spieleHell from './assets/auftakt-spiele-hell.webp'
 import bilderpuzzleDunkel from './assets/auftakt-bilderpuzzle-dunkel.webp'
 import bilderpuzzleHell from './assets/auftakt-bilderpuzzle-hell.webp'
-import gleisbauHell from './assets/bilderpuzzle/gleisbau-im-tunnel.webp'
+import gleisbauHell from './assets/auftakt-gleisbau-hell.webp'
+import gleisbauDunkel from './assets/auftakt-gleisbau-dunkel.webp'
 import quartettHell from './assets/auftakt-quartett-hell.webp'
 import quartettDunkel from './assets/auftakt-quartett-dunkel.webp'
 import dominoHell from './assets/auftakt-domino-hell.webp'
@@ -176,8 +177,8 @@ export const SPIELE: Spiel[] = [
     id: 'gleisbau', titel: 'Gleisbau', status: 'spielbereit', adresse: '#/gleisbau',
     kurz: 'Gleise, Bahnhöfe, Tunnel und Brücken auf ein Brett legen und den Zug fahren lassen.',
     // seit 2026-11-26 Michaels Bilder mit dem Band «Im Bau», hell und dunkel (Michael: «Kannst du diese Bilder bereits einsetzen für das Spiel Gleisbau?»)
-    // seit 2026-12-08 vorerst das Bild «Gleisbau im Tunnel» aus dem Puzzle, bis Michael eines ohne das Band «Im Bau» schickt
-    bild: { hell: gleisbauHell, alt: 'Illustration: Arbeiter in orangen Kleidern bauen in einem Tunnel am Gleis, dahinter ein gelbes Baufahrzeug mit Hebebühne.' },
+    // seit 2026-12-08 Michaels Bilder ohne das Band «Im Bau», Tag und Nacht
+    bild: { hell: gleisbauHell, dunkel: gleisbauDunkel, alt: 'Illustration: ein Brett mit Feldern auf einem Tisch, darauf Gleise mit zwei Tunneln, Berge, Bäume, Häuser und zwei Bahnhöfe, davor vier einzelne Teile: Kurve, Gerade, Tunnel und Bahnhof.' },
     beschreibung: 'Ein Brett mit 8 × 6 Feldern: Leg Gleise, Weichen, Bahnhöfe, Tunnel und Brücken, gestalte die Landschaft und lass den Zug '
       + 'fahren. Er hält an jedem Bahnhof und kehrt am Ende des Gleises um.',
   },

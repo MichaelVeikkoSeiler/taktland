@@ -9,7 +9,8 @@ import fahrtHell from '../assets/auftakt-fahrt-hell.webp'
 import fahrtDunkel from '../assets/auftakt-fahrt-dunkel.webp'
 import bahnhoefeHell from '../assets/auftakt-bahnhoefe-hell.webp'
 import bahnhoefeDunkel from '../assets/auftakt-bahnhoefe-dunkel.webp'
-import gleisbauHell from '../assets/bilderpuzzle/gleisbau-im-tunnel.webp'
+import gleisbauHell from '../assets/auftakt-gleisbau-hell.webp'
+import gleisbauDunkel from '../assets/auftakt-gleisbau-dunkel.webp'
 import probefahrenHell from '../assets/auftakt-probefahren.webp'
 import probefahrenDunkel from '../assets/auftakt-probefahren-dunkel.webp'
 import { SPIELE } from '../spiele'
@@ -40,7 +41,7 @@ const KLEIN = [
   // bevorstehende bald fertige Spiel «Weichenwerk» machen»); seit 2026-12-04 wieder «Gleisbau» (Michael: «Wir bleiben bei Gleisbau, das Spiel soll nirgendwo Weichenwerk heissen»); öffnet nur auf den eigenen Geräten, für alle anderen ohne Link
   // seit 2026-12-04 auch am Desktop (Michael: «Warum ist jetzt bei Ausserdem die Ankündigung für den Gleisbau weg?»)
   // seit 2026-12-08 freigegeben, «Neu» statt «Bald», für alle mit Link (Michael: «Ja, Gleisbau auch freigeben»)
-  { titel: 'Gleisbau', adresse: '#/gleisbau', hell: gleisbauHell, neu: true,
+  { titel: 'Gleisbau', adresse: '#/gleisbau', hell: gleisbauHell, dunkel: gleisbauDunkel, neu: true,
     text: () => 'Gleise legen, Weichen stellen, Züge fahren lassen' },
   { titel: 'Bahnhöfe und Strecken', adresse: '#/bahnhoefe', hell: bahnhoefeHell, dunkel: bahnhoefeDunkel,
     text: (i: BahnhofIndex) => `${zahl(i.bahnhoefe_gesamt)} Bahnhöfe nachschlagen` },
