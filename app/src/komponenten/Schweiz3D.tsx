@@ -1374,6 +1374,49 @@ export default function Schweiz3D({ eigeneSeite = false }: { eigeneSeite?: boole
       if (!inDerBrille) setOrteAn(true)
     } catch (x) { setFehler((x as Error).message) } finally { setLaedt(false) }
   }
+  /**
+   * Ansicht mit dem verfolgten Zug verschieben (seit 2026-12-08, Michael: «Ist es möglich bei der Zugverfolgung die Ansichten zu verschieben? Sonst verliert
+   * man den Zug wenn er den Rand erreicht?»): folgt die Kamera einem Zug in den Feldern von 4 km oder 1 km und kommt er näher als RAND_ANTEIL der
+   * Seitenlänge an den Rand des Modells, wird das Feld neu um ihn geladen, ab der obersten Stufe, deren Feld ihn nicht mehr mit diesem Rand enthält;
+   * die Kamera bleibt im selben Winkel und Abstand zu ihm (stufenWechsel); Anteil gewählt
+   */
+  const verschiebtSich = useRef(false)
+  useEffect(() => {
+    if (stufe !== 'ort' && stufe !== 'nah') return
+    const RAND_ANTEIL = 0.18
+    const drin = (b: Bestand | null | undefined, e: number, n: number) => {
+      if (!b) return false
+      const w = b.anker.seite, rand = w * RAND_ANTEIL
+      return e > b.anker.e + (b.di[0] - 0.5) * w + rand && e < b.anker.e + (b.di[1] + 0.5) * w - rand
+        && n > b.anker.n + (b.dj[0] - 0.5) * w + rand && n < b.anker.n + (b.dj[1] + 0.5) * w - rand
+    }
+    const uhr = window.setInterval(() => {
+      if (laedt || verschiebtSich.current || inDerBrille) return
+      const z = zugJetzt?.()
+      if (!z?.folgt || drin(gelaende[stufe], z.e, z.n)) return
+      // ab wo neu laden: die oberste Stufe (16 km, 4 km), deren Feld ihn noch sicher enthält, bleibt
+      let ab: Stufe = 'mittel'
+      if (drin(gelaende.region, z.e, z.n)) ab = 'region'
+      if (stufe === 'nah' && drin(gelaende.ort, z.e, z.n)) ab = 'ort'
+      stufenWechsel = { fahrt: z.fahrt, versatz: z.versatz, stufe, bis: performance.now() + 30_000, folgt: true }
+      verschiebtSich.current = true
+      const ziel = stufe
+      void (async () => {
+        try {
+          let jetzt: Stufe = ab, unter = ab === 'mittel' ? null : gelaende[ab]
+          const neu: Partial<Record<Stufe, Bestand>> = {}
+          while (jetzt !== ziel && jetzt !== 'nah') {
+            const r = RASTER_M[jetzt], feld: Feld = { e: Math.round(z.e / r) * r, n: Math.round(z.n / r) * r, seite: FELD_M[jetzt] }
+            const nach: Exclude<Stufe, 'schweiz'> = DARUNTER[jetzt as Exclude<Stufe, 'nah'>]
+            const g = await stufeLaden(nach, feld, nach === 'region' ? null : unter)
+            unter = einzeln(feld, g); neu[nach] = unter; jetzt = nach
+          }
+          setGelaende((a) => ({ ...a, ...neu }))
+        } catch (x) { setFehler((x as Error).message) } finally { verschiebtSich.current = false }
+      })()
+    }, 1000)
+    return () => window.clearInterval(uhr)
+  }, [stufe, gelaende, laedt])
   const eineZurueck = () => {
     if (stufe === 'schweiz') setWahl(null); else zurueck(DARUEBER[stufe])
   }
