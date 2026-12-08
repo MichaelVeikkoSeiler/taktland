@@ -2141,3 +2141,4 @@ lassen»): Auftaktbilder, Bildmarke von 3D-Land und Führerstand mit ChatGPT; so
 - 2026-12-08: Virtuelle Schweiz: die Zugpunkte in der Region von 16 km rechnen mit Verspätungen und Ausfällen in Echtzeit wie die Züge in 4 km und 1 km (Michael: «Werden Livezeiten auch hier berücksichtigt und angezeigt?»).
 - 2026-12-08: Zugpunkte in der Region: orange ab 3 Minuten Verspätung laut Echtzeit (Grenze gewählt), ausgefallene Züge als roter Ring ohne Füllung dort, wo sie laut Fahrplan wären (Michael: «Ja, verspätete Züge orange kennzeichnen und ausgefallene nur einen roten Kreis innen transparent»).
 - 2026-12-08: Zugpunkte in der Region: pünktliche und Züge ohne Echtzeitmeldung grün statt rot (Michael: «Die "normalen" bitte grün»).
+- 2026-12-08: Info, Thema «Spiele»: kein Knopf «Vorlesen» mehr für das ganze Thema, dafür in jedem aufgeklappten Spiel (Michael: «Vorgelesen werden müssen die einzelnen Spiele und nicht das aufklappbare Menü Spiele selber»).

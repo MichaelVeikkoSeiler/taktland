@@ -38,7 +38,9 @@ export function Anleitung({ index }: { index: BahnhofIndex | null }) {
       <Abschnitt titel="Mehr über Taktland">
         <MehrUeberTaktland index={index} />
       </Abschnitt>
-      <Abschnitt titel="Spiele">
+      {/* ohne Vorlesen für den ganzen Abschnitt: vorgelesen wird je Spiel (Michael, 2026-12-08: «Vorgelesen werden müssen die einzelnen Spiele und nicht das
+          aufklappbare Menü Spiele selber») */}
+      <Abschnitt titel="Spiele" ohneVorlesen>
         <Spiel titel="Virtuelle Schweiz">
           <li>
             Die ganze Schweiz als Modell. Ein Feld antippen oder oben links einen Ort, eine Adresse, einen Gipfel oder See suchen, dann eintauchen: in Gebiete
@@ -618,7 +620,7 @@ function datum(iso: string) {
 /** ein Thema als aufklappbare Kachel; der Titel bleibt eine Überschrift */
 /** Alle Themen zu, auch beim Zurückkommen auf Info (Michael, 2026-10-02: «alle schliessen,
  *  wenn man Info verlässt»); die Quellen stehen ohnehin in der Fusszeile */
-export function Abschnitt({ titel, children, offen = false }: { titel: string; children: ReactNode; offen?: boolean }) {
+export function Abschnitt({ titel, children, offen = false, ohneVorlesen = false }: { titel: string; children: ReactNode; offen?: boolean; ohneVorlesen?: boolean }) {
   // Vorlesen (seit 2026-12-07, Michael: «Vorlesen auch bei Info unter Anleitung einbauen»)
   const [auf, setAuf] = useState(offen)
   const text = useRef<HTMLDivElement | null>(null)
@@ -636,7 +638,7 @@ export function Abschnitt({ titel, children, offen = false }: { titel: string; c
         zuklappTon()
         e.currentTarget.closest('details')?.removeAttribute('open')
       }}>
-        <VorlesenKnopf ziel={text} offen={auf} className="mb-3" />
+        {!ohneVorlesen && <VorlesenKnopf ziel={text} offen={auf} className="mb-3" />}
         <div ref={text}>{children}</div>
       </div>
     </details>
@@ -646,9 +648,11 @@ export function Abschnitt({ titel, children, offen = false }: { titel: string; c
 /** ein Spiel als Unterbereich von «Spiele», auf- und zuklappbar, am Anfang zu (Michael, 2026-10-06);
  *  ein Tipp auf den offenen Text schliesst nur dieses Spiel, nicht den ganzen Bereich */
 function Spiel({ titel, children }: { titel: string; children: ReactNode }) {
+  const [auf, setAuf] = useState(false)
+  const text = useRef<HTMLDivElement | null>(null)
   return (
     // ein eigener, heller Kasten, links bündig mit dem Titel «Spiele», dem die Spiele untergeordnet sind (Michael, 2026-10-06)
-    <details className="group/spiel mt-2 rounded-lg bg-white px-4 first:mt-1 dark:bg-sbb-midnight">
+    <details className="group/spiel mt-2 rounded-lg bg-white px-4 first:mt-1 dark:bg-sbb-midnight" onToggle={(e) => { e.stopPropagation(); setAuf(e.currentTarget.open) }}>
       <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 py-2
                           [&::-webkit-details-marker]:hidden">
         <h3 className="font-semibold text-sbb-black dark:text-sbb-white">{titel}</h3>
@@ -660,7 +664,8 @@ function Spiel({ titel, children }: { titel: string; children: ReactNode }) {
         zuklappTon()
         e.currentTarget.closest('details')?.removeAttribute('open')
       }}>
-        <Punkte>{children}</Punkte>
+        <VorlesenKnopf ziel={text} offen={auf} className="mb-2" />
+        <div ref={text}><Punkte>{children}</Punkte></div>
       </div>
     </details>
   )
