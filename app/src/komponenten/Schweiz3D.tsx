@@ -2114,7 +2114,7 @@ export default function Schweiz3D({ eigeneSeite = false }: { eigeneSeite?: boole
             Keine Quelle sagt, wo Kühe weiden, ein Traktor fährt oder gehupt wird, ob und wann eine Kirche läutet und wie ein Zug oder Schiff abfährt.</p>
         </Abschnitt>
         <Abschnitt titel="Züge">
-          <p>«Züge» zeigt in der Region von 16 km jeden Zug als roten Punkt mit weissem Rand (orange ab 3 Minuten Verspätung laut Echtzeit, ein roter Ring, wo ein ausgefallener Zug laut Fahrplan wäre), in den Feldern von 4 km und 1 km jeden Zug dort, wo er jetzt laut Fahrplan ist: wie der Zug der Modellbahn von Taktland
+          <p>«Züge» zeigt in der Region von 16 km jeden Zug als Punkt mit weissem Rand, grün nach Fahrplan oder pünktlich (orange ab 3 Minuten Verspätung laut Echtzeit, ein roter Ring, wo ein ausgefallener Zug laut Fahrplan wäre), in den Feldern von 4 km und 1 km jeden Zug dort, wo er jetzt laut Fahrplan ist: wie der Zug der Modellbahn von Taktland
             (Lok, vier Wagen, Steuerwagen, die Spitze karminrot) auf dem Gelände, in Fahrtrichtung. Am Halt steht er zwischen Ankunft und Abfahrt still, am
             Start- und Endbahnhof je 5 Minuten vor der Abfahrt und nach der Ankunft, eine Annahme: wie lange er dort wirklich steht,
             steht nicht im Fahrplan. Es ist der Fahrplan von opentransportdata.swiss, dazu die Echtzeit (GTFS-Realtime, ebenfalls von
@@ -6917,7 +6917,7 @@ function Ansicht({ b, stufe, wahl, waehlen, abwaehlen, eintauchen, zurueck, info
     const lage = k?.wurzel.userData.lage as { cE: number; cN: number } | undefined
     if (!k || !lage || !zuege || stufe !== 'region') return
     let weg = false
-    // drei Arten (seit 2026-12-08, Michael: «verspätete Züge orange kennzeichnen und ausgefallene nur einen roten Kreis innen transparent»): rot nach
+    // drei Arten (seit 2026-12-08, Michael: «verspätete Züge orange kennzeichnen und ausgefallene nur einen roten Kreis innen transparent»): grün nach
     // Fahrplan oder pünktlich, orange ab VERSPAETET_AB_MIN Minuten Verspätung laut Echtzeit, ausgefallen ein roter Ring dort, wo er laut Fahrplan wäre
     const VERSPAETET_AB_MIN = 3
     const art = (fuellung: string | null) => {
@@ -6937,7 +6937,8 @@ function Ansicht({ b, stufe, wahl, waehlen, abwaehlen, eintauchen, zurueck, info
       k.wurzel.add(punkte)
       return { punkte, geo, stoff, bild, p: [] as number[] }
     }
-    const arten = { normal: art('#d0103a'), spaet: art('#f08a00'), aus: art(null) }
+    // pünktlich grün (seit 2026-12-08, Michael: «Die "normalen" bitte grün»; Grün gewählt)
+    const arten = { normal: art('#1f9d4c'), spaet: art('#f08a00'), aus: art(null) }
     const rand = [...b.teile.values()].map((t) => t.rahmen)
     const e0 = Math.min(...rand.map((x) => x.e0)), e1 = Math.max(...rand.map((x) => x.e0 + x.b))
     const n0 = Math.min(...rand.map((x) => x.n1 - x.h)), n1 = Math.max(...rand.map((x) => x.n1))
