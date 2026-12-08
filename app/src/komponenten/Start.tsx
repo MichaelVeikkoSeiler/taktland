@@ -9,9 +9,7 @@ import fahrtHell from '../assets/auftakt-fahrt-hell.webp'
 import fahrtDunkel from '../assets/auftakt-fahrt-dunkel.webp'
 import bahnhoefeHell from '../assets/auftakt-bahnhoefe-hell.webp'
 import bahnhoefeDunkel from '../assets/auftakt-bahnhoefe-dunkel.webp'
-import gleisbauHell from '../assets/auftakt-gleisbau-hell.webp'
-import gleisbauDunkel from '../assets/auftakt-gleisbau-dunkel.webp'
-import { nichtGezaehlt } from '../zaehlen'
+import gleisbauHell from '../assets/bilderpuzzle/gleisbau-im-tunnel.webp'
 import probefahrenHell from '../assets/auftakt-probefahren.webp'
 import probefahrenDunkel from '../assets/auftakt-probefahren-dunkel.webp'
 import { SPIELE } from '../spiele'
@@ -41,7 +39,8 @@ const KLEIN = [
   // seit 2026-12-03 an erster Stelle (Michael: «Weichenwerk soll bei Ausserdem an erster Stelle sein»), statt «In deiner Nähe» der Hinweis auf das kommende Spiel (Michael: «Bei Ausserdem statt «In deiner Nähe» Werbung für das
   // bevorstehende bald fertige Spiel «Weichenwerk» machen»); seit 2026-12-04 wieder «Gleisbau» (Michael: «Wir bleiben bei Gleisbau, das Spiel soll nirgendwo Weichenwerk heissen»); öffnet nur auf den eigenen Geräten, für alle anderen ohne Link
   // seit 2026-12-04 auch am Desktop (Michael: «Warum ist jetzt bei Ausserdem die Ankündigung für den Gleisbau weg?»)
-  { titel: 'Gleisbau', adresse: '#/gleisbau', hell: gleisbauHell, dunkel: gleisbauDunkel, bald: true,
+  // seit 2026-12-08 freigegeben, «Neu» statt «Bald», für alle mit Link (Michael: «Ja, Gleisbau auch freigeben»)
+  { titel: 'Gleisbau', adresse: '#/gleisbau', hell: gleisbauHell, neu: true,
     text: () => 'Gleise legen, Weichen stellen, Züge fahren lassen' },
   { titel: 'Bahnhöfe und Strecken', adresse: '#/bahnhoefe', hell: bahnhoefeHell, dunkel: bahnhoefeDunkel,
     text: (i: BahnhofIndex) => `${zahl(i.bahnhoefe_gesamt)} Bahnhöfe nachschlagen` },
@@ -114,12 +113,10 @@ export function Start({ index }: { index: BahnhofIndex }) {
                   <img src={dunkelNun && k.dunkel ? k.dunkel : k.hell} alt="" loading="lazy" className="h-12 w-16 rounded-md object-cover" />
                 </picture>
                 <span className="min-w-0 leading-tight"><span className="flex items-center gap-2 font-bold">{k.titel}
-                  {'bald' in k && <span className="rounded bg-sbb-red px-1.5 py-px text-[11px] font-bold uppercase tracking-wide text-white">Bald</span>}</span>
+                  {'neu' in k && <span className="rounded bg-sbb-red px-1.5 py-px text-[11px] font-bold uppercase tracking-wide text-white">Neu</span>}</span>
                   <span className="block text-sm text-sbb-metal dark:text-sbb-storm">{k.text(index)}</span></span>
               </>
-              return 'bald' in k && !nichtGezaehlt()
-                ? <div className="kachel flex w-full items-center gap-3 p-2">{inhalt}</div>
-                : <a href={k.adresse} className="kachel kachel-link flex w-full items-center gap-3 p-2">{inhalt}</a>
+              return <a href={k.adresse} className="kachel kachel-link flex w-full items-center gap-3 p-2">{inhalt}</a>
             })()}
           </li>
         ))}

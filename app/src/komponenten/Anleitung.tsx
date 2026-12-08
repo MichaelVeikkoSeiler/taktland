@@ -122,6 +122,16 @@ export function Anleitung({ index }: { index: BahnhofIndex | null }) {
             zufällige Rätsel. Gleise, Wagen und Aufgaben sind erfunden.
           </li>
         </Spiel>
+        <Spiel titel="Gleisbau">
+          <li>
+            Ein Brett mit Feldern: Leg Gleise, Weichen, Bahnhöfe, Tunnel und Brücken, gestalte die Landschaft und lass die Züge fahren. Sie halten
+            an jedem Bahnhof und kehren am Ende des Gleises um.
+          </li>
+          <li>
+            Das Tutorial zeigt Schritt für Schritt, wie es geht. Im freien Feld baust du, was dir gefällt, speicherst es und teilst es als Link. Im
+            Bahnbetrieb erfüllst du Aufträge: Loks und Wagen kaufen, Fahrgäste und Güter fahren. Brett, Züge und Aufträge sind erfunden.
+          </li>
+        </Spiel>
         <Spiel titel="Linien-Domino">
           <li>
             Fünf Runden: Von einem grossen Bahnhof zu einem anderen, Stein an Stein. Jeder Stein ist ein Stück des Wegs durchs Netz zwischen zwei

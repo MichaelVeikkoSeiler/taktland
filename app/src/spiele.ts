@@ -24,8 +24,7 @@ import spieleDunkel from './assets/auftakt-spiele-dunkel.webp'
 import spieleHell from './assets/auftakt-spiele-hell.webp'
 import bilderpuzzleDunkel from './assets/auftakt-bilderpuzzle-dunkel.webp'
 import bilderpuzzleHell from './assets/auftakt-bilderpuzzle-hell.webp'
-import gleisbauHell from './assets/auftakt-gleisbau-hell.webp'
-import gleisbauDunkel from './assets/auftakt-gleisbau-dunkel.webp'
+import gleisbauHell from './assets/bilderpuzzle/gleisbau-im-tunnel.webp'
 import quartettHell from './assets/auftakt-quartett-hell.webp'
 import quartettDunkel from './assets/auftakt-quartett-dunkel.webp'
 import dominoHell from './assets/auftakt-domino-hell.webp'
@@ -51,7 +50,7 @@ export interface Spiel {
   /** nur auf den eigenen Geräten zu sehen (nichtGezaehlt), für alle anderen gar nicht, auch nicht als «Im Bau» */
   nurEigene?: true
   /** kleines Bild auf der Kachel, hell und dunkel */
-  bild?: { hell: string; dunkel: string; alt: string }
+  bild?: { hell: string; dunkel?: string; alt: string }
 }
 
 // Reihenfolge seit 2026-11-27 (Michael: «Bitte bei den Spielen die Reihenfolge anpassen: 1. Virtuelle Schweiz 2. Probefahren 3. Bahnhofsuche 4. Wo fahre ich?
@@ -173,10 +172,12 @@ export const SPIELE: Spiel[] = [
   {
     // seit 2026-11-22 «Im Bau», nicht anklickbar; #/gleisbau geht weiter, zum Weiterentwickeln (Michael: «Ist es möglich, das Spiel noch zu sperren, damit
     // man sieht, es ist in Entwicklung, die Spannung kann steigen, aber wir entwickeln das Spiel zuerst für uns noch weiter und fertig»)
-    id: 'gleisbau', titel: 'Gleisbau', status: 'im-bau', adresse: '#/gleisbau',
+    // seit 2026-12-08 für alle (Michael: «Ja, Gleisbau auch freigeben»)
+    id: 'gleisbau', titel: 'Gleisbau', status: 'spielbereit', adresse: '#/gleisbau',
     kurz: 'Gleise, Bahnhöfe, Tunnel und Brücken auf ein Brett legen und den Zug fahren lassen.',
     // seit 2026-11-26 Michaels Bilder mit dem Band «Im Bau», hell und dunkel (Michael: «Kannst du diese Bilder bereits einsetzen für das Spiel Gleisbau?»)
-    bild: { hell: gleisbauHell, dunkel: gleisbauDunkel, alt: 'Illustration: ein Brett mit Gleisen, Tunnel, Bergen und einem Bahnhof, quer darüber ein Absperrband «Im Bau».' },
+    // seit 2026-12-08 vorerst das Bild «Gleisbau im Tunnel» aus dem Puzzle, bis Michael eines ohne das Band «Im Bau» schickt
+    bild: { hell: gleisbauHell, alt: 'Illustration: Arbeiter in orangen Kleidern bauen in einem Tunnel am Gleis, dahinter ein gelbes Baufahrzeug mit Hebebühne.' },
     beschreibung: 'Ein Brett mit 8 × 6 Feldern: Leg Gleise, Weichen, Bahnhöfe, Tunnel und Brücken, gestalte die Landschaft und lass den Zug '
       + 'fahren. Er hält an jedem Bahnhof und kehrt am Ende des Gleises um.',
   },
