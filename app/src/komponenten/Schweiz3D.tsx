@@ -2114,7 +2114,7 @@ export default function Schweiz3D({ eigeneSeite = false }: { eigeneSeite?: boole
             Keine Quelle sagt, wo Kühe weiden, ein Traktor fährt oder gehupt wird, ob und wann eine Kirche läutet und wie ein Zug oder Schiff abfährt.</p>
         </Abschnitt>
         <Abschnitt titel="Züge">
-          <p>«Züge» zeigt in den Feldern von 4 km und 1 km jeden Zug dort, wo er jetzt laut Fahrplan ist: wie der Zug der Modellbahn von Taktland
+          <p>«Züge» zeigt in der Region von 16 km jeden Zug als roten Punkt mit weissem Rand, in den Feldern von 4 km und 1 km jeden Zug dort, wo er jetzt laut Fahrplan ist: wie der Zug der Modellbahn von Taktland
             (Lok, vier Wagen, Steuerwagen, die Spitze karminrot) auf dem Gelände, in Fahrtrichtung. Am Halt steht er zwischen Ankunft und Abfahrt still, am
             Start- und Endbahnhof je 5 Minuten vor der Abfahrt und nach der Ankunft, eine Annahme: wie lange er dort wirklich steht,
             steht nicht im Fahrplan. Es ist der Fahrplan von opentransportdata.swiss, dazu die Echtzeit (GTFS-Realtime, ebenfalls von
@@ -2471,7 +2471,7 @@ const LAND_MASKE_PX = 4096, LAND_SCHRITT_M = 250, LAND_WAND_FARBE = '#3c3c3c', L
 /** die Schalter auf dem Bildschirm (Michael, 2026-11-14), Reihenfolge und Farben wie an den Wänden; Symbole gezeichnet, gewählt */
 const SCHALTER_SYMBOLE: Array<{ art: Schalter; name: string; farbe: string; nurFeld?: boolean; nurNah?: boolean; nichtGrob?: boolean; abstand?: boolean; symbol: ReactNode }> = [
   { art: 'orte', name: 'Orte', farbe: '#ffd23c', symbol: <><path d="M12 21.5s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11z" /><circle cx="12" cy="10.3" r="2.3" /></> },
-  { art: 'zuege', name: 'Züge', farbe: '#ff4d6d', nurFeld: true, abstand: true, symbol: <><rect x="6" y="3" width="12" height="14" rx="3" /><path d="M6 10.5h12M9.5 14h.01M14.5 14h.01M8.5 21l2-4M15.5 21l-2-4" /></> },
+  { art: 'zuege', name: 'Züge', farbe: '#ff4d6d', nichtGrob: true, abstand: true, symbol: <><rect x="6" y="3" width="12" height="14" rx="3" /><path d="M6 10.5h12M9.5 14h.01M14.5 14h.01M8.5 21l2-4M15.5 21l-2-4" /></> },
   { art: 'schiffe', name: 'Schiffe', farbe: '#2ee6d6', nichtGrob: true, symbol: <><path d="M3.5 14.5h17l-2.2 4.5H5.7z" /><path d="M7 14.5V10h10v4.5M10 10V7h4v3M3 21.5c1.5 0 1.5-.8 3-.8s1.5.8 3 .8 1.5-.8 3-.8 1.5.8 3 .8 1.5-.8 3-.8 1.5.8 3 .8" /></> },
   { art: 'autos', name: 'Autos', farbe: '#ff9de2', nurFeld: true, nurNah: true, symbol: <><path d="M4 16.5v-3.2l2-4.8h12l2 4.8v3.2z" /><path d="M4 13.3h16" /><circle cx="7.5" cy="17.5" r="1.6" /><circle cx="16.5" cy="17.5" r="1.6" /></> },
   { art: 'menschen', name: 'Menschen', farbe: '#e8b48f', nurFeld: true, symbol: <><circle cx="9" cy="6.5" r="2.3" /><path d="M5 20.5v-5.5a4 4 0 0 1 8 0v5.5" /><circle cx="16.5" cy="8.5" r="1.9" /><path d="M15.5 13a3.3 3.3 0 0 1 4.5 3v4.5" /></> },
@@ -4527,7 +4527,7 @@ function Ansicht({ b, stufe, wahl, waehlen, abwaehlen, eintauchen, zurueck, info
     const eins: Teil[] = [
       { zeilen: [tr('Orte')], breite: KNOPF_B * W, an: orte, farbe: LICHT.gelaende, aktion: umschalten('orte') },
       // wie die Wanderwege erst ab der Stufe 16 km
-      ...(zuegeDa ? [abstand, { zeilen: [tr('Züge')], breite: KNOPF_B * W, an: !zugFern(stufe) && zuege, farbe: LICHT.zuege, gesperrt: zugFern(stufe),
+      ...(zuegeDa ? [abstand, { zeilen: [tr('Züge')], breite: KNOPF_B * W, an: !grob(stufe) && zuege, farbe: LICHT.zuege, gesperrt: grob(stufe),
         aktion: umschalten('zuege') },
         // Schiffe laut Fahrplan auf den Kurslinien von swissTLMRegio (Michael, 2026-10-28)
         { zeilen: [tr('Schiffe')], breite: KNOPF_B * W, an: !grob(stufe) && schiffe, farbe: LICHT.schiffe, gesperrt: grob(stufe),
@@ -6909,6 +6909,59 @@ function Ansicht({ b, stufe, wahl, waehlen, abwaehlen, eintauchen, zurueck, info
       offeneTueren.current = []
     }
   }, [zuege, b, stufe, knoepfe])
+  // in der Region (16 km) die Züge als leuchtende Punkte (seit 2026-12-08, Michael: «Auf dieser Stufe sieht man die Züge nicht. Kann man aber einen
+  // Hinweis anzeigen wo einer ist?»): wo jeder Zug laut Fahrplan gerade ist, auf seinem Weg im Netz, jede Sekunde neu, immer gleich gross auf dem
+  // Bildschirm und durch Berge sichtbar; Gestalt und Grösse gewählt; in die Stufe 4 km taucht man mit dem km-Knopf um die Mitte des Blicks ein
+  useEffect(() => {
+    const k = kern.current
+    const lage = k?.wurzel.userData.lage as { cE: number; cN: number } | undefined
+    if (!k || !lage || !zuege || stufe !== 'region') return
+    let weg = false
+    const leinwand = document.createElement('canvas'); leinwand.width = leinwand.height = 64
+    const g = leinwand.getContext('2d')!
+    g.beginPath(); g.arc(32, 32, 26, 0, 2 * Math.PI); g.fillStyle = '#ffffff'; g.fill()
+    g.beginPath(); g.arc(32, 32, 19, 0, 2 * Math.PI); g.fillStyle = '#d0103a'; g.fill()
+    const bild = new THREE.CanvasTexture(leinwand); bild.colorSpace = THREE.SRGBColorSpace
+    const stoff = new THREE.PointsMaterial({ map: bild, size: 15, sizeAttenuation: false, transparent: true, depthTest: false, depthWrite: false, toneMapped: false })
+    const geo = new THREE.BufferGeometry()
+    const punkte = new THREE.Points(geo, stoff)
+    punkte.name = 'zugpunkte'; punkte.renderOrder = 20; punkte.frustumCulled = false
+    k.wurzel.add(punkte)
+    const rand = [...b.teile.values()].map((t) => t.rahmen)
+    const e0 = Math.min(...rand.map((x) => x.e0)), e1 = Math.max(...rand.map((x) => x.e0 + x.b))
+    const n0 = Math.min(...rand.map((x) => x.n1 - x.h)), n1 = Math.max(...rand.map((x) => x.n1))
+    let uhr = 0
+    void (async () => {
+      const ix = await zugIndexLaden().catch(() => null)
+      if (!ix || weg) return
+      const [liste, zn] = await Promise.all([zuegeLaden(ix, e0, n0, e1, n1).catch(() => [] as ZugFahrt[]), zugNetzLaden().catch(() => null)])
+      if (!zn || weg) return
+      const setzen = () => {
+        const { tag, minuten } = jetztImFahrplan(ix)
+        const p: number[] = []
+        for (const f of liste) {
+          const st = zugStelle(f, tag, minuten)
+          if (!st) continue
+          const i = st.art === 'halt' ? Math.min(st.i, f.halte.length - 2) : st.i
+          const w = i >= 0 && f.halte[i + 1] ? zn.weg(f.halte[i].abk, f.halte[i + 1].abk) : null
+          if (!w) continue
+          const ende = wegEnde(w)
+          const sm = st.art === 'fahrt' ? wegStelle(st, ende) : st.i >= f.halte.length - 1 ? ende : 0
+          const q = lageBei(w, sm), [e, n] = lv95(q.lat, q.lon)
+          if (e < e0 || e > e1 || n < n0 || n > n1) continue
+          p.push((e - lage.cE) / 1000, bestandHoehe(b, e, n) / 1000 + 0.02, -(n - lage.cN) / 1000)
+        }
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(p, 3))
+        geo.computeBoundingSphere()
+      }
+      setzen()
+      uhr = window.setInterval(setzen, 1000)
+    })()
+    return () => {
+      weg = true; window.clearInterval(uhr)
+      k.wurzel.remove(punkte); geo.dispose(); stoff.dispose(); bild.dispose()
+    }
+  }, [zuege, b, stufe])
   // Geräusche der Umgebung in den Feldern von 4 km und 1 km (Michael, 2026-11-09: «Wenn ich in der Stadt bin, möchte ich ein Stadtgeräusch hören …
   // Wenn ich auf dem Land bin, dürfen saisonale Geräusche erklingen … Wenn ich einen Fluss vor mir habe, ein Flussgeräusch»): wo man hinhört (in der
   // Brille unter dem Kopf, sonst die Mitte des Blicks), wie viel Siedlung dort liegt (swissTLMRegio, data/bodenbedeckung.json) und wie nah ein Fluss
