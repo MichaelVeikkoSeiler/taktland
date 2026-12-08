@@ -6930,7 +6930,7 @@ function Ansicht({ b, stufe, wahl, waehlen, abwaehlen, eintauchen, zurueck, info
     const rand = [...b.teile.values()].map((t) => t.rahmen)
     const e0 = Math.min(...rand.map((x) => x.e0)), e1 = Math.max(...rand.map((x) => x.e0 + x.b))
     const n0 = Math.min(...rand.map((x) => x.n1 - x.h)), n1 = Math.max(...rand.map((x) => x.n1))
-    let uhr = 0
+    let uhr = 0, echtUhr = 0
     void (async () => {
       const ix = await zugIndexLaden().catch(() => null)
       if (!ix || weg) return
@@ -6956,9 +6956,21 @@ function Ansicht({ b, stufe, wahl, waehlen, abwaehlen, eintauchen, zurueck, info
       }
       setzen()
       uhr = window.setInterval(setzen, 1000)
+      // Verspätungen und Ausfälle in Echtzeit wie bei den Zügen in 4 km und 1 km (src/echtzeit.ts, ECHTZEIT_ALLE_MS), solange die Seite sichtbar ist
+      // (Michael, 2026-12-08: «Werden Livezeiten auch hier berücksichtigt und angezeigt?»)
+      const echtzeit = async () => {
+        if (weg) return
+        if (document.visibilityState === 'visible') {
+          const jetzt = jetztImFahrplan(ix, new Date())
+          await echtzeitHolen(ix, liste.filter((f) => zugStelle(f, jetzt.tag, jetzt.minuten) || zugStelle(f, jetzt.tag, jetzt.minuten + 60))).catch(() => {})
+          if (!weg) setzen()
+        }
+        if (!weg) echtUhr = window.setTimeout(() => void echtzeit(), ECHTZEIT_ALLE_MS)
+      }
+      void echtzeit()
     })()
     return () => {
-      weg = true; window.clearInterval(uhr)
+      weg = true; window.clearInterval(uhr); window.clearTimeout(echtUhr)
       k.wurzel.remove(punkte); geo.dispose(); stoff.dispose(); bild.dispose()
     }
   }, [zuege, b, stufe])
