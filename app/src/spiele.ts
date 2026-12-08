@@ -32,6 +32,8 @@ import dominoHell from './assets/auftakt-domino-hell.webp'
 import dominoDunkel from './assets/auftakt-domino-dunkel.webp'
 import memoryHell from './assets/auftakt-memory-hell.webp'
 import memoryDunkel from './assets/auftakt-memory-dunkel.webp'
+import rangierenHell from './assets/auftakt-rangieren-hell.webp'
+import rangierenDunkel from './assets/auftakt-rangieren-dunkel.webp'
 
 export type SpielStatus = 'spielbereit' | 'im-bau'
 
@@ -184,6 +186,8 @@ export const SPIELE: Spiel[] = [
   {
     id: 'rangieren', titel: 'Rangieren', status: 'spielbereit', adresse: '#/rangieren', nurEigene: true,
     kurz: 'Wagen mit möglichst wenigen Fahrten in die richtige Reihenfolge bringen.',
+    // seit 2026-12-08 Michaels Bilder, Tag und Nacht (Michael: «Hier die Bilder fürs Spiel Rangieren»)
+    bild: { hell: rangierenHell, dunkel: rangierenDunkel, alt: 'Illustration: Auf einem Holztisch am Fenster schiebt eine Hand eine gelbe Rangierlok vor eine Weiche mit drei Gleisen, darauf ein Personenwagen, ein Containerwagen sowie ein Autotransport- und ein Kesselwagen vor Prellböcken, draussen ein Zug auf einem Viadukt.' },
     beschreibung: 'Wagen mit möglichst wenigen Fahrten in die richtige Reihenfolge bringen.',
   },
   {

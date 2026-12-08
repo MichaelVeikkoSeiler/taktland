@@ -2142,3 +2142,4 @@ lassen»): Auftaktbilder, Bildmarke von 3D-Land und Führerstand mit ChatGPT; so
 - 2026-12-08: Zugpunkte in der Region: orange ab 3 Minuten Verspätung laut Echtzeit (Grenze gewählt), ausgefallene Züge als roter Ring ohne Füllung dort, wo sie laut Fahrplan wären (Michael: «Ja, verspätete Züge orange kennzeichnen und ausgefallene nur einen roten Kreis innen transparent»).
 - 2026-12-08: Zugpunkte in der Region: pünktliche und Züge ohne Echtzeitmeldung grün statt rot (Michael: «Die "normalen" bitte grün»).
 - 2026-12-08: Info, Thema «Spiele»: kein Knopf «Vorlesen» mehr für das ganze Thema, dafür in jedem aufgeklappten Spiel (Michael: «Vorgelesen werden müssen die einzelnen Spiele und nicht das aufklappbare Menü Spiele selber»).
+- 2026-12-08: Rangieren: Michaels Bilder (Tag und Nacht) auf der Kachel und oben auf der Seite, src/assets/auftakt-rangieren-hell.webp und -dunkel.webp, 1344 × 1008 (Michael: «Hier die Bilder fürs Spiel Rangieren»).

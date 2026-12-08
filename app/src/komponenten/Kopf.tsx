@@ -16,6 +16,8 @@ import quartettDunkel from '../assets/auftakt-quartett-dunkel.webp'
 import dominoHell from '../assets/auftakt-domino-hell.webp'
 import dominoDunkel from '../assets/auftakt-domino-dunkel.webp'
 import memoryHell from '../assets/auftakt-memory-hell.webp'
+import rangierenHell from '../assets/auftakt-rangieren-hell.webp'
+import rangierenDunkel from '../assets/auftakt-rangieren-dunkel.webp'
 import memoryDunkel from '../assets/auftakt-memory-dunkel.webp'
 import reisedauerDunkel from '../assets/auftakt-reisedauer-dunkel.webp'
 import reisedauerHell from '../assets/auftakt-reisedauer-hell.webp'
@@ -108,7 +110,7 @@ let letzteObjekte = OBJEKTE[0]
 
 /** Auftaktbilder je Bereich, dazu eines für die Anleitung. Ein Bereich ohne
  *  Eintrag erscheint ohne Bild. */
-const BILDER: Partial<Record<Bereich | 'anleitung' | 'start' | 'fahrt' | 'probefahren' | 'tagesfahrt' | 'quartett' | 'domino' | 'memory', AuftaktBild>> = {
+const BILDER: Partial<Record<Bereich | 'anleitung' | 'start' | 'fahrt' | 'probefahren' | 'tagesfahrt' | 'quartett' | 'domino' | 'memory' | 'rangieren', AuftaktBild>> = {
   start: {
     hell: startHell, dunkel: startDunkel, breite: 1344, hoehe: 664,
     alt: 'Illustration: Ein Mann wartet am Perron, davor ein Bahnübergang und ein Tunnel, dahinter ein Zug auf einem Viadukt über einem See.',
@@ -176,6 +178,11 @@ const BILDER: Partial<Record<Bereich | 'anleitung' | 'start' | 'fahrt' | 'probef
   memory: {
     hell: memoryHell, dunkel: memoryDunkel, breite: 1344, hoehe: 756,
     alt: 'Illustration: Ein Kind und ein Erwachsener spielen im Zug am Fenstertisch Memory mit karminroten Karten, das Kind hält eine Karte mit einer roten Lok hoch, draussen ein See und Berge.',
+  },
+  // Michael, 2026-12-08: «Hier die Bilder fürs Spiel Rangieren»
+  rangieren: {
+    hell: rangierenHell, dunkel: rangierenDunkel, breite: 1344, hoehe: 1008,
+    alt: 'Illustration: Auf einem Holztisch am Fenster schiebt eine Hand eine gelbe Rangierlok vor eine Weiche mit drei Gleisen, darauf ein Personenwagen, ein Containerwagen sowie ein Autotransport- und ein Kesselwagen vor Prellböcken, draussen ein Zug auf einem Viadukt.',
   },
   domino: {
     hell: dominoHell, dunkel: dominoDunkel, breite: 1344, hoehe: 757,
@@ -255,6 +262,7 @@ export function Kopf({ aktiv, startseite, anleitung = false, fahrt = null }: {
     : aktiv === 'spiele' && window.location.hash.startsWith('#/quartett') ? BILDER.quartett
     : aktiv === 'spiele' && window.location.hash.startsWith('#/domino') ? BILDER.domino
     : aktiv === 'spiele' && window.location.hash.startsWith('#/memory') ? BILDER.memory
+    : aktiv === 'spiele' && window.location.hash.startsWith('#/rangieren') ? BILDER.rangieren
     : aktiv === 'spiele' ? BILDER.probefahren
     : aktiv === 'schweiz11' ? BILDER.spiele
     // das Bilderpuzzle vorerst mit dem Bild der Startseite, bis es ein eigenes gibt (2026-11-21)
