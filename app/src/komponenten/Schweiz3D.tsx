@@ -2114,7 +2114,7 @@ export default function Schweiz3D({ eigeneSeite = false }: { eigeneSeite?: boole
             Keine Quelle sagt, wo Kühe weiden, ein Traktor fährt oder gehupt wird, ob und wann eine Kirche läutet und wie ein Zug oder Schiff abfährt.</p>
         </Abschnitt>
         <Abschnitt titel="Züge">
-          <p>«Züge» zeigt in der Region von 16 km jeden Zug als roten Punkt mit weissem Rand, in den Feldern von 4 km und 1 km jeden Zug dort, wo er jetzt laut Fahrplan ist: wie der Zug der Modellbahn von Taktland
+          <p>«Züge» zeigt in der Region von 16 km jeden Zug als roten Punkt mit weissem Rand (orange ab 3 Minuten Verspätung laut Echtzeit, ein roter Ring, wo ein ausgefallener Zug laut Fahrplan wäre), in den Feldern von 4 km und 1 km jeden Zug dort, wo er jetzt laut Fahrplan ist: wie der Zug der Modellbahn von Taktland
             (Lok, vier Wagen, Steuerwagen, die Spitze karminrot) auf dem Gelände, in Fahrtrichtung. Am Halt steht er zwischen Ankunft und Abfahrt still, am
             Start- und Endbahnhof je 5 Minuten vor der Abfahrt und nach der Ankunft, eine Annahme: wie lange er dort wirklich steht,
             steht nicht im Fahrplan. Es ist der Fahrplan von opentransportdata.swiss, dazu die Echtzeit (GTFS-Realtime, ebenfalls von
@@ -6917,16 +6917,27 @@ function Ansicht({ b, stufe, wahl, waehlen, abwaehlen, eintauchen, zurueck, info
     const lage = k?.wurzel.userData.lage as { cE: number; cN: number } | undefined
     if (!k || !lage || !zuege || stufe !== 'region') return
     let weg = false
-    const leinwand = document.createElement('canvas'); leinwand.width = leinwand.height = 64
-    const g = leinwand.getContext('2d')!
-    g.beginPath(); g.arc(32, 32, 26, 0, 2 * Math.PI); g.fillStyle = '#ffffff'; g.fill()
-    g.beginPath(); g.arc(32, 32, 19, 0, 2 * Math.PI); g.fillStyle = '#d0103a'; g.fill()
-    const bild = new THREE.CanvasTexture(leinwand); bild.colorSpace = THREE.SRGBColorSpace
-    const stoff = new THREE.PointsMaterial({ map: bild, size: 15, sizeAttenuation: false, transparent: true, depthTest: false, depthWrite: false, toneMapped: false })
-    const geo = new THREE.BufferGeometry()
-    const punkte = new THREE.Points(geo, stoff)
-    punkte.name = 'zugpunkte'; punkte.renderOrder = 20; punkte.frustumCulled = false
-    k.wurzel.add(punkte)
+    // drei Arten (seit 2026-12-08, Michael: «verspätete Züge orange kennzeichnen und ausgefallene nur einen roten Kreis innen transparent»): rot nach
+    // Fahrplan oder pünktlich, orange ab VERSPAETET_AB_MIN Minuten Verspätung laut Echtzeit, ausgefallen ein roter Ring dort, wo er laut Fahrplan wäre
+    const VERSPAETET_AB_MIN = 3
+    const art = (fuellung: string | null) => {
+      const leinwand = document.createElement('canvas'); leinwand.width = leinwand.height = 64
+      const g = leinwand.getContext('2d')!
+      if (fuellung) {
+        g.beginPath(); g.arc(32, 32, 26, 0, 2 * Math.PI); g.fillStyle = '#ffffff'; g.fill()
+        g.beginPath(); g.arc(32, 32, 19, 0, 2 * Math.PI); g.fillStyle = fuellung; g.fill()
+      } else {
+        g.beginPath(); g.arc(32, 32, 22, 0, 2 * Math.PI); g.lineWidth = 7; g.strokeStyle = '#d0103a'; g.stroke()
+      }
+      const bild = new THREE.CanvasTexture(leinwand); bild.colorSpace = THREE.SRGBColorSpace
+      const stoff = new THREE.PointsMaterial({ map: bild, size: 15, sizeAttenuation: false, transparent: true, depthTest: false, depthWrite: false, toneMapped: false })
+      const geo = new THREE.BufferGeometry()
+      const punkte = new THREE.Points(geo, stoff)
+      punkte.name = 'zugpunkte'; punkte.renderOrder = 20; punkte.frustumCulled = false
+      k.wurzel.add(punkte)
+      return { punkte, geo, stoff, bild, p: [] as number[] }
+    }
+    const arten = { normal: art('#d0103a'), spaet: art('#f08a00'), aus: art(null) }
     const rand = [...b.teile.values()].map((t) => t.rahmen)
     const e0 = Math.min(...rand.map((x) => x.e0)), e1 = Math.max(...rand.map((x) => x.e0 + x.b))
     const n0 = Math.min(...rand.map((x) => x.n1 - x.h)), n1 = Math.max(...rand.map((x) => x.n1))
@@ -6938,10 +6949,16 @@ function Ansicht({ b, stufe, wahl, waehlen, abwaehlen, eintauchen, zurueck, info
       if (!zn || weg) return
       const setzen = () => {
         const { tag, minuten } = jetztImFahrplan(ix)
-        const p: number[] = []
-        for (const f of liste) {
-          const st = zugStelle(f, tag, minuten)
+        for (const a of Object.values(arten)) a.p = []
+        for (const f0 of liste) {
+          let f = f0, st = zugStelle(f, tag, minuten), wohin = arten.normal
+          // ausgefallen: wo er laut Fahrplan wäre, ohne die Echtzeit gerechnet
+          if (!st && f0.echt) { const ohne = { ...f0, echt: undefined }; const s0 = zugStelle(ohne, tag, minuten); if (s0 && f0.echt.get(s0.tag)?.ausfall) { f = ohne; st = s0; wohin = arten.aus } }
           if (!st) continue
+          if (wohin !== arten.aus) {
+            const v = st.art === 'halt' ? haltVerspaetung(f, st.i, st.tag, true) : haltVerspaetung(f, st.i + 1, st.tag)
+            if (v !== null && v >= VERSPAETET_AB_MIN) wohin = arten.spaet
+          }
           const i = st.art === 'halt' ? Math.min(st.i, f.halte.length - 2) : st.i
           const w = i >= 0 && f.halte[i + 1] ? zn.weg(f.halte[i].abk, f.halte[i + 1].abk) : null
           if (!w) continue
@@ -6949,10 +6966,9 @@ function Ansicht({ b, stufe, wahl, waehlen, abwaehlen, eintauchen, zurueck, info
           const sm = st.art === 'fahrt' ? wegStelle(st, ende) : st.i >= f.halte.length - 1 ? ende : 0
           const q = lageBei(w, sm), [e, n] = lv95(q.lat, q.lon)
           if (e < e0 || e > e1 || n < n0 || n > n1) continue
-          p.push((e - lage.cE) / 1000, bestandHoehe(b, e, n) / 1000 + 0.02, -(n - lage.cN) / 1000)
+          wohin.p.push((e - lage.cE) / 1000, bestandHoehe(b, e, n) / 1000 + 0.02, -(n - lage.cN) / 1000)
         }
-        geo.setAttribute('position', new THREE.Float32BufferAttribute(p, 3))
-        geo.computeBoundingSphere()
+        for (const a of Object.values(arten)) { a.geo.setAttribute('position', new THREE.Float32BufferAttribute(a.p, 3)); a.geo.computeBoundingSphere() }
       }
       setzen()
       uhr = window.setInterval(setzen, 1000)
@@ -6971,7 +6987,7 @@ function Ansicht({ b, stufe, wahl, waehlen, abwaehlen, eintauchen, zurueck, info
     })()
     return () => {
       weg = true; window.clearInterval(uhr); window.clearTimeout(echtUhr)
-      k.wurzel.remove(punkte); geo.dispose(); stoff.dispose(); bild.dispose()
+      for (const a of Object.values(arten)) { k.wurzel.remove(a.punkte); a.geo.dispose(); a.stoff.dispose(); a.bild.dispose() }
     }
   }, [zuege, b, stufe])
   // Geräusche der Umgebung in den Feldern von 4 km und 1 km (Michael, 2026-11-09: «Wenn ich in der Stadt bin, möchte ich ein Stadtgeräusch hören …
