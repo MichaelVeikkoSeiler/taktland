@@ -1293,7 +1293,7 @@ export default function Schweiz3D({ eigeneSeite = false }: { eigeneSeite?: boole
     return { plus: { n: true, s: true, o: true, w: true }, wachsen: { n: ns, s: ns, o: ow, w: ow }, minus: { n: hoch > 1, s: hoch > 1, o: breit > 1, w: breit > 1 } }
   }, [stufe, aktuell])
   /** an einer Seite eine Reihe Stücke ansetzen oder wegnehmen; die Stufen darunter gelten dann nicht mehr */
-  async function erweitern(seite: Seite, plus: boolean) {
+  async function erweitern(seite: Seite, plus: boolean, schieben = false) {
     if (grob(stufe) || !aktuell || !knoepfe || laedt) return
     const b = aktuell
     if (!plus && !knoepfe.minus[seite]) { setMeldung(tr('Ein Stück bleibt immer: kleiner geht es nicht.')); return }
@@ -1301,7 +1301,8 @@ export default function Schweiz3D({ eigeneSeite = false }: { eigeneSeite?: boole
     const neu: Array<[number, number]> = []
     // grösser geht es nicht (höchstens JE_RICHTUNG Stücke in eine Richtung und hoechstens() im Ganzen, so viel muss die Grafik
     // halten): dann fällt gegenüber eine Reihe weg, das Modell rückt um ein Stück
-    if (plus && !knoepfe.wachsen[seite]) {
+    // schieben: bei der Zugverfolgung immer hinten eine Reihe weg, das Feld bleibt gleich gross (seit 2026-12-08)
+    if (plus && (schieben || !knoepfe.wachsen[seite])) {
       if (seite === 'o') di[0]++; else if (seite === 'w') di[1]--; else if (seite === 'n') dj[0]++; else dj[1]--
     }
     if (plus) {
@@ -1395,8 +1396,8 @@ export default function Schweiz3D({ eigeneSeite = false }: { eigeneSeite?: boole
       const z = zugJetzt?.()
       if (!z?.folgt || drin(gelaende[stufe], z.e, z.n)) return
       stufenWechsel = { fahrt: z.fahrt, versatz: z.versatz, stufe, bis: performance.now() + 30_000, folgt: true }
-      // zuerst wie mit «+»: vorne, an der Seite, der er am nächsten ist, eine Reihe Stücke anbauen; ist die Grenze erreicht, fällt hinten eine weg
-      // (erweitern, Knoepfe.wachsen); nur wenn er auch das Feld darüber verlässt, wird alles neu um ihn geladen (Michael, 2026-12-08: «Dafür kann er ja
+      // vorne, an der Seite, der er am nächsten ist, eine Reihe Stücke anbauen und hinten eine abbauen, das Feld bleibt gleich gross (erweitern mit
+      // schieben; Michael, 2026-12-08: «Ich meinte ABbauen»); nur wenn er auch das Feld darüber verlässt, wird alles neu um ihn geladen (Michael, 2026-12-08: «Dafür kann er ja
       // weiter hinten wieder entsprechend anbauen gell»)
       const b = gelaende[stufe]
       if (b && drin(gelaende[DARUEBER[stufe]], z.e, z.n)) {
@@ -1405,7 +1406,7 @@ export default function Schweiz3D({ eigeneSeite = false }: { eigeneSeite?: boole
           ['s', z.n - (b.anker.n + (b.dj[0] - 0.5) * w)], ['n', b.anker.n + (b.dj[1] + 0.5) * w - z.n]]
         const seite = abstand.sort((x, y) => x[1] - y[1])[0][0]
         verschiebtSich.current = true
-        void erweitern(seite, true).finally(() => { verschiebtSich.current = false })
+        void erweitern(seite, true, true).finally(() => { verschiebtSich.current = false })
         return
       }
       // ab wo neu laden: die oberste Stufe (16 km, 4 km), deren Feld ihn noch sicher enthält, bleibt
