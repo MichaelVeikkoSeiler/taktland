@@ -259,10 +259,11 @@ export default function App() {
         {seite.art === 'bilderpuzzle' && <Bilderpuzzle />}
         {seite.art === 'gleisbau' && <Gleisbau />}
         {/* die neuen Spiele nur auf den eigenen Geräten (taktland.ch/?nichtzaehlen), sonst nicht zu finden */}
-        {seite.art === 'neuesSpiel' && !nichtGezaehlt() && (
+        {seite.art === 'neuesSpiel' && !nichtGezaehlt() && seite.id !== 'rangieren' && (
           <div className="px-4 py-6"><p>Diese Seite gibt es nicht.</p><a href="#/spiele" className="mt-2 inline-block underline">Zu den Spielen</a></div>
         )}
-        {seite.art === 'neuesSpiel' && nichtGezaehlt() && (
+        {/* Rangieren seit 2026-12-08 für alle */}
+        {seite.art === 'neuesSpiel' && (nichtGezaehlt() || seite.id === 'rangieren') && (
           seite.id === 'taktknoten' ? <Taktknoten /> : seite.id === 'stellwerk' ? <Stellwerk /> : seite.id === 'rangieren' ? <Rangieren />
             : seite.id === 'gueter' ? <Gueterverkehr index={index} /> : <BahnhofBauen />
         )}

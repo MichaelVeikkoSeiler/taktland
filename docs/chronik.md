@@ -2143,3 +2143,4 @@ lassen»): Auftaktbilder, Bildmarke von 3D-Land und Führerstand mit ChatGPT; so
 - 2026-12-08: Zugpunkte in der Region: pünktliche und Züge ohne Echtzeitmeldung grün statt rot (Michael: «Die "normalen" bitte grün»).
 - 2026-12-08: Info, Thema «Spiele»: kein Knopf «Vorlesen» mehr für das ganze Thema, dafür in jedem aufgeklappten Spiel (Michael: «Vorgelesen werden müssen die einzelnen Spiele und nicht das aufklappbare Menü Spiele selber»).
 - 2026-12-08: Rangieren: Michaels Bilder (Tag und Nacht) auf der Kachel und oben auf der Seite, src/assets/auftakt-rangieren-hell.webp und -dunkel.webp, 1344 × 1008 (Michael: «Hier die Bilder fürs Spiel Rangieren»).
+- 2026-12-08: Rangieren für alle freigegeben, in der Liste der Spiele nach Memory und vor Gleisbau, unter Info ein eigener Eintrag, auf taktland.ch in der Liste der Spiele (Michael: «Du kannst das Spiel freigeben»). Taktknoten, Stellwerk, Güterverkehr und Bahnhof gestalten bleiben nur auf den eigenen Geräten.

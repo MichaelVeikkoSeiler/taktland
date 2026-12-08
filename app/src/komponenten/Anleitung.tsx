@@ -111,6 +111,17 @@ export function Anleitung({ index }: { index: BahnhofIndex | null }) {
             Seite und von oben) oder Stimmungsbilder (die Illustrationen von Taktland). Ohne Zeit. Am Schluss zählen die Züge: 100 Punkte, wenn jedes Paar beim ersten Versuch passt, sonst Paare durch Züge mal 100. Die Loks und Wagen sind erfunden.
           </li>
         </Spiel>
+        <Spiel titel="Rangieren">
+          <li>
+            Die Wagen stehen durcheinander. Bring sie mit der Lok dorthin, wo der Auftrag sie verlangt: in der richtigen Reihenfolge, bestimmte Wagen
+            zusammen, jedes Gut auf sein Gleis oder einen Wagen aus der Mitte heraus. Tippe ein Gleis an, die Lok fährt hinein und kuppelt an; tippe
+            einen Wagen an, um dahinter abzukuppeln.
+          </li>
+          <li>
+            Jeder Besuch in einem Gleis ist eine Fahrt. Mit der kleinsten Zahl Fahrten gibt es drei Sterne. Dazu jeden Tag ein Tagesrätsel und
+            zufällige Rätsel. Gleise, Wagen und Aufgaben sind erfunden.
+          </li>
+        </Spiel>
         <Spiel titel="Linien-Domino">
           <li>
             Fünf Runden: Von einem grossen Bahnhof zu einem anderen, Stein an Stein. Jeder Stein ist ein Stück des Wegs durchs Netz zwischen zwei

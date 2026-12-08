@@ -160,6 +160,14 @@ export const SPIELE: Spiel[] = [
     bild: { hell: memoryHell, dunkel: memoryDunkel, alt: 'Illustration: Ein Kind und ein Erwachsener spielen im Zug am Fenstertisch Memory mit karminroten Karten, das Kind hält eine Karte mit einer roten Lok hoch, draussen ein See und Berge.' },
     beschreibung: 'Karten umdrehen und zwei gleiche finden, mit Loks und Wagen oder mit Stimmungsbildern, von 6 bis 64 Karten. Ohne Zeit, am Schluss zählen die Züge.',
   },
+  // seit 2026-12-08 für alle (Michael: «Du kannst das Spiel freigeben»)
+  {
+    id: 'rangieren', titel: 'Rangieren', status: 'spielbereit', adresse: '#/rangieren',
+    kurz: 'Wagen mit möglichst wenigen Fahrten in die richtige Reihenfolge bringen.',
+    // seit 2026-12-08 Michaels Bilder, Tag und Nacht (Michael: «Hier die Bilder fürs Spiel Rangieren»)
+    bild: { hell: rangierenHell, dunkel: rangierenDunkel, alt: 'Illustration: Auf einem Holztisch am Fenster schiebt eine Hand eine gelbe Rangierlok vor eine Weiche mit drei Gleisen, darauf ein Personenwagen, ein Containerwagen sowie ein Autotransport- und ein Kesselwagen vor Prellböcken, draussen ein Zug auf einem Viadukt.' },
+    beschreibung: 'Wagen mit möglichst wenigen Fahrten in die richtige Reihenfolge bringen.',
+  },
   // Michael, 2026-11-22: «Man soll Gleise auf ein Layout legen können. Tunnel und Brücken und Bahnhöfe stehen auch zur Verfügung», «Nimm mal
   // Gleisbau»; das Bild der Kachel vorerst das der Modellbahn; seit 2026-11-26 an letzter Stelle, nach Reisedauer (Michael: «Bitte setze das neue Spiel Gleisbau … einfach an letzter Stelle»)
   {
@@ -182,13 +190,6 @@ export const SPIELE: Spiel[] = [
     id: 'stellwerk', titel: 'Stellwerk', status: 'spielbereit', adresse: '#/stellwerk', nurEigene: true,
     kurz: 'Weichen und Signale stellen, damit alle Züge pünktlich durch den Bahnhof kommen.',
     beschreibung: 'Weichen und Signale stellen, damit alle Züge pünktlich durch den Bahnhof kommen.',
-  },
-  {
-    id: 'rangieren', titel: 'Rangieren', status: 'spielbereit', adresse: '#/rangieren', nurEigene: true,
-    kurz: 'Wagen mit möglichst wenigen Fahrten in die richtige Reihenfolge bringen.',
-    // seit 2026-12-08 Michaels Bilder, Tag und Nacht (Michael: «Hier die Bilder fürs Spiel Rangieren»)
-    bild: { hell: rangierenHell, dunkel: rangierenDunkel, alt: 'Illustration: Auf einem Holztisch am Fenster schiebt eine Hand eine gelbe Rangierlok vor eine Weiche mit drei Gleisen, darauf ein Personenwagen, ein Containerwagen sowie ein Autotransport- und ein Kesselwagen vor Prellböcken, draussen ein Zug auf einem Viadukt.' },
-    beschreibung: 'Wagen mit möglichst wenigen Fahrten in die richtige Reihenfolge bringen.',
   },
   {
     id: 'gueter', titel: 'Güterverkehr', // seit 2026-12-08 (Michael: «Neuer Spielename: Güterverkehr»; vorher «Güter quer durch die Schweiz»)
