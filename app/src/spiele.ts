@@ -187,7 +187,8 @@ export const SPIELE: Spiel[] = [
     beschreibung: 'Wagen mit möglichst wenigen Fahrten in die richtige Reihenfolge bringen.',
   },
   {
-    id: 'gueter', titel: 'Güter quer durch die Schweiz', status: 'spielbereit', adresse: '#/gueter', nurEigene: true,
+    id: 'gueter', titel: 'Güterverkehr', // seit 2026-12-08 (Michael: «Neuer Spielename: Güterverkehr»; vorher «Güter quer durch die Schweiz»)
+    status: 'spielbereit', adresse: '#/gueter', nurEigene: true,
     kurz: 'Aufträge auf der echten Netzkarte erfüllen: Züge zusammenstellen, Weg wählen, liefern.',
     beschreibung: 'Aufträge auf der echten Netzkarte erfüllen: Züge zusammenstellen, Weg wählen, liefern.',
   },

@@ -172,7 +172,7 @@ export function Gueterverkehr({ index }: { index: BahnhofIndex | null }) {
   return (
     <div className="px-4 pb-6">
       <Zurueck onClick={() => { window.location.hash = '#/spiele' }} text="Alle Spiele" />
-      <SpielTitel titel="Güter quer durch die Schweiz">
+      <SpielTitel titel="Güterverkehr">
         <div className="mt-2 space-y-2 leading-relaxed">
           <p>Du führst einen kleinen Güterbetrieb auf dem Netz von Taktland. Nimm Aufträge an, stelle passende Wagen an deine Lok und schicke den Zug los:
             Er fährt den kürzesten Weg im Netz, im Zeitraffer auf der Karte.</p>

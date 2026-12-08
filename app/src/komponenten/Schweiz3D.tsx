@@ -754,6 +754,15 @@ let ansichtKamera: { stufe: Stufe; feld: [number, number] | null; kopf: Punkt; b
  *  denselben Standort und Ausschnitt und Perspektive sehen wie vorher»): jede Sekunde neu, solange das Modell offen ist, weg mit der Wahl oder der
  *  Anleitung; nicht gespeichert, nach Neuladen beginnt es wie immer */
 let zuletzt: GemerkteAnsicht | null = null
+/**
+ * Stufe wechseln mit den km-Knöpfen, auch hinein (seit 2026-12-08, Michael: «dass man auch über die km-Button ein und auszoomen kann? Wäre praktisch bei
+ * einer Kameraverfolgung eines Zuges von 4 zu 1km. Sonst verliert man ihn»): zugJetzt meldet aus der Ansicht der Züge den gewählten oder verfolgten Zug
+ * (Lage in LV95, Kamera zu ihm im Raum des Modells), stufenWechsel nimmt ihn in die neue Stufe mit: die Kamera im selben Winkel, der Abstand im
+ * Verhältnis der Stufen, und folgt ihm weiter, wenn sie ihm vorher folgte
+ */
+let zugJetzt: (() => { fahrt: number; versatz: [number, number, number]; e: number; n: number; folgt: boolean } | null) | null = null
+let stufenWechsel: { fahrt: number; versatz: [number, number, number]; stufe: Stufe; bis: number; folgt: boolean } | null = null
+const STUFE_KM: Record<Stufe, number> = { schweiz: 256, gross: 128, mittel: 64, region: 16, ort: 4, nah: 1 }
 
 /** seit 2026-11-15 immer gleich das Modell, der Einstiegstext darunter (Michael: «Den Einstiegstext unter das 3D Modell. Somit kann alles eine Ebene
  *  weiter nach vorne»); die Wahl zwischen Anleitung und Eintauchen vom 2026-11-08 ist weg, alte Adressen mit ?anleitung oder ?karte zeigen ebenso das Modell */
@@ -1335,6 +1344,36 @@ export default function Schweiz3D({ eigeneSeite = false }: { eigeneSeite?: boole
     ;(window as unknown as { s3d: unknown }).s3d = { stand: () => zuZweitRef.current.stand, schalter: () => zuZweitRef.current.stand.schalter, waehle: (e: number, n: number, seite: number) => setWahl({ e, n, seite }), wind: () => setWindAn((x) => !x), orte: () => setOrteAn((x) => !x), zuege: () => setZuegeAn((x) => !x), schiffe: () => setSchiffeAn((x) => !x), autos: () => setAutosAn((x) => !x), menschen: () => setMenschenAn((x) => !x), wolken: () => setWolkenAn((x) => !x), zugZeit: (min: number) => { zugTest.versatzMin = min }, gipfel: () => setGipfelAn((x) => !x), hoehen: () => setScheiben((x) => !x), gebaeude: () => setGebaeudeAn((x) => !x), baeume: () => setBaeumeAn((x) => !x), wetter: () => setWindAn((x) => !x), sonne: () => setSonnenAn((x) => !x), zeit: (m: number) => zeitSetzenRef.current(tagRef.current, m), plus: (seite: Seite) => void erweiternTest.current(seite, true) }
   }, [])
   const zurueck = (s: Stufe) => { setWahl(feldUmGesucht(s)); setStufe(s) }
+  /** ein km-Knopf: hinaus wie bisher, hinein um den gewählten oder verfolgten Zug, sonst um die Mitte des Blicks; der Zug kommt mit (stufenWechsel) */
+  const stufeKnopf = (s: Stufe) => {
+    if (laedt) return
+    const z = zugJetzt?.() ?? null
+    if (z) {
+      const f = STUFE_KM[s] / STUFE_KM[stufe]
+      stufenWechsel = { fahrt: z.fahrt, versatz: [z.versatz[0] * f, z.versatz[1] * f, z.versatz[2] * f], stufe: s, bis: performance.now() + 30_000, folgt: z.folgt }
+    } else stufenWechsel = null
+    if (STUFEN.indexOf(s) < STUFEN.indexOf(stufe)) { zurueck(s); return }
+    const l = z ? null : lageRef.current?.()
+    const e = z ? z.e : l?.blick[0], n = z ? z.n : l?.blick[1]
+    if (e === undefined || n === undefined) return
+    void tauchenUm(s, e, n)
+  }
+  /** von der jetzigen Stufe hinunter bis ziel, je Stufe das Feld um (e, n) */
+  async function tauchenUm(ziel: Stufe, e: number, n: number) {
+    setLaedt(true); setFehler(null)
+    try {
+      let jetzt = stufe, unter = jetzt === 'schweiz' ? null : gelaende[jetzt]
+      const neu: Partial<Record<Stufe, Bestand>> = {}
+      while (jetzt !== ziel && jetzt !== 'nah') {
+        const r = RASTER_M[jetzt], feld: Feld = { e: Math.round(e / r) * r, n: Math.round(n / r) * r, seite: FELD_M[jetzt] }
+        const nach = DARUNTER[jetzt]
+        const g = await stufeLaden(nach, feld, nach === 'gross' || nach === 'mittel' || nach === 'region' ? null : unter)
+        unter = einzeln(feld, g); neu[nach] = unter; jetzt = nach
+      }
+      setGelaende((a) => ({ ...a, ...danach(stufe), ...neu })); setStufe(ziel); setWahl(null)
+      if (!inDerBrille) setOrteAn(true)
+    } catch (x) { setFehler((x as Error).message) } finally { setLaedt(false) }
+  }
   const eineZurueck = () => {
     if (stufe === 'schweiz') setWahl(null); else zurueck(DARUEBER[stufe])
   }
@@ -1720,13 +1759,17 @@ export default function Schweiz3D({ eigeneSeite = false }: { eigeneSeite?: boole
       <nav aria-label={tr('Stufe')} className="mt-2 flex flex-wrap items-center gap-1 text-sm">
         {([['schweiz', '', 'Schweiz', true], ['gross', '128 km', '128 km', !!gelaende.gross], ['mittel', '64 km', '64 km', !!gelaende.mittel],
            ['region', '16 km', '16 km', !!gelaende.region], ['ort', '4 km', '4 km', (stufe === 'ort' || stufe === 'nah') && !!gelaende.ort],
-           ['nah', '1 km', '1 km', stufe === 'nah' && !!gelaende.nah]] as Array<[Stufe, string, string, boolean]>).map(([s, zahl, kurz, da]) => {
+           ['nah', '1 km', '1 km', stufe === 'nah' && !!gelaende.nah]] as Array<[Stufe, string, string, boolean]>).map(([s, zahl, kurz, daVorher]) => {
+          let da = daVorher
           const jetzt = stufe === s
+          // tiefer als jetzt: hinein um den Zug oder die Mitte des Blicks (seit 2026-12-08), nicht in der Brille
+          const tiefer = STUFEN.indexOf(s) > STUFEN.indexOf(stufe)
+          if (tiefer) da = !laedt && !inDerBrille
           // mit angesetzten Stücken (+) die ganze Grösse dazu, wie vorher in Klammern hinter dem Namen
           const name = (stufenName(s) ?? tr(kurz)) + (jetzt && groesse ? ` (${groesse})` : '')
           return (
-            <button key={s} type="button" disabled={!da || jetzt} onClick={() => zurueck(s)} aria-current={jetzt ? 'step' : undefined}
-                    aria-label={jetzt ? tr('{name}, jetzt', { name }) : da ? tr('Zurück zu {name}', { name }) : tr('{name}, noch nicht gewählt', { name: tr(kurz) })} title={name}
+            <button key={s} type="button" disabled={!da || jetzt} onClick={() => stufeKnopf(s)} aria-current={jetzt ? 'step' : undefined}
+                    aria-label={jetzt ? tr('{name}, jetzt', { name }) : da ? (tiefer ? tr('Hinein zu {name}', { name }) : tr('Zurück zu {name}', { name })) : tr('{name}, noch nicht gewählt', { name: tr(kurz) })} title={name}
                     className={`flex h-8 flex-none items-center justify-center whitespace-nowrap rounded-lg border text-xs font-bold ${s === 'schweiz' ? 'w-9' : 'px-1.5'} ${jetzt
                       ? 'border-sbb-anthracite bg-sbb-anthracite text-white'
                       : 'border-sbb-cloud bg-white text-sbb-black dark:border-sbb-iron dark:bg-sbb-midnight dark:text-sbb-white'} ${!da ? 'opacity-40' : ''}`}>
@@ -6041,6 +6084,17 @@ function Ansicht({ b, stufe, wahl, waehlen, abwaehlen, eintauchen, zurueck, info
       const a = k.wurzel.worldToLocal(k.kamera.position.clone()).sub(c)
       return { fahrt: gewaehlt, versatz: [a.x, a.y, a.z] }
     }
+    // für die km-Knöpfe: der gewählte oder verfolgte Zug (stufenWechsel, seit 2026-12-08)
+    zugJetzt = () => {
+      const id = verfolgt?.fahrt ?? gewaehlt
+      if (id === null || k.renderer.xr.isPresenting) return null
+      const c = zugMitte(gezeichnet.findIndex((f) => f.id === id)), lg = k.wurzel.userData.lage as { cE: number; cN: number } | undefined
+      if (!c || !lg) return null
+      const a = k.wurzel.worldToLocal(k.kamera.position.clone()).sub(c)
+      return { fahrt: id, versatz: [a.x, a.y, a.z], e: lg.cE + c.x * 1000, n: lg.cN - c.z * 1000, folgt: verfolgt?.fahrt === id }
+    }
+    // nach dem Wechsel der Stufe: die Kamera einige Bilder lang wieder zum Zug, falls die Stufe ihren eigenen Blick noch setzt
+    let wechsel = stufenWechsel && stufenWechsel.stufe === stufe && stufenWechsel.bis > performance.now() ? { w: stufenWechsel, mal: 0 } : null
     // zurück aus dem Führerstand (Michael, 2026-11-11: «muss oberhalb des Zuges aus dem selben Winkel und Entfernung Sicht auf den Zug geschaltet
     // werden. Die Kamera muss vom gleichbleibenden Kamerastandort den Zug verfolgen bis er aus dem Ausschnitt fährt oder man die Perspektive selber
     // wechselt»): sobald der Zug gezeichnet ist, steht die Kamera wie beim Wechsel zu ihm, danach bleibt sie stehen und schaut ihm nach; eigenes
@@ -6689,6 +6743,16 @@ function Ansicht({ b, stufe, wahl, waehlen, abwaehlen, eintauchen, zurueck, info
           k.steuerung.target.copy(k.wurzel.localToWorld(c)); k.steuerung.update(); folgt.weg = 0
         } else if (folgt.gesetzt ? ++folgt.weg > RUECKKEHR_WEG_BILDER : performance.now() > (folgt.r.bis ?? 0)) folgt = null
       }
+      if (wechsel && !k.renderer.xr.isPresenting) {
+        const c = zugMitte(gezeichnet.findIndex((f) => f.id === wechsel!.w.fahrt))
+        if (c) {
+          gewaehlt = wechsel.w.fahrt
+          k.kamera.position.copy(k.wurzel.localToWorld(c.clone().add(new THREE.Vector3(...wechsel.w.versatz))))
+          k.steuerung.target.copy(k.wurzel.localToWorld(c.clone())); k.steuerung.update()
+          if (wechsel.w.folgt) verfolgt = { fahrt: wechsel.w.fahrt, letzt: null, weg: 0 }
+          if (++wechsel.mal >= 12) { stufenWechsel = null; wechsel = null }
+        } else if (performance.now() > wechsel.w.bis) wechsel = null
+      }
       // ein Tipp daneben schliesst nur das Schild (gewaehlt null), die Kamera folgt weiter (Michael, 2026-11-20)
       if (verfolgt && ((gewaehlt !== null && verfolgt.fahrt !== gewaehlt) || k.renderer.xr.isPresenting)) verfolgt = null
       if (verfolgt) {
@@ -6778,7 +6842,7 @@ function Ansicht({ b, stufe, wahl, waehlen, abwaehlen, eintauchen, zurueck, info
     return () => {
       weg = true
       zuegeHoerenAus()
-      k.steuerung.removeEventListener('start', folgenLos); zugBlickRef.current = null
+      k.steuerung.removeEventListener('start', folgenLos); zugBlickRef.current = null; zugJetzt = null
       const i = k.jeBild.indexOf(schritt); if (i >= 0) k.jeBild.splice(i, 1)
       k.wurzel.remove(gruppe); stoff.dispose(); schild.material.map?.dispose(); schild.material.dispose()
       stirnStoff.map?.dispose(); stirnStoff.dispose(); stirnGeo.dispose(); stirn.dispose(); lampenGeo.dispose(); lampenStoff.dispose(); lampen.dispose()
