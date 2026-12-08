@@ -1394,11 +1394,24 @@ export default function Schweiz3D({ eigeneSeite = false }: { eigeneSeite?: boole
       if (laedt || verschiebtSich.current || inDerBrille) return
       const z = zugJetzt?.()
       if (!z?.folgt || drin(gelaende[stufe], z.e, z.n)) return
+      stufenWechsel = { fahrt: z.fahrt, versatz: z.versatz, stufe, bis: performance.now() + 30_000, folgt: true }
+      // zuerst wie mit «+»: vorne, an der Seite, der er am nächsten ist, eine Reihe Stücke anbauen; ist die Grenze erreicht, fällt hinten eine weg
+      // (erweitern, Knoepfe.wachsen); nur wenn er auch das Feld darüber verlässt, wird alles neu um ihn geladen (Michael, 2026-12-08: «Dafür kann er ja
+      // weiter hinten wieder entsprechend anbauen gell»)
+      const b = gelaende[stufe]
+      if (b && drin(gelaende[DARUEBER[stufe]], z.e, z.n)) {
+        const w = b.anker.seite
+        const abstand: Array<[Seite, number]> = [['w', z.e - (b.anker.e + (b.di[0] - 0.5) * w)], ['o', b.anker.e + (b.di[1] + 0.5) * w - z.e],
+          ['s', z.n - (b.anker.n + (b.dj[0] - 0.5) * w)], ['n', b.anker.n + (b.dj[1] + 0.5) * w - z.n]]
+        const seite = abstand.sort((x, y) => x[1] - y[1])[0][0]
+        verschiebtSich.current = true
+        void erweitern(seite, true).finally(() => { verschiebtSich.current = false })
+        return
+      }
       // ab wo neu laden: die oberste Stufe (16 km, 4 km), deren Feld ihn noch sicher enthält, bleibt
       let ab: Stufe = 'mittel'
       if (drin(gelaende.region, z.e, z.n)) ab = 'region'
       if (stufe === 'nah' && drin(gelaende.ort, z.e, z.n)) ab = 'ort'
-      stufenWechsel = { fahrt: z.fahrt, versatz: z.versatz, stufe, bis: performance.now() + 30_000, folgt: true }
       verschiebtSich.current = true
       const ziel = stufe
       void (async () => {

@@ -167,9 +167,10 @@ export function TaktKarte({ level, stand, bew, ereignisse, dunkel, gewaehlt, wae
               return <line key={m} x1={x1} y1={y1} x2={x2} y2={y2} stroke={leise} strokeWidth="1" />
             })}
             {ev.flatMap((e, i) => minutenVon(e, linie.get(e.linie)!.takt).map((m) => {
-              // Ankunft: vom Ring zur Mitte, Abfahrt: vom Ring nach aussen
-              const [x1, y1] = punkt(k.x, k.y, e.art === 'an' ? R - 1 : R - 1, m)
-              const [x2, y2] = punkt(k.x, k.y, e.art === 'an' ? R - 13 : R + 9, m)
+              // beide ausserhalb des Rings (seit 2026-12-08, Michael: «die Pfeile Einfahrt und Ausfahrt müssen Pfeile ausserhalb des Kreises sein»):
+              // Ankunft von aussen zum Ring hin, Abfahrt vom Ring nach aussen
+              const [x1, y1] = punkt(k.x, k.y, e.art === 'an' ? R + 13 : R + 1, m)
+              const [x2, y2] = punkt(k.x, k.y, e.art === 'an' ? R + 1 : R + 13, m)
               return <Pfeil key={`${i}-${m}`} x1={x1} y1={y1} x2={x2} y2={y2} farbe={farbe(e.linie)} breite={2.4} kopf={5} />
             }))}
             <circle cx={k.x} cy={k.y} r="1.6" fill={leise} />
