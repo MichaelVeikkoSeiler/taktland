@@ -169,8 +169,10 @@ export function TaktKarte({ level, stand, bew, ereignisse, dunkel, gewaehlt, wae
             {ev.flatMap((e, i) => minutenVon(e, linie.get(e.linie)!.takt).map((m) => {
               // beide ausserhalb des Rings (seit 2026-12-08, Michael: «die Pfeile Einfahrt und Ausfahrt müssen Pfeile ausserhalb des Kreises sein»):
               // Ankunft von aussen zum Ring hin, Abfahrt vom Ring nach aussen
-              const [x1, y1] = punkt(k.x, k.y, e.art === 'an' ? R + 13 : R + 1, m)
-              const [x2, y2] = punkt(k.x, k.y, e.art === 'an' ? R + 1 : R + 13, m)
+              const nah = ev.some((f) => f.art !== e.art && minutenVon(f, linie.get(f.linie)!.takt).some((t) => Math.abs(mod(t - m + 30, 60) - 30) < 2))
+              const mm = nah ? m + (e.art === 'an' ? -1.6 : 1.6) : m
+              const [x1, y1] = punkt(k.x, k.y, e.art === 'an' ? R + 13 : R + 1, mm)
+              const [x2, y2] = punkt(k.x, k.y, e.art === 'an' ? R + 1 : R + 13, mm)
               return <Pfeil key={`${i}-${m}`} x1={x1} y1={y1} x2={x2} y2={y2} farbe={farbe(e.linie)} breite={2.4} kopf={5} />
             }))}
             <circle cx={k.x} cy={k.y} r="1.6" fill={leise} />
@@ -230,9 +232,9 @@ export function GrosseUhr({ level, ereignisse, anschluesse, knoten, dunkel, zieh
   const an = anschluesse.filter((a) => a.knoten === knoten)
   const name = level.knoten.find((k) => k.id === knoten)?.name ?? ''
   const striche = ev.flatMap((e) => minutenVon(e, linie.get(e.linie)!.takt).map((m) => ({ e, m })))
-  const zahlenAn = zahlenVerteilen(striche.filter((s) => s.e.art === 'an'))
-  const zahlenAb = zahlenVerteilen(striche.filter((s) => s.e.art === 'ab'))
-  const nahAnkunft = (m: number) => striche.some((s) => s.e.art === 'an' && Math.abs(mod(s.m - m + 30, 60) - 30) < 4)
+  // die Minuten von Ankünften und Abfahrten innen am Ring, gemeinsam verteilt (die Pfeile liegen seit 2026-12-08 aussen)
+  const zahlen = zahlenVerteilen(striche)
+  const nahAnkunft = (m: number) => striche.some((s) => Math.abs(mod(s.m - m + 30, 60) - 30) < 4)
 
   const minuteBei = (x: number, y: number) => {
     const svg = svgRef.current
@@ -276,11 +278,15 @@ export function GrosseUhr({ level, ereignisse, anschluesse, knoten, dunkel, zieh
       })}
       {striche.map(({ e, m }, i) => {
         const innen = e.art === 'an'
-        // vom Ring weg: Ankünfte zur Mitte, Abfahrten nach aussen; der Griffpunkt am Ring
-        const [x1, y1] = punkt(C, C, innen ? R - 2 : R + 2, m)
-        const [x2, y2] = punkt(C, C, innen ? R - 28 : R + 18, m)
+        // beide ausserhalb des Rings wie auf der Karte (seit 2026-12-08, Michael: «Ja grosse Uhr auch umstellen»): Ankunft von aussen zum Ring,
+        // Abfahrt vom Ring nach aussen; der Griffpunkt aussen am Pfeil
+        // fallen Ankunft und Abfahrt fast zusammen, rücken beide Pfeile leicht auseinander (gewählt)
+        const nah = striche.some((t) => t.e.art !== e.art && Math.abs(mod(t.m - m + 30, 60) - 30) < 1.5)
+        const mm = nah ? m + (innen ? -0.9 : 0.9) : m
+        const [x1, y1] = punkt(C, C, innen ? R + 24 : R + 2, mm)
+        const [x2, y2] = punkt(C, C, innen ? R + 2 : R + 24, mm)
         const greifbar = !!ziehen
-        const [gx, gy] = [x1, y1]
+        const [gx, gy] = innen ? [x1, y1] : [x2, y2]
         return (
           <g key={i}>
             <Pfeil x1={x1} y1={y1} x2={x2} y2={y2} farbe={farbe(e.linie)} breite={aktiv === e.linie ? 5.5 : 4} kopf={9} />
@@ -299,7 +305,7 @@ export function GrosseUhr({ level, ereignisse, anschluesse, knoten, dunkel, zieh
           </g>
         )
       })}
-      {[...zahlenAn.map((z) => ({ ...z, r: R - 34 - z.stufe * 11 })), ...zahlenAb.map((z) => ({ ...z, r: R + 25 + z.stufe * 11 }))].map((z, i) => {
+      {zahlen.map((z) => ({ ...z, r: R - 17 - z.stufe * 11 })).map((z, i) => {
         const [tx, ty] = punkt(C, C, z.r, z.m)
         return (
           <text key={`z${i}`} x={tx} y={ty + 3.5} textAnchor="middle" fontSize="9.5" fontWeight="700" fill={farbe(z.e.linie)} pointerEvents="none"
