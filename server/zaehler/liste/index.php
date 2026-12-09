@@ -140,7 +140,7 @@ $datum = fn($tag) => strtr(date('D', strtotime($tag)), $wochentag) . ' ' . date(
 <body>
 <div class="rahmen">
 <header>
-  <svg class="marke" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="20" fill="#a8102e"/><g transform="translate(50 50) scale(0.13357) translate(-334 -399.5)"><g fill="none" stroke="#fff" stroke-width="38" stroke-linecap="round" stroke-linejoin="round"><path d="M119 398H547"/><path d="M273 249L330 250L340 250.5L350 253L360 255.5L370 258.5L380 263L390 268L400 275L410 282.5L420 291L430 301L440 311.5L450 322L460 333L470 342L480 350L490 356.5L547 396"/><path d="M218 552L300 550L310 548.5L320 546.5L330 544L340 541L350 537.5L360 533.5L370 529L380 523.5L390 517L400 510.5L410 502.5L420 494L430 485.5L440 476L450 466.5L460 457.5L470 449L480 442L490 436.5L547 396"/></g><g fill="#a8102e" stroke="#fff" stroke-width="38"><circle cx="273" cy="247" r="45"/><circle cx="119" cy="398" r="43"/><circle cx="218" cy="553" r="44"/><circle cx="547" cy="396" r="45"/></g></g></svg>
+  <svg class="marke" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="20" fill="#a8102e"/><g fill="none" stroke="#fff" stroke-width="4.18" stroke-miterlimit="10" opacity=".95"><circle cx="43.39" cy="28.25" r="6.47"/><circle cx="21.55" cy="49.72" r="6.47"/><circle cx="82.6" cy="49.72" r="6.47"/><circle cx="35.61" cy="71.2" r="6.47"/><path d="M28.02 49.72H76.13"/><path d="M49.99,28.15s9.36-.61,16.04,7.41c5.88,7.06,11.69,9.2,11.69,9.2"/><path d="M77.99,54.59s-7.33,4.79-12.73,9.57c-7.63,6.75-14.56,7.89-23.31,7.59"/></g></svg>
   <h1>Zähler Taktland</h1>
   <span class="stand">Stand: <?= $h($datum($heute)) ?>, <?= date('H:i') ?> Uhr</span>
 </header>

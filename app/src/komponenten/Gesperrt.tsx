@@ -7,7 +7,7 @@ export function Gesperrt({ sperre }: { sperre: Sperre }) {
   const [geladen, setGeladen] = useState(false)
   return (
     <main className="mx-auto max-w-xl px-4 py-16">
-      <img src="./logo.svg?v=5" alt="" className="size-16" />
+      <img src="./logo.svg?v=6" alt="" className="size-16" />
       <h1 className="mt-6 text-2xl font-bold tracking-tight">Taktland ist nicht mehr verfügbar</h1>
       {sperre.meldung && <p className="mt-3 leading-relaxed">{sperre.meldung}</p>}
       <p className="mt-3 leading-relaxed">

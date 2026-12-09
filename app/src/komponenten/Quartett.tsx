@@ -82,7 +82,7 @@ function Rueckseite({ n, wer }: { n: number; wer: string }) {
   return (
     <div className="flex aspect-[3/4] w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-sbb-red bg-sbb-red
                     bg-[repeating-linear-gradient(45deg,rgba(255,255,255,.08)_0_6px,transparent_6px_12px)] text-white shadow-md">
-      <img src="./logo.svg?v=5" alt="" className="size-12 rounded-lg ring-2 ring-white/60" />
+      <img src="./logo.svg?v=6" alt="" className="size-12 rounded-lg ring-2 ring-white/60" />
       <span className="text-sm font-bold">{wer}</span>
       <span className="text-xs opacity-80">{n} Karten</span>
     </div>
