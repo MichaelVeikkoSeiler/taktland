@@ -11,7 +11,7 @@ import { Klappe } from './Klappe'
 import { SPIELEN_KNOPF } from './SpielKnopf'
 import { SpielVerlauf } from './SpielVerlauf'
 import { partieMerken } from '../spielverlauf'
-import { abfahrtsPfiff, antwortTon, knopfTon, reiterTon, zuggeraeuschAus, zuggeraeuschTempo } from '../audio'
+import { antwortTon, knopfTon, reiterTon, zuggeraeuschAus, zuggeraeuschTempo } from '../audio'
 import { useDunkel } from '../einstellungen'
 import {
   auftragSatz, erfuellt, type Fortschritt, fortschrittLesen, fortschrittSchreiben, type Groesse, GROESSEN, GRUPPEN, type GruppeId, heute, offen, punkteVon,
@@ -180,14 +180,39 @@ export function Rangieren() {
     const ende = a.gleise.map((c, j) => Lh + lagen[j].stufe * diag + m.vor(j) + c * U)
     /** wo die Reihe des Gleises j von der Leiter abzweigt (x) */
     const abzweig = (j: number) => xJ - lagen[j].stufe * dx
-    const punkt = (j: number, s: number): { x: number; y: number; teil: 'auszieh' | 'weiche' | 'gleis' } => {
+    // die Knicke der Weichen als Bogen (seit 2026-12-14, Michael: «Können die Kurven etwas runder sein?»): je Knick ein Kreisbogen, der T vor und T
+    // nach dem Knick an die Geraden anschliesst; s läuft im Bogen gleichmässig weiter, so bleiben alle Plätze und Längen wie vorher (T gewählt)
+    const T = 0.42 * diag, th = Math.atan2(zeile, dx), R = T / Math.tan(th / 2)
+    const bogen = (px: number, py: number, ax: number, ay: number, bx: number, by: number, q: number) => {
+      // q von 0 bis 1 durch den Bogen um den Knick (px, py), herein in Richtung a, hinaus in Richtung b
+      const d = bx * ax + by * ay
+      let nx = bx - d * ax, ny = by - d * ay
+      const nl = Math.hypot(nx, ny) || 1; nx /= nl; ny /= nl
+      const sx = px - T * ax, sy = py - T * ay, cx = sx + R * nx, cy = sy + R * ny, phi = q * th
+      return { x: cx + R * (Math.sin(phi) * ax - Math.cos(phi) * nx), y: cy + R * (Math.sin(phi) * ay - Math.cos(phi) * ny) }
+    }
+    const eckig = (j: number, s: number): { x: number; y: number; teil: 'auszieh' | 'weiche' | 'gleis' } => {
       if (s <= Lh) return { x: xR - s, y: y0, teil: 'auszieh' }
       const u = s - Lh, l = lagen[j], schraeg = l.stufe * diag
       if (u < schraeg) return { x: xJ - u * cos, y: y0 + l.seite * u * sin, teil: 'weiche' }
       return { x: xJ - l.stufe * dx - (u - schraeg), y: yGleis(j), teil: 'gleis' }
     }
+    const punkt = (j: number, s: number): { x: number; y: number; teil: 'auszieh' | 'weiche' | 'gleis' } => {
+      const e = eckig(j, s), l = lagen[j]
+      if (j === 0) return e
+      const k2 = Lh + l.stufe * diag
+      if (Math.abs(s - Lh) < T) {
+        const b = bogen(xJ, y0, -1, 0, -cos, l.seite * sin, (s - Lh + T) / (2 * T))
+        return { ...b, teil: e.teil }
+      }
+      if (Math.abs(s - k2) < T) {
+        const b = bogen(xJ - l.stufe * dx, yGleis(j), -cos, l.seite * sin, -1, 0, (s - k2 + T) / (2 * T))
+        return { ...b, teil: e.teil }
+      }
+      return e
+    }
     const hoehe = y0 + unten * zeile + 24
-    return { U, bildH, bildL, xH0: 0.05 * U, xJ, xR, Lh, ende, y0, yGleis, hoehe, punkt, abzweig, breiteSvg: xR + 0.3 * U, zeile, gross, grossMoeglich }
+    return { U, bildH, bildL, xH0: 0.05 * U, xJ, xR, Lh, T, ende, y0, yGleis, hoehe, punkt, abzweig, breiteSvg: xR + 0.3 * U, zeile, gross, grossMoeglich }
   }, [raetsel, breite, kind, grossWahl])
   // ---- Fahren ----------------------------------------------------------------------------------------------------------------------------
   /** Anfang des Lokplatzes, wenn die Lok im Gleis j an n Wagen steht und k davon an ihr hängen */
@@ -316,7 +341,6 @@ export function Rangieren() {
     setMeldung(null)
     const stehen = l.gleise
     const n = l.zug.length + stehen[j].length
-    abfahrtsPfiff(0.45)
     fahren({ j, gruppe: l.zug, von: lokImAuszieh(l.zug.length), nach: lokImGleis(j, n, n), stehen }, () => {
       const neu: Lage = { ort: j, zug: [...l.zug, ...stehen[j]], gleise: stehen.map((x, i) => (i === j ? [] : x)), k: n, fahrten: l.fahrten + 1 }
       setFahrt(null); setLage(neu); zuggeraeuschAus()
@@ -427,8 +451,8 @@ export function Rangieren() {
     const text = dunkel ? '#a8a8a8' : '#666666'
     const prell = dunkel ? '#7a2a36' : ROT
     /** der Weg eines Gleises als Linie; Gleis 1 mit dem Ausziehgleis, die übrigen ab der Weiche */
-    const gleisPfad = (j: number, von = j === 0 ? -0.15 * g.U : g.Lh, bis = g.ende[j] + 0.12 * g.U) => {
-      const n = 80
+    const gleisPfad = (j: number, von = j === 0 ? -0.15 * g.U : g.Lh - g.T, bis = g.ende[j] + 0.12 * g.U) => {
+      const n = 240
       let d = ''
       for (let i = 0; i <= n; i++) { const p = g.punkt(j, von + ((bis - von) * i) / n); d += `${i ? 'L' : 'M'}${p.x.toFixed(1)} ${p.y.toFixed(1)}` }
       return d
@@ -459,7 +483,7 @@ export function Rangieren() {
     const blinken = <animate attributeName="opacity" values="0.15;0.85;0.15" dur="1.1s" repeatCount="indefinite" />
     let tippZeichen: ReactNode = null
     if (tipp && !fahrt && tipp.gleis !== undefined) {
-      const d = tipp.gleis < 0 ? gleisPfad(0, -0.15 * g.U, g.Lh) : gleisPfad(tipp.gleis, g.Lh)
+      const d = tipp.gleis < 0 ? gleisPfad(0, -0.15 * g.U, g.Lh) : gleisPfad(tipp.gleis, g.Lh - g.T)
       tippZeichen = <path d={d} fill="none" stroke={dunkel ? ROT_DUNKEL : ROT} strokeWidth={10} strokeLinecap="round" pointerEvents="none">{blinken}</path>
     } else if (tipp && !fahrt && tipp.fahrzeug !== undefined && lage.ort >= 0) {
       const lokS = lokImGleis(lage.ort, lage.zug.length, lage.k), i = tipp.fahrzeug
@@ -687,7 +711,7 @@ export function Rangieren() {
 
       <Klappe className="mt-6">
         <p className="text-sm text-sbb-metal dark:text-sbb-storm">Gleisanlage, Wagen und Rätsel sind fürs Spiel erfunden, nach dem Vorbild der Rangierrätsel der Modellbahner. Das Tagesrätsel rechnet jedes Gerät aus dem Datum; so ist es für alle dasselbe, ohne dass etwas gesendet wird. Die beste Zahl Fahrten rechnet das Spiel mit einer vollständigen Suche über alle Stellungen; eine Fahrt ist ein Besuch in einem Gleis.</p>
-        <p className="text-sm text-sbb-metal dark:text-sbb-storm">Die Lok und die Wagen sind die Bilder des Gleisbaus. Das Rollen und das Kuppeln sind gerechnete Klänge, der Pfiff ist eine Aufnahme («Referee whistle blow gymnasium» von SpliceSound, freesound.org, CC0).</p>
+        <p className="text-sm text-sbb-metal dark:text-sbb-storm">Die Lok und die Wagen sind die Bilder des Gleisbaus. Das Rollen und das Kuppeln sind gerechnete Klänge.</p>
         <p className="text-sm text-sbb-metal dark:text-sbb-storm">Der Fortschritt bleibt nur auf diesem Gerät.</p>
       </Klappe>
     </div>
