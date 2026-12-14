@@ -329,7 +329,7 @@ export default function App() {
               {/* eingetragene Marke seit 2026-12-03 (Michael, 2026-12-05: «Taktland mit dem neuen Registerzeichen kannst du gerne eintragen»); Logo, Wort und ® 1,5-mal
                   so gross wie vorher, das ® direkt am Wort (Michael: «die Registermark ist noch etwas zu weit weg von Taktland … 150% größer») */}
               {/* seit 2026-12-05 die neue Marke als Bild (Michael: «Dieses Logo gefällt mir gut») */}
-              <Wortmarke klasse="h-9" />
+              <Wortmarke klasse="h-9" marke />
             </p>
             <div className="flex items-center gap-2">
               <Teilen />

@@ -1,5 +1,7 @@
 import wortHell from '../assets/logo-wort-hell.svg'
 import wortDunkel from '../assets/logo-wort-dunkel.svg'
+import wortHellMarke from '../assets/logo-wort-hell-marke.svg'
+import wortDunkelMarke from '../assets/logo-wort-dunkel-marke.svg'
 import { useDunkel } from '../einstellungen'
 import anleitungDunkel from '../assets/auftakt-anleitung-dunkel.webp'
 import anleitungHell from '../assets/auftakt-anleitung-hell.webp'
@@ -482,7 +484,9 @@ function TagesfahrtKnopf() {
  * Bild- und Wortmarke von Taktland in einem Bild (seit 2026-12-05, Michael: «Dieses Logo gefällt mir gut. Kannst du das bitte übernehmen?», hell und
  * dunkel aus ChatGPT, freigestellt): drei Linien, die sich in einem Knoten treffen, daneben «Taktland®»; nach hell oder dunkel der App
  */
-export function Wortmarke({ klasse = 'h-10' }: { klasse?: string }) {
+// das ® seit 2026-12-14 nur noch in der Fusszeile (marke), oben ohne (Michael: «Bitte das R bei Taktland nur noch in der Fusszeile aufführen»)
+export function Wortmarke({ klasse = 'h-10', marke = false }: { klasse?: string; marke?: boolean }) {
   const dunkel = useDunkel()
-  return <img src={dunkel ? wortDunkel : wortHell} alt="Taktland®" className={`${klasse} w-auto shrink-0`} />
+  const bild = marke ? (dunkel ? wortDunkelMarke : wortHellMarke) : (dunkel ? wortDunkel : wortHell)
+  return <img src={bild} alt={marke ? 'Taktland®' : 'Taktland'} className={`${klasse} w-auto shrink-0`} />
 }
